@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hubnet"
+version = "0.1.0"
+description = "Hub-network decision support for Brazilian e-commerce fulfillment (Olist): PostgreSQL, Python, MILP, Power BI."
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "Shruti Akella" }]
+license = { text = "MIT" }
+
+[project.scripts]
+hubnet = "hubnet.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
