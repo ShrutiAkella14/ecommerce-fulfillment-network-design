@@ -11,7 +11,7 @@ Licence: CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike). The raw fil
 Location: `data/raw/` (gitignored). Download the 9 CSVs from the Kaggle page above into `data/raw/`.
 A download script (`scripts/download_data.py`) is added in Phase 4.
 
-Data-quality check R03 recomputes each SHA-256 below before loading and stops the pipeline on any mismatch.
+Data-quality check R03 recomputes each size and SHA-256 before loading and compares them with config/raw_files.yaml (same values as below); any mismatch stops the load.
 
 | File | Bytes | SHA-256 |
 | --- | --- | --- |

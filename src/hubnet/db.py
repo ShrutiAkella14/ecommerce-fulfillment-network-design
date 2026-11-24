@@ -9,18 +9,21 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import psycopg
 from dotenv import find_dotenv, load_dotenv
+from psycopg import sql as pgsql
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, Engine
 
 logger = logging.getLogger(__name__)
 
 REQUIRED_SETTINGS = ("PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD")
+UTF8_BOM = b"\xef\xbb\xbf"
 
 
 class DatabaseConfigError(RuntimeError):
@@ -79,3 +82,38 @@ def read_sql(sql: str, params: Mapping[str, Any] | None = None) -> pd.DataFrame:
             return pd.read_sql(text(sql), conn, params=dict(params or {}))
     finally:
         engine.dispose()
+
+
+def execute_file(conn: psycopg.Connection, path: Path) -> None:
+    """Run every statement in a SQL file on an open connection (no parameters, same transaction)."""
+    logger.info("Running %s", path.name)
+    conn.execute(path.read_text(encoding="utf-8"))
+
+
+def table_columns(conn: psycopg.Connection, schema: str, table: str) -> list[str]:
+    """Column names of a table, in table order."""
+    rows = conn.execute(
+        "select column_name from information_schema.columns "
+        "where table_schema = %s and table_name = %s order by ordinal_position",
+        (schema, table),
+    ).fetchall()
+    return [r[0] for r in rows]
+
+
+def count_rows(conn: psycopg.Connection, schema: str, table: str) -> int:
+    """Number of rows in a table."""
+    query = pgsql.SQL("select count(*) from {}").format(pgsql.Identifier(schema, table))
+    return conn.execute(query).fetchone()[0]
+
+
+def copy_csv(conn: psycopg.Connection, schema: str, table: str, columns: Sequence[str], path: Path) -> None:
+    """Stream a CSV file (first line = header) into a table with COPY. A UTF-8 byte-order mark is removed."""
+    statement = pgsql.SQL("COPY {} ({}) FROM STDIN WITH (FORMAT csv, HEADER true)").format(
+        pgsql.Identifier(schema, table),
+        pgsql.SQL(", ").join(pgsql.Identifier(c) for c in columns),
+    )
+    with conn.cursor() as cur, cur.copy(statement) as copy, path.open("rb") as f:
+        chunk = f.read(1 << 20).removeprefix(UTF8_BOM)
+        while chunk:
+            copy.write(chunk)
+            chunk = f.read(1 << 20)
