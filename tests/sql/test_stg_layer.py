@@ -121,3 +121,11 @@ def test_payment_reconciliation_s13_exact_decimals(conn):
                count(*) filter (where abs(paid - billed) > 1)
         from p join i using (order_id)
     """) == (98_089, 273, 54, 249)
+
+
+def test_shipping_limit_outliers_s09(conn):
+    assert row(conn, """
+        select count(distinct (order_id, seller_id))
+        from stg.order_items
+        where flg_shipping_limit_outlier
+    """) == (10,)
