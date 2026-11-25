@@ -5,7 +5,7 @@ learned from the freight customers actually paid. Everything here is pure: it ta
 DataFrame shaped like mart.shipment_model_frame and returns new objects, so it can be
 tested without a database. Loading, gates and writing results come in later pieces.
 
-Approved rules (change notes CN-52 to CN-58):
+Approved rules (change notes CN-52 to CN-59):
   * model distance = max(great-circle km, 5 km); below 5 km price per kg does not move
     with distance, and ln(0 km) is undefined.
   * parcels paying under R$ 1.00 are left out of fitting and scoring (promotions or
@@ -18,9 +18,13 @@ Approved rules (change notes CN-52 to CN-58):
     factor in R$ (actual total / shape total of a reference set of parcels). Validation
     carries the level of month t-1 forward to month t, using only past data. The level
     factor also does the job of Duan smearing: it makes predicted totals match actuals.
-  * distance (CN-58): one constant elasticity over-priced 0-100 km legs (+13%) and
-    under-priced 2000+ km legs (-16%). ln(km) is piecewise linear with breaks at 100, 300
-    and 1000 km: continuous, with its own elasticity in each range.
+  * distance (CN-58): ln(km) is piecewise linear with breaks at 100, 300 and 1000 km:
+    continuous, with its own elasticity in each range. This alone did not remove the
+    distance bias, because the bias came from time (CN-59), not from the curve's shape.
+  * rolling window (CN-59): the 2018 price rise was not uniform (0-100 km legs barely
+    moved, 1000-2000 km and North-East deliveries rose most), so a fit dominated by 2017
+    carries the old price curve. rolling_forecast refits on the latest few months before
+    each target month and re-anchors the level on the month before it.
   * gate (c) (CN-57): a region or distance band fails if its total error is beyond +-10%
     and it carries at least 5% of the freight spend scored; smaller groups are reported.
 """
@@ -201,6 +205,38 @@ def carry_forward(frame: pd.DataFrame, base_pred: pd.Series, months: list[str]) 
         rows = frame["month"] == m
         out[rows] = base_pred[rows] * levels[prev]
     return out[frame["month"].isin(months)]
+
+
+def rolling_forecast(frame: pd.DataFrame, months: list[str], window_months: int | None,
+                     model: str = "fm1") -> pd.Series:
+    """One month ahead with a refit per target month (CN-59).
+
+    For target month m: fit on the `window_months` months before m (all earlier months if
+    None), then predict m as base prediction x the level of month m-1 under that fit.
+    Nothing from month m is used.
+    """
+    if model not in ("fm1", "b0"):
+        raise ValueError(f"model must be 'fm1' or 'b0', got {model!r}")
+    preds = []
+    for m in months:
+        target = pd.Period(m, "M")
+        prev = (target - 1).strftime("%Y-%m")
+        in_train = frame["month"] < m
+        if window_months is not None:
+            in_train &= frame["month"] >= (target - window_months).strftime("%Y-%m")
+        train = frame[in_train]
+        last = train["month"] == prev
+        if not last.any():
+            raise ValueError(f"rolling_forecast: no parcels in {prev}, the month before {m}")
+        rows = frame[frame["month"] == m]
+        if model == "fm1":
+            fit = fit_fm1(train)
+            base_train, base_m = predict_fm1_shape(fit, train), predict_fm1_shape(fit, rows)
+        else:
+            fit = fit_b0(train)
+            base_train, base_m = predict_b0(fit, train), predict_b0(fit, rows)
+        preds.append(base_m * level_factor(train.loc[last, "freight_paid"], base_train[last]))
+    return pd.concat(preds)
 
 
 def bias_table(frame: pd.DataFrame, pred: pd.Series, key: str,

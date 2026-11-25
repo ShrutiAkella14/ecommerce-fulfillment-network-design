@@ -14,11 +14,12 @@ def _row(**kw):
     return base
 
 
-def _simulated(n=4000, noise=0.0, seed=7, step=0.0):
+def _simulated(n=4000, noise=0.0, seed=7, step=0.0, late_km_slope=0.0):
     """Parcels whose log freight follows the FM1 equation with known coefficients.
 
     step adds a price-level jump from Mar 2018 on; parcels also get 30% lighter then,
-    so a model without month effects would mix the two.
+    so a model without month effects would mix the two. late_km_slope adds extra distance
+    elasticity from Mar 2018 on: a price rise that is not uniform across distances.
     """
     rng = np.random.default_rng(seed)
     o_reg = rng.choice(["NE", "SE", "S"], n)
@@ -39,7 +40,8 @@ def _simulated(n=4000, noise=0.0, seed=7, step=0.0):
             + 0.05 * (ln_km - np.log(300)).clip(lower=0) + 0.1 * (ln_km - np.log(1000)).clip(lower=0)
             - 0.3 * df["same_state"] + df["origin_region"].map(region_effect)
             + 2 * df["dest_region"].map(region_effect) + 0.6 * np.log(df["n_items"])
-            + step * late + rng.normal(0, noise, n))
+            + step * late + late_km_slope * late * (ln_km - np.log(300))
+            + rng.normal(0, noise, n))
     df["freight_paid"] = np.exp(ln_f)
     return df
 
@@ -175,6 +177,37 @@ def test_fm1_beats_b0_one_month_ahead_through_a_price_step():
     s_b0, s_fm1 = fm.score(actual, b0), fm.score(actual, fm1)
     assert s_fm1["mae"] < s_b0["mae"]
     assert abs(s_fm1["total_error_pct"]) < 5
+
+
+def test_rolling_forecast_never_uses_the_target_month():
+    df = pd.DataFrame([_row(purchase_date="2018-03-10", billable_kg=1.0, freight_paid=6.0),
+                       _row(purchase_date="2018-04-10", billable_kg=1.0, freight_paid=10.0),
+                       _row(purchase_date="2018-05-10", billable_kg=2.0, freight_paid=20.0)])
+    frame = fm.prepare(df).frame
+    one = fm.rolling_forecast(frame, ["2018-05"], window_months=1, model="b0")
+    assert one.tolist() == pytest.approx([20.0])                  # April rate 10 x 2 kg
+    allm = fm.rolling_forecast(frame, ["2018-05"], window_months=None, model="b0")
+    assert allm.tolist() == pytest.approx([20.0])                 # level re-anchored on April
+    frame.loc[2, "freight_paid"] = 9999.0                         # change only the target month
+    assert fm.rolling_forecast(frame, ["2018-05"], 1, "b0").tolist() == pytest.approx([20.0])
+    with pytest.raises(ValueError, match="2018-02"):
+        fm.rolling_forecast(frame, ["2018-03"], 3, "b0")
+    with pytest.raises(ValueError, match="model"):
+        fm.rolling_forecast(frame, ["2018-05"], 1, "lm")
+
+
+def test_short_window_tracks_a_price_curve_that_changes():
+    frame = fm.prepare(_simulated(n=12000, noise=0.1, late_km_slope=0.3)).frame
+    months = ["2018-06", "2018-07", "2018-08"]
+    long_legs = frame["model_km"] > 1000
+
+    def long_leg_error(window):
+        pred = fm.rolling_forecast(frame, months, window)
+        a = frame.loc[pred.index, "freight_paid"]
+        sel = long_legs[pred.index]
+        return abs(100 * (pred[sel].sum() / a[sel].sum() - 1))
+
+    assert long_leg_error(3) < 3 < long_leg_error(None)
 
 
 def test_bias_table_gates_only_large_groups():
