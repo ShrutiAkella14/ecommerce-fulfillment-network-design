@@ -5,7 +5,7 @@ learned from the freight customers actually paid. Everything here is pure: it ta
 DataFrame shaped like mart.shipment_model_frame and returns new objects, so it can be
 tested without a database. Loading, gates and writing results come in later pieces.
 
-Approved rules (change notes CN-52 to CN-55):
+Approved rules (change notes CN-52 to CN-58):
   * model distance = max(great-circle km, 5 km); below 5 km price per kg does not move
     with distance, and ln(0 km) is undefined.
   * parcels paying under R$ 1.00 are left out of fitting and scoring (promotions or
@@ -18,6 +18,11 @@ Approved rules (change notes CN-52 to CN-55):
     factor in R$ (actual total / shape total of a reference set of parcels). Validation
     carries the level of month t-1 forward to month t, using only past data. The level
     factor also does the job of Duan smearing: it makes predicted totals match actuals.
+  * distance (CN-58): one constant elasticity over-priced 0-100 km legs (+13%) and
+    under-priced 2000+ km legs (-16%). ln(km) is piecewise linear with breaks at 100, 300
+    and 1000 km: continuous, with its own elasticity in each range.
+  * gate (c) (CN-57): a region or distance band fails if its total error is beyond +-10%
+    and it carries at least 5% of the freight spend scored; smaller groups are reported.
 """
 from __future__ import annotations
 
@@ -31,20 +36,23 @@ REQUIRED = ["purchase_date", "origin_state", "dest_state", "origin_region", "des
             "same_state", "n_items", "actual_kg", "billable_kg", "distance_km", "freight_paid"]
 WEIGHT_COLUMNS = ("billable_kg", "actual_kg")
 FM1_RHS = "ln_kg + ln_km + same_state + C(origin_region) + C(dest_region) + ln_items + C(month)"
+KNOT_PREFIX = "ln_km_over_"
 
 
 @dataclass(frozen=True)
 class FreightSpec:
-    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52 to CN-55."""
+    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52 to CN-58."""
     holdout_start: str = "2018-05-01"
     distance_floor_km: float = 5.0
+    distance_knots_km: tuple[float, ...] = (100.0, 300.0, 1000.0)
     min_freight: float = 1.00
     weight_col: str = "billable_kg"
 
 
 @dataclass(frozen=True)
 class Prepared:
-    frame: pd.DataFrame       # adds month, model_kg, model_km, ln_kg, ln_km, ln_items, ln_freight
+    frame: pd.DataFrame       # adds month, model_kg, model_km, ln_kg, ln_km, ln_km_over_<k>,
+                              # ln_items, ln_freight
     spec: FreightSpec
     n_input: int
     n_below_min_freight: int
@@ -62,6 +70,7 @@ class B0Fit:
 class FM1Fit:
     result: object            # statsmodels RegressionResults
     base_month: str           # reference month; shape predictions are at its level
+    knots_km: tuple[int, ...]  # distance breaks used in the fit
 
 
 def prepare(df: pd.DataFrame, spec: FreightSpec = FreightSpec()) -> Prepared:
@@ -86,6 +95,8 @@ def prepare(df: pd.DataFrame, spec: FreightSpec = FreightSpec()) -> Prepared:
     out = out.loc[~low].reset_index(drop=True)
     out["model_km"] = out["distance_km"].clip(lower=spec.distance_floor_km)
     out["ln_km"] = np.log(out["model_km"])
+    for knot in spec.distance_knots_km:
+        out[f"{KNOT_PREFIX}{int(knot)}"] = (out["ln_km"] - np.log(knot)).clip(lower=0.0)
     out["model_kg"] = out[spec.weight_col]
     out["ln_kg"] = np.log(out["model_kg"])
     out["ln_items"] = np.log(out["n_items"])
@@ -128,9 +139,25 @@ def predict_b0(fit: B0Fit, frame: pd.DataFrame) -> pd.Series:
 
 
 def fit_fm1(train: pd.DataFrame) -> FM1Fit:
-    """OLS on ln(freight): FM1 shape terms plus one effect per purchase month."""
-    result = smf.ols(f"ln_freight ~ {FM1_RHS}", data=train).fit()
-    return FM1Fit(result=result, base_month=str(sorted(train["month"].unique())[0]))
+    """OLS on ln(freight): FM1 shape terms, distance hinges, one effect per purchase month."""
+    knots = sorted(int(c[len(KNOT_PREFIX):]) for c in train.columns if c.startswith(KNOT_PREFIX))
+    rhs = " + ".join([FM1_RHS] + [f"{KNOT_PREFIX}{k}" for k in knots])
+    result = smf.ols(f"ln_freight ~ {rhs}", data=train).fit()
+    return FM1Fit(result=result, base_month=str(sorted(train["month"].unique())[0]),
+                  knots_km=tuple(knots))
+
+
+def distance_elasticities(fit: FM1Fit) -> pd.Series:
+    """Elasticity of freight to distance in each range (slope of ln freight on ln km)."""
+    params = fit.result.params
+    slopes, slope = [], float(params["ln_km"])
+    edges = [0, *fit.knots_km]
+    for i, low in enumerate(edges):
+        if i > 0:
+            slope += float(params[f"{KNOT_PREFIX}{low}"])
+        high = edges[i + 1] if i + 1 < len(edges) else None
+        slopes.append((f"{low}-{high} km" if high else f"{low}+ km", slope))
+    return pd.Series(dict(slopes), name="distance_elasticity")
 
 
 def predict_fm1_log(fit: FM1Fit, frame: pd.DataFrame) -> pd.Series:
@@ -174,6 +201,19 @@ def carry_forward(frame: pd.DataFrame, base_pred: pd.Series, months: list[str]) 
         rows = frame["month"] == m
         out[rows] = base_pred[rows] * levels[prev]
     return out[frame["month"].isin(months)]
+
+
+def bias_table(frame: pd.DataFrame, pred: pd.Series, key: str,
+               limit_pct: float = 10.0, min_share_pct: float = 5.0) -> pd.DataFrame:
+    """Gate (c): total error by group; groups with >= min_share_pct of spend are gated."""
+    g = pd.DataFrame({key: frame.loc[pred.index, key], "actual": frame.loc[pred.index, "freight_paid"],
+                      "pred": pred}).groupby(key, observed=True).agg(
+        parcels=("actual", "size"), actual=("actual", "sum"), pred=("pred", "sum"))
+    g["share_of_spend_pct"] = 100 * g["actual"] / g["actual"].sum()
+    g["total_error_pct"] = 100 * (g["pred"] / g["actual"] - 1)
+    g["gated"] = g["share_of_spend_pct"] >= min_share_pct
+    g["passes"] = ~g["gated"] | (g["total_error_pct"].abs().round(6) <= limit_pct)
+    return g[["parcels", "share_of_spend_pct", "total_error_pct", "gated", "passes"]]
 
 
 def score(actual: pd.Series, predicted: pd.Series) -> dict[str, float]:

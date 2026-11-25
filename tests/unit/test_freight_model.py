@@ -34,7 +34,9 @@ def _simulated(n=4000, noise=0.0, seed=7, step=0.0):
     df.loc[late, "actual_kg"] *= 0.7
     df["billable_kg"] = df["actual_kg"] * 1.5
     region_effect = {"NE": 0.0, "S": 0.10, "SE": -0.20}
-    ln_f = (1.0 + 0.2 * np.log(df["billable_kg"]) + 0.15 * np.log(df["distance_km"].clip(lower=5))
+    ln_km = np.log(df["distance_km"].clip(lower=5))
+    ln_f = (1.0 + 0.2 * np.log(df["billable_kg"]) + 0.15 * ln_km
+            + 0.05 * (ln_km - np.log(300)).clip(lower=0) + 0.1 * (ln_km - np.log(1000)).clip(lower=0)
             - 0.3 * df["same_state"] + df["origin_region"].map(region_effect)
             + 2 * df["dest_region"].map(region_effect) + 0.6 * np.log(df["n_items"])
             + step * late + rng.normal(0, noise, n))
@@ -65,6 +67,13 @@ def test_prepare_uses_the_chosen_weight_and_rejects_bad_input():
         fm.prepare(pd.DataFrame([_row(billable_kg=0.0)]))
     with pytest.raises(ValueError, match="n_items"):
         fm.prepare(pd.DataFrame([_row(n_items=0)]))
+
+
+def test_prepare_builds_continuous_distance_hinges():
+    f = fm.prepare(pd.DataFrame([_row(distance_km=50.0), _row(distance_km=500.0)])).frame
+    assert list(f["ln_km_over_100"]) == pytest.approx([0.0, np.log(5.0)])
+    assert list(f["ln_km_over_300"]) == pytest.approx([0.0, np.log(500 / 300)])
+    assert list(f["ln_km_over_1000"]) == pytest.approx([0.0, 0.0])
 
 
 def test_time_split_puts_the_boundary_day_in_holdout_and_never_overlaps():
@@ -107,6 +116,17 @@ def test_fm1_recovers_known_coefficients_through_a_price_step():
     assert p["C(dest_region)[T.SE]"] == pytest.approx(-0.4, abs=1e-9)
     assert p["C(month)[T.2018-03]"] - p["C(month)[T.2018-02]"] == pytest.approx(0.3, abs=1e-9)
     assert fit.base_month == "2017-01"
+    assert fit.knots_km == (100, 300, 1000)
+    assert fm.distance_elasticities(fit).tolist() == pytest.approx([0.15, 0.15, 0.20, 0.30], abs=1e-9)
+    assert list(fm.distance_elasticities(fit).index) == ["0-100 km", "100-300 km", "300-1000 km",
+                                                         "1000+ km"]
+
+
+def test_shape_is_continuous_across_a_distance_break():
+    fit = fm.fit_fm1(fm.prepare(_simulated()).frame)
+    shape = fm.predict_fm1_shape(fit, fm.prepare(pd.DataFrame([_row(distance_km=999.999),
+                                                               _row(distance_km=1000.001)])).frame)
+    assert shape[1] / shape[0] == pytest.approx(1.0, abs=1e-6)
 
 
 def test_many_items_scale_as_a_power_not_an_exponential():
@@ -155,6 +175,18 @@ def test_fm1_beats_b0_one_month_ahead_through_a_price_step():
     s_b0, s_fm1 = fm.score(actual, b0), fm.score(actual, fm1)
     assert s_fm1["mae"] < s_b0["mae"]
     assert abs(s_fm1["total_error_pct"]) < 5
+
+
+def test_bias_table_gates_only_large_groups():
+    frame = pd.DataFrame({"dest_region": ["SE", "SE", "NE", "N"],
+                          "freight_paid": [50.0, 30.0, 16.0, 4.0]})
+    pred = pd.Series([55.0, 33.0, 20.0, 6.0])       # SE +10%, NE +25%, N +50%
+    t = fm.bias_table(frame, pred, "dest_region")
+    assert t.loc["SE", "total_error_pct"] == pytest.approx(10.0)
+    assert bool(t.loc["SE", "passes"])               # exactly at the limit
+    assert bool(t.loc["NE", "gated"]) and not bool(t.loc["NE", "passes"])
+    assert t.loc["N", "share_of_spend_pct"] == pytest.approx(4.0)
+    assert not bool(t.loc["N", "gated"]) and bool(t.loc["N", "passes"])
 
 
 def test_score_and_r2_log_known_values():
