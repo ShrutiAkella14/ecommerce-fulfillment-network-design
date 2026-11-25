@@ -5,6 +5,8 @@
 CREATE OR REPLACE VIEW dq.v_check AS
 SELECT * FROM dq.v_check_stg
 UNION ALL
-SELECT * FROM dq.v_check_ref;
+SELECT * FROM dq.v_check_ref
+UNION ALL
+SELECT * FROM dq.v_check_core;
 
-COMMENT ON VIEW dq.v_check IS 'All data-quality checks logged by hubnet check (stg/core + ref)';
+COMMENT ON VIEW dq.v_check IS 'All data-quality checks logged by hubnet check (stg + ref + core)';
