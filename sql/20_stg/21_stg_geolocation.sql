@@ -3,7 +3,7 @@
 -- G3: flg_out_of_bounds (outside lat -33.8..5.3, lng -74.0..-34.8)
 -- G7: flg_exact_duplicate (identical prefix, lat, lng, city, state; first copy in file order is kept)
 
-DROP TABLE IF EXISTS stg.geolocation;
+DROP TABLE IF EXISTS stg.geolocation CASCADE;
 CREATE TABLE stg.geolocation AS
 SELECT
     _row_num                                  AS source_row,

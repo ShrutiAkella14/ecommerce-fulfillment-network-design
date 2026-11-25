@@ -5,7 +5,7 @@
 -- Flags: flg_wide_spread (P95 spread > 50 km), flg_multi_state, flg_seller_state_mismatch (applies to seller endpoints only; seller origin state is taken from this table, not the stated seller_state).
 -- Customer and seller prefixes come from stg.customers / stg.sellers (switched from raw in step 4, CN-21).
 
-DROP TABLE IF EXISTS core.dim_geo_zip;
+DROP TABLE IF EXISTS core.dim_geo_zip CASCADE;
 CREATE TABLE core.dim_geo_zip AS
 WITH clean AS (
     SELECT zip_prefix, lat::float8 AS lat, lng::float8 AS lng, state
