@@ -3,7 +3,7 @@
 -- Clean points = stg.geolocation rows that are in the Brazil box and not exact duplicates.
 -- geo_source fallback order: prefix_median -> cep3_median -> state_median -> unresolved (must never occur).
 -- Flags: flg_wide_spread (P95 spread > 50 km), flg_multi_state, flg_seller_state_mismatch (applies to seller endpoints only; seller origin state is taken from this table, not the stated seller_state).
--- Note: customer and seller prefixes are read from raw until stg.customers / stg.sellers exist (step 4).
+-- Customer and seller prefixes come from stg.customers / stg.sellers (switched from raw in step 4, CN-21).
 
 DROP TABLE IF EXISTS core.dim_geo_zip;
 CREATE TABLE core.dim_geo_zip AS
@@ -45,9 +45,9 @@ state_med AS (
     GROUP BY state
 ),
 used AS (
-    SELECT customer_zip_code_prefix AS zip_prefix, customer_state AS stated_state FROM raw.olist_customers
+    SELECT zip_prefix, state AS stated_state FROM stg.customers
     UNION
-    SELECT seller_zip_code_prefix, seller_state FROM raw.olist_sellers
+    SELECT zip_prefix, stated_state FROM stg.sellers
 ),
 used_state AS (
     SELECT zip_prefix, min(stated_state) AS stated_state
@@ -55,10 +55,10 @@ used_state AS (
     GROUP BY zip_prefix
 ),
 seller_mismatch AS (
-    SELECT DISTINCT s.seller_zip_code_prefix AS zip_prefix
-    FROM raw.olist_sellers s
-    JOIN prefix_med pm ON pm.zip_prefix = s.seller_zip_code_prefix
-    WHERE NOT (s.seller_state = ANY (pm.states))
+    SELECT DISTINCT s.zip_prefix
+    FROM stg.sellers s
+    JOIN prefix_med pm ON pm.zip_prefix = s.zip_prefix
+    WHERE NOT (s.stated_state = ANY (pm.states))
 ),
 universe AS (
     SELECT zip_prefix FROM prefix_med
