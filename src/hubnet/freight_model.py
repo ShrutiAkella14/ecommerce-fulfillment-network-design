@@ -5,13 +5,19 @@ learned from the freight customers actually paid. Everything here is pure: it ta
 DataFrame shaped like mart.shipment_model_frame and returns new objects, so it can be
 tested without a database. Loading, gates and writing results come in later pieces.
 
-Approved rules (change notes CN-52, CN-53, CN-54):
+Approved rules (change notes CN-52 to CN-55):
   * model distance = max(great-circle km, 5 km); below 5 km price per kg does not move
     with distance, and ln(0 km) is undefined.
   * parcels paying under R$ 1.00 are left out of fitting and scoring (promotions or
     subsidies, not shipping prices) and counted, never silently dropped.
   * items enter as ln(n_items), not n_items: a straight-line term fitted on 1-3 item
     parcels priced a 20-item parcel at about 98x what was paid.
+  * price level (CN-55): freight prices rose about 10% in Mar 2018 and 20% in Jun 2018 for
+    the same weight and distance. FM1 gets one effect per purchase month, so the shape
+    (elasticities) is estimated free of that drift. Predictions are shape x a level
+    factor in R$ (actual total / shape total of a reference set of parcels). Validation
+    carries the level of month t-1 forward to month t, using only past data. The level
+    factor also does the job of Duan smearing: it makes predicted totals match actuals.
 """
 from __future__ import annotations
 
@@ -24,12 +30,12 @@ import statsmodels.formula.api as smf
 REQUIRED = ["purchase_date", "origin_state", "dest_state", "origin_region", "dest_region",
             "same_state", "n_items", "actual_kg", "billable_kg", "distance_km", "freight_paid"]
 WEIGHT_COLUMNS = ("billable_kg", "actual_kg")
-FM1_RHS = "ln_kg + ln_km + same_state + C(origin_region) + C(dest_region) + ln_items"
+FM1_RHS = "ln_kg + ln_km + same_state + C(origin_region) + C(dest_region) + ln_items + C(month)"
 
 
 @dataclass(frozen=True)
 class FreightSpec:
-    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52/53/54."""
+    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52 to CN-55."""
     holdout_start: str = "2018-05-01"
     distance_floor_km: float = 5.0
     min_freight: float = 1.00
@@ -38,7 +44,7 @@ class FreightSpec:
 
 @dataclass(frozen=True)
 class Prepared:
-    frame: pd.DataFrame       # adds model_kg, model_km, ln_kg, ln_km, ln_items, ln_freight
+    frame: pd.DataFrame       # adds month, model_kg, model_km, ln_kg, ln_km, ln_items, ln_freight
     spec: FreightSpec
     n_input: int
     n_below_min_freight: int
@@ -55,7 +61,7 @@ class B0Fit:
 @dataclass(frozen=True)
 class FM1Fit:
     result: object            # statsmodels RegressionResults
-    smearing: float           # Duan factor, mean of exp(train residuals)
+    base_month: str           # reference month; shape predictions are at its level
 
 
 def prepare(df: pd.DataFrame, spec: FreightSpec = FreightSpec()) -> Prepared:
@@ -71,6 +77,7 @@ def prepare(df: pd.DataFrame, spec: FreightSpec = FreightSpec()) -> Prepared:
     out["n_items"] = out["n_items"].astype(int)
     out["same_state"] = out["same_state"].astype(bool).astype(int)
     out["purchase_date"] = pd.to_datetime(out["purchase_date"])
+    out["month"] = out["purchase_date"].dt.strftime("%Y-%m")
     if (out[spec.weight_col] <= 0).any() or out[spec.weight_col].isna().any():
         raise ValueError(f"{spec.weight_col} must be present and > 0 for every row")
     if (out["n_items"] < 1).any():
@@ -121,20 +128,52 @@ def predict_b0(fit: B0Fit, frame: pd.DataFrame) -> pd.Series:
 
 
 def fit_fm1(train: pd.DataFrame) -> FM1Fit:
-    """OLS on ln(freight) with the FM1 terms; Duan smearing from the training residuals."""
+    """OLS on ln(freight): FM1 shape terms plus one effect per purchase month."""
     result = smf.ols(f"ln_freight ~ {FM1_RHS}", data=train).fit()
-    smearing = float(np.mean(np.exp(result.resid)))
-    return FM1Fit(result=result, smearing=smearing)
+    return FM1Fit(result=result, base_month=str(sorted(train["month"].unique())[0]))
 
 
 def predict_fm1_log(fit: FM1Fit, frame: pd.DataFrame) -> pd.Series:
-    """Prediction on the log scale (the median parcel, before smearing)."""
-    return pd.Series(np.asarray(fit.result.predict(frame)), index=frame.index)
+    """Shape on the log scale: every parcel priced as if bought in the reference month."""
+    at_base = frame.assign(month=fit.base_month)
+    return pd.Series(np.asarray(fit.result.predict(at_base)), index=frame.index)
 
 
-def predict_fm1(fit: FM1Fit, frame: pd.DataFrame) -> pd.Series:
-    """Expected freight in R$: exp(log prediction) x Duan smearing factor."""
-    return np.exp(predict_fm1_log(fit, frame)) * fit.smearing
+def predict_fm1_shape(fit: FM1Fit, frame: pd.DataFrame) -> pd.Series:
+    """Shape in R$ (exp of the log shape). Multiply by a level factor to get prices."""
+    return np.exp(predict_fm1_log(fit, frame))
+
+
+def level_factor(actual: pd.Series, shape: pd.Series) -> float:
+    """R$ multiplier that makes the shape total equal the actual total for these parcels."""
+    total = float(np.sum(shape))
+    if total <= 0:
+        raise ValueError("level_factor: shape total must be positive")
+    return float(np.sum(actual)) / total
+
+
+def monthly_levels(frame: pd.DataFrame, base_pred: pd.Series) -> pd.Series:
+    """Level factor of each purchase month: actual total / base-prediction total."""
+    sums = pd.DataFrame({"month": frame["month"], "actual": frame["freight_paid"],
+                         "pred": base_pred}).groupby("month")[["actual", "pred"]].sum()
+    return sums["actual"] / sums["pred"]
+
+
+def carry_forward(frame: pd.DataFrame, base_pred: pd.Series, months: list[str]) -> pd.Series:
+    """Predict each month in `months` as base_pred x the level of the month before it.
+
+    Uses only information available at the end of the previous month: the honest way to
+    test a model whose price level is re-anchored to the latest observed month.
+    """
+    levels = monthly_levels(frame, base_pred)
+    out = pd.Series(np.nan, index=frame.index)
+    for m in months:
+        prev = (pd.Period(m, "M") - 1).strftime("%Y-%m")
+        if prev not in levels.index:
+            raise ValueError(f"carry_forward: no parcels in {prev}, the month before {m}")
+        rows = frame["month"] == m
+        out[rows] = base_pred[rows] * levels[prev]
+    return out[frame["month"].isin(months)]
 
 
 def score(actual: pd.Series, predicted: pd.Series) -> dict[str, float]:

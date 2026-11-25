@@ -14,8 +14,12 @@ def _row(**kw):
     return base
 
 
-def _simulated(n=4000, noise=0.0, seed=7):
-    """Parcels whose log freight follows the FM1 equation with known coefficients."""
+def _simulated(n=4000, noise=0.0, seed=7, step=0.0):
+    """Parcels whose log freight follows the FM1 equation with known coefficients.
+
+    step adds a price-level jump from Mar 2018 on; parcels also get 30% lighter then,
+    so a model without month effects would mix the two.
+    """
     rng = np.random.default_rng(seed)
     o_reg = rng.choice(["NE", "SE", "S"], n)
     d_reg = rng.choice(["NE", "SE", "S"], n)
@@ -26,12 +30,14 @@ def _simulated(n=4000, noise=0.0, seed=7):
         "same_state": same, "n_items": rng.integers(1, 6, n),
         "actual_kg": np.exp(rng.uniform(-2, 3, n)), "distance_km": np.exp(rng.uniform(2, 8, n)),
     })
+    late = df["purchase_date"] >= "2018-03-01"
+    df.loc[late, "actual_kg"] *= 0.7
     df["billable_kg"] = df["actual_kg"] * 1.5
     region_effect = {"NE": 0.0, "S": 0.10, "SE": -0.20}
     ln_f = (1.0 + 0.2 * np.log(df["billable_kg"]) + 0.15 * np.log(df["distance_km"].clip(lower=5))
             - 0.3 * df["same_state"] + df["origin_region"].map(region_effect)
             + 2 * df["dest_region"].map(region_effect) + 0.6 * np.log(df["n_items"])
-            + rng.normal(0, noise, n))
+            + step * late + rng.normal(0, noise, n))
     df["freight_paid"] = np.exp(ln_f)
     return df
 
@@ -91,39 +97,64 @@ def test_b0_is_a_ratio_of_sums_with_region_and_national_fallback():
     assert pred.tolist() == pytest.approx([12.0, 2 * 38 / 7, 2 * 50 / 8])
 
 
-def test_fm1_recovers_known_coefficients_without_noise():
-    fit = fm.fit_fm1(fm.prepare(_simulated()).frame)
+def test_fm1_recovers_known_coefficients_through_a_price_step():
+    fit = fm.fit_fm1(fm.prepare(_simulated(step=0.3)).frame)
     p = fit.result.params
     assert p["ln_kg"] == pytest.approx(0.2, abs=1e-9)
     assert p["ln_km"] == pytest.approx(0.15, abs=1e-9)
     assert p["same_state"] == pytest.approx(-0.3, abs=1e-9)
     assert p["ln_items"] == pytest.approx(0.6, abs=1e-9)
     assert p["C(dest_region)[T.SE]"] == pytest.approx(-0.4, abs=1e-9)
-    assert fit.smearing == pytest.approx(1.0, abs=1e-12)
+    assert p["C(month)[T.2018-03]"] - p["C(month)[T.2018-02]"] == pytest.approx(0.3, abs=1e-9)
+    assert fit.base_month == "2017-01"
 
 
 def test_many_items_scale_as_a_power_not_an_exponential():
     fit = fm.fit_fm1(fm.prepare(_simulated()).frame)
-    one, twenty = fm.prepare(pd.DataFrame([_row(n_items=1), _row(n_items=20)])).frame.pipe(
-        lambda f: fm.predict_fm1(fit, f)).tolist()
-    assert twenty / one == pytest.approx(20 ** 0.6, rel=1e-9)        # about 6x, not 98x
+    shape = fm.predict_fm1_shape(fit, fm.prepare(pd.DataFrame([_row(n_items=1), _row(n_items=20)])).frame)
+    assert shape[1] / shape[0] == pytest.approx(20 ** 0.6, rel=1e-9)  # about 6x, not 98x
 
 
-def test_smearing_removes_the_low_bias_of_the_back_transform():
-    frame = fm.prepare(_simulated(noise=0.5)).frame
-    fit = fm.fit_fm1(frame)
-    assert fit.smearing == pytest.approx(np.exp(0.5 ** 2 / 2), rel=0.03)
-    naive = np.exp(fm.predict_fm1_log(fit, frame))
-    assert fm.score(frame["freight_paid"], naive)["total_error_pct"] < -8
-    assert abs(fm.score(frame["freight_paid"], fm.predict_fm1(fit, frame))["total_error_pct"]) < 2
+def test_shape_ignores_the_purchase_month_of_the_parcel():
+    fit = fm.fit_fm1(fm.prepare(_simulated(step=0.3)).frame)
+    two = fm.prepare(pd.DataFrame([_row(purchase_date="2017-05-01"),
+                                   _row(purchase_date="2019-06-01")])).frame  # unseen month
+    shape = fm.predict_fm1_shape(fit, two)
+    assert shape[0] == pytest.approx(shape[1], rel=1e-12)
 
 
-def test_fm1_beats_b0_on_a_time_holdout_when_freight_follows_the_model():
-    frame = fm.prepare(_simulated(noise=0.2)).frame
+def test_level_factor_matches_totals():
+    assert fm.level_factor(pd.Series([10.0, 30.0]), pd.Series([5.0, 15.0])) == pytest.approx(2.0)
+    with pytest.raises(ValueError, match="positive"):
+        fm.level_factor(pd.Series([1.0]), pd.Series([0.0]))
+
+
+def test_carry_forward_uses_only_the_previous_month():
+    frame = fm.prepare(pd.DataFrame([
+        _row(purchase_date="2018-04-10", freight_paid=30.0),
+        _row(purchase_date="2018-04-20", freight_paid=10.0),
+        _row(purchase_date="2018-05-05", freight_paid=99.0),
+        _row(purchase_date="2018-06-05", freight_paid=50.0),
+    ])).frame
+    base = pd.Series([10.0, 10.0, 20.0, 20.0])
+    levels = fm.monthly_levels(frame, base)
+    assert levels.to_dict() == pytest.approx({"2018-04": 2.0, "2018-05": 4.95, "2018-06": 2.5})
+    pred = fm.carry_forward(frame, base, ["2018-05", "2018-06"])
+    assert pred.tolist() == pytest.approx([20.0 * 2.0, 20.0 * 4.95])     # May uses April only
+    with pytest.raises(ValueError, match="2018-03"):
+        fm.carry_forward(frame, base, ["2018-04"])
+
+
+def test_fm1_beats_b0_one_month_ahead_through_a_price_step():
+    frame = fm.prepare(_simulated(noise=0.2, step=0.3)).frame
     train, hold = fm.time_split(frame, "2018-05-01")
-    b0 = fm.score(hold["freight_paid"], fm.predict_b0(fm.fit_b0(train), hold))
-    fm1 = fm.score(hold["freight_paid"], fm.predict_fm1(fm.fit_fm1(train), hold))
-    assert fm1["mae"] < b0["mae"]
+    months = sorted(hold["month"].unique())
+    b0 = fm.carry_forward(frame, fm.predict_b0(fm.fit_b0(train), frame), months)
+    fm1 = fm.carry_forward(frame, fm.predict_fm1_shape(fm.fit_fm1(train), frame), months)
+    actual = frame.loc[fm1.index, "freight_paid"]
+    s_b0, s_fm1 = fm.score(actual, b0), fm.score(actual, fm1)
+    assert s_fm1["mae"] < s_b0["mae"]
+    assert abs(s_fm1["total_error_pct"]) < 5
 
 
 def test_score_and_r2_log_known_values():
