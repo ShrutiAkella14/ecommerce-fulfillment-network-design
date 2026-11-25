@@ -1,0 +1,52 @@
+# config/parameters.yaml
+# Every external value (EXT) and analyst assumption (ASM) used by the network model (decisions D5-D10).
+# Rules, enforced by hubnet.params.load_parameters:
+#   - every entry has unit, class (ASM | EXT) and source; keys are unique;
+#   - numeric entries satisfy low <= value <= high (low = high means the value is not swept);
+#   - EXT values already stored in ref tables are POINTERS (ref:), never copied numbers;
+#   - only INPUTS live here: truck capacity, hub capacity, handling and first-mile cost per parcel and
+#     fixed opex are DERIVED in code from these inputs.
+# Money is in base-year reais (D5) unless price_month says otherwise. Sources: docs, "Step 5 - Reference Data".
+
+schema_version: 1
+
+parameters:
+
+  # ---- D8: linehaul trucks ----
+  linehaul.axles: {value: 5, low: 5, high: 6, unit: axles, class: ASM, source: "Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle"}
+  linehaul.trailer_volume_m3: {value: 90, low: 80, high: 100, unit: m3, class: EXT, source: "Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)"}
+  parcel.cubic_divisor_cm3_per_kg: {value: 6000, low: 6000, high: 6000, unit: cm3/kg, class: EXT, source: "Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3)"}
+  linehaul.load_factor: {value: 0.70, low: 0.50, high: 0.90, unit: share of truck capacity, class: ASM, source: "No public source for parcel linehaul cube use; swept by SW4"}
+  linehaul.empty_return_share: {value: 1.0, low: 0.38, high: 1.0, unit: share of trips, class: ASM, source: "Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source)"}
+  linehaul.circuity: {value: 1.23, low: 1.12, high: 1.35, unit: road km per great-circle km, class: EXT, source: "Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km"}
+  linehaul.speed_kmh: {value: 65, low: 50, high: 70, unit: km/h, class: EXT, source: "ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles"}
+  linehaul.driving_hours_per_day: {value: 10, low: 8, high: 12, unit: h/day, class: EXT, source: "Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement)"}
+  linehaul.tariff: {unit: R$/km/axle by distance band (base-year), class: EXT, source: "D6: ANTT Resolucao 5.820/2018 general cargo", ref: {view: ref.v_linehaul_tariff_base_year, column: rate_base_year}}
+
+  # ---- D9: hubs, labour, first mile ----
+  hub.area_m2_s: {value: 5000, low: 5000, high: 5000, unit: m2, class: ASM, source: "Small hub; condominium module sizes"}
+  hub.area_m2_l: {value: 15000, low: 15000, high: 15000, unit: m2, class: ASM, source: "Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale"}
+  hub.throughput_parcels_per_m2_day: {value: 2, low: 1, high: 4, unit: parcels/m2/day, class: ASM, source: "Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)"}
+  hub.operating_days_per_year: {value: 300, low: 250, high: 360, unit: days/yr, class: ASM, source: "Cross-dock operating calendar"}
+  hub.rent: {unit: R$/m2/month (base-year), class: EXT, source: "D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state", ref: {view: ref.v_warehouse_rent_base_year, column: rent_base_year, value: {model_role: base}, low: {model_role: low}, high: {model_role: high}}}
+  hub.occupancy_addon_share: {value: 0.20, low: 0.10, high: 0.30, unit: share of rent, class: ASM, source: "Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost"}
+  hub.fixed_staff_fte_s: {value: 6, low: 3, high: 12, unit: FTE, class: ASM, source: "Management, security, admin for a small hub"}
+  hub.fixed_staff_fte_l: {value: 12, low: 6, high: 24, unit: FTE, class: ASM, source: "Management, security, admin for a large hub"}
+  hub.handling_parcels_per_worker_day: {value: 300, low: 150, high: 875, unit: parcels/worker-day, class: ASM, source: "High = Mercado Livre Cajamar automated level (~875); manual sorting lower"}
+  hub.dwell_hours: {value: 12, low: 6, high: 24, unit: h, class: ASM, source: "Cross-docks turn freight within the day"}
+  labor.minimum_wage_brl_month: {value: 954, low: 954, high: 954, unit: R$/month, class: EXT, price_month: 2018-01-01, source: "Brazil minimum wage 2018 (Decreto 9.255/2017)"}
+  labor.wage_to_minimum_ratio: {value: 1.22, low: 1.00, high: 1.50, unit: ratio, class: ASM, source: "Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621"}
+  labor.employer_charge_rate: {value: 0.70, low: 0.37, high: 1.03, unit: share of salary, class: EXT, source: "Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real)"}
+  labor.workdays_per_month: {value: 22, low: 20, high: 26, unit: days/month, class: ASM, source: "Standard working month"}
+  firstmile.route_km_per_day: {value: 120, low: 60, high: 200, unit: km/day, class: ASM, source: "Collection route from sellers to the hub, priced with the ANTT table"}
+  firstmile.axles: {value: 2, low: 2, high: 2, unit: axles, class: ASM, source: "Light 2-axle collection truck"}
+  firstmile.parcels_per_route: {value: 300, low: 150, high: 600, unit: parcels/route, class: ASM, source: "Parcels collected per daily route"}
+
+  # ---- D10: network ----
+  network.departures_per_week: {value: 3, low: 1, high: 6, unit: departures/week, class: ASM, source: "Minimum departures on an active lane; SW6 grid"}
+  network.l_max_km: {value: 600, low: 600, high: 900, unit: km, class: ASM, source: "Spec 13: max hub-to-customer distance; pruning check at 900"}
+  network.rho: {value: 1.3, low: 1.3, high: 1.6, unit: ratio, class: ASM, source: "Spec 13: max detour ratio via hub; pruning check at 1.6"}
+  network.candidate_threshold_share: {value: 0.005, low: 0.0, high: 0.005, unit: share of national kg, class: ASM, source: "Spec 13: candidate states >= 0.5% of base-year kg; check at 0%"}
+
+rules:
+  linehaul.beyond_table: last_band
