@@ -4,7 +4,7 @@
 -- Lineage columns: _source_file (CSV name), _row_num (1 = first data line after the header),
 -- _loaded_at (load time). Full reload: each run drops and recreates the tables.
 
-DROP TABLE IF EXISTS raw.olist_customers;
+DROP TABLE IF EXISTS raw.olist_customers CASCADE;
 CREATE TABLE raw.olist_customers (
     customer_id               text,
     customer_unique_id        text,
@@ -16,7 +16,7 @@ CREATE TABLE raw.olist_customers (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_geolocation;
+DROP TABLE IF EXISTS raw.olist_geolocation CASCADE;
 CREATE TABLE raw.olist_geolocation (
     geolocation_zip_code_prefix  text,
     geolocation_lat              text,
@@ -28,7 +28,7 @@ CREATE TABLE raw.olist_geolocation (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_orders;
+DROP TABLE IF EXISTS raw.olist_orders CASCADE;
 CREATE TABLE raw.olist_orders (
     order_id                       text,
     customer_id                    text,
@@ -43,7 +43,7 @@ CREATE TABLE raw.olist_orders (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_order_items;
+DROP TABLE IF EXISTS raw.olist_order_items CASCADE;
 CREATE TABLE raw.olist_order_items (
     order_id             text,
     order_item_id        text,
@@ -57,7 +57,7 @@ CREATE TABLE raw.olist_order_items (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_order_payments;
+DROP TABLE IF EXISTS raw.olist_order_payments CASCADE;
 CREATE TABLE raw.olist_order_payments (
     order_id              text,
     payment_sequential    text,
@@ -69,7 +69,7 @@ CREATE TABLE raw.olist_order_payments (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_order_reviews;
+DROP TABLE IF EXISTS raw.olist_order_reviews CASCADE;
 CREATE TABLE raw.olist_order_reviews (
     review_id                text,
     order_id                 text,
@@ -83,7 +83,7 @@ CREATE TABLE raw.olist_order_reviews (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_products;
+DROP TABLE IF EXISTS raw.olist_products CASCADE;
 CREATE TABLE raw.olist_products (
     product_id                  text,
     product_category_name       text,
@@ -99,7 +99,7 @@ CREATE TABLE raw.olist_products (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.olist_sellers;
+DROP TABLE IF EXISTS raw.olist_sellers CASCADE;
 CREATE TABLE raw.olist_sellers (
     seller_id               text,
     seller_zip_code_prefix  text,
@@ -110,7 +110,7 @@ CREATE TABLE raw.olist_sellers (
     _loaded_at    timestamptz NOT NULL DEFAULT now()
 );
 
-DROP TABLE IF EXISTS raw.product_category_name_translation;
+DROP TABLE IF EXISTS raw.product_category_name_translation CASCADE;
 CREATE TABLE raw.product_category_name_translation (
     product_category_name          text,
     product_category_name_english  text,
