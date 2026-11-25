@@ -3,3 +3,7 @@
 *.png binary
 *.pbix binary
 *.xlsx binary
+
+*.ipynb filter=nbstripout
+*.zpln filter=nbstripout
+*.ipynb diff=ipynb
