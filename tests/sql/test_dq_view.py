@@ -20,11 +20,12 @@ def conn():
         yield connection
 
 
-def test_all_43_checks_pass_with_unique_keys(conn):
-    rows = conn.execute("select check_id, object, status from dq.v_check").fetchall()
-    assert len(rows) == 43
+def test_all_52_checks_pass_with_unique_keys(conn):
+    rows = conn.execute("select check_id, object, status, layer from dq.v_check").fetchall()
+    assert len(rows) == 52
     assert [r for r in rows if r[2] != "PASS"] == []
-    assert len({(r[0], r[1]) for r in rows}) == 43
+    assert len({(r[0], r[1]) for r in rows}) == 52
+    assert sum(1 for r in rows if r[3] == "ref") == 9
 
 
 def test_check_result_has_the_spec_columns(conn):

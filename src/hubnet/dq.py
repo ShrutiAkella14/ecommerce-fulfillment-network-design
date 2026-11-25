@@ -50,7 +50,7 @@ _FETCH_RESULTS = """
     SELECT check_id, layer, object, severity, rows_checked, rows_failed, threshold, status
     FROM dq.check_result
     WHERE run_id = %s
-    ORDER BY position(left(check_id, 1) IN 'RSGC'), check_id, object
+    ORDER BY position(left(check_id, 1) IN 'RSXGC'), check_id, object
 """
 
 

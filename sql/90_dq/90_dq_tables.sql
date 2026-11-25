@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS dq.run (
 CREATE TABLE IF NOT EXISTS dq.check_result (
     run_id        bigint      NOT NULL REFERENCES dq.run (run_id),
     check_id      text        NOT NULL,
-    layer         text        NOT NULL CHECK (layer IN ('raw', 'stg', 'core', 'mart', 'model')),
+    layer         text        NOT NULL CHECK (layer IN ('raw', 'stg', 'ref', 'core', 'mart', 'model', 'bi')),
     object        text        NOT NULL,
     severity      text        NOT NULL CHECK (severity IN ('BLOCK', 'FLAG', 'INFO')),
     rows_checked  bigint,
@@ -31,3 +31,9 @@ CREATE TABLE IF NOT EXISTS dq.check_result (
 
 COMMENT ON TABLE dq.run IS 'One row per hubnet load / hubnet check run, with git commit and overall status';
 COMMENT ON TABLE dq.check_result IS 'One row per data-quality check per run (R, S, G checks); never wiped by build-sql';
+
+-- Migration 2026-11-25: allow layers 'ref' and 'bi' in an EXISTING dq.check_result (IF NOT EXISTS above does not alter it).
+-- Idempotent: safe to run on every build and every `hubnet check`.
+ALTER TABLE dq.check_result DROP CONSTRAINT IF EXISTS check_result_layer_check;
+ALTER TABLE dq.check_result ADD CONSTRAINT check_result_layer_check
+    CHECK (layer IN ('raw', 'stg', 'ref', 'core', 'mart', 'model', 'bi'));

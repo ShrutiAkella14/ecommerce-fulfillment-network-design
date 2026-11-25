@@ -1,11 +1,11 @@
 -- 91_dq_checks.sql
--- dq.v_check: every stg/core data-quality check (S01-S13, G2-G7), recomputed live from the current data.
+-- dq.v_check_stg: every stg/core data-quality check (S01-S13, G2-G7), recomputed live from the current data.
 -- Efficiency: each CTE scans ONE table once and returns one row of counts; LATERAL VALUES unpivots them into one row per check.
 -- PASS rule: rule 'eq' -> rows_failed must EQUAL expected (0 for BLOCK rules, the documented count for FLAG/INFO);
 --            rule 'le' -> gate: rows_failed must be AT MOST expected (G2: <= 1% of base-year delivered shipments).
 -- R01-R03 are file checks run by `hubnet load` and logged from Python.
 
-CREATE OR REPLACE VIEW dq.v_check AS
+CREATE OR REPLACE VIEW dq.v_check_stg AS
 WITH
 cust AS (
     SELECT count(*) AS n,
@@ -180,4 +180,4 @@ LATERAL (VALUES
     (43, 'G7',  'stg',  'stg.geolocation.flg_exact_duplicate',                'INFO',  geo.n,          geo.exact_duplicate,           261831,    'eq')
 ) AS v (seq, check_id, layer, object, severity, rows_checked, rows_failed, expected, rule);
 
-COMMENT ON VIEW dq.v_check IS 'Live data-quality checks S01-S13 and G2-G7 with expected values and PASS/FAIL; logged by hubnet check';
+COMMENT ON VIEW dq.v_check_stg IS 'Live data-quality checks S01-S13 and G2-G7 with expected values and PASS/FAIL; logged by hubnet check';
