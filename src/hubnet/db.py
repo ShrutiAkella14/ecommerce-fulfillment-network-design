@@ -30,6 +30,10 @@ class DatabaseConfigError(RuntimeError):
     """Raised when a required connection setting is missing."""
 
 
+class SqlFileError(RuntimeError):
+    """Raised when a SQL file fails; the message names the file and the database error."""
+
+
 def load_settings() -> dict[str, str]:
     """Load .env (searching upward from the current folder) and return the five PG settings.
 
@@ -87,7 +91,10 @@ def read_sql(sql: str, params: Mapping[str, Any] | None = None) -> pd.DataFrame:
 def execute_file(conn: psycopg.Connection, path: Path) -> None:
     """Run every statement in a SQL file on an open connection (no parameters, same transaction)."""
     logger.info("Running %s", path.name)
-    conn.execute(path.read_text(encoding="utf-8"))
+    try:
+        conn.execute(path.read_text(encoding="utf-8"))
+    except psycopg.Error as exc:
+        raise SqlFileError(f"{path.name}: {exc}") from exc
 
 
 def table_columns(conn: psycopg.Connection, schema: str, table: str) -> list[str]:
