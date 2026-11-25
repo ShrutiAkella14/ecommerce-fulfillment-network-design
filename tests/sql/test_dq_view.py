@@ -20,13 +20,14 @@ def conn():
         yield connection
 
 
-def test_all_77_checks_pass_with_unique_keys(conn):
+def test_all_95_checks_pass_with_unique_keys(conn):
     rows = conn.execute("select check_id, object, status, layer, seq from dq.v_check").fetchall()
-    assert len(rows) == 77
+    assert len(rows) == 95
     assert [r for r in rows if r[2] != "PASS"] == []
-    assert len({(r[0], r[1]) for r in rows}) == 77
+    assert len({(r[0], r[1]) for r in rows}) == 95
     assert sum(1 for r in rows if r[3] == "ref") == 9
     assert sum(1 for r in rows if 201 <= r[4] <= 299) == 25
+    assert sum(1 for r in rows if 301 <= r[4] <= 399) == 18
 
 
 def test_check_result_has_the_spec_columns(conn):
