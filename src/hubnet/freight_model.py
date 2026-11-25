@@ -5,11 +5,13 @@ learned from the freight customers actually paid. Everything here is pure: it ta
 DataFrame shaped like mart.shipment_model_frame and returns new objects, so it can be
 tested without a database. Loading, gates and writing results come in later pieces.
 
-Approved rules (change notes CN-52, CN-53):
+Approved rules (change notes CN-52, CN-53, CN-54):
   * model distance = max(great-circle km, 5 km); below 5 km price per kg does not move
     with distance, and ln(0 km) is undefined.
   * parcels paying under R$ 1.00 are left out of fitting and scoring (promotions or
     subsidies, not shipping prices) and counted, never silently dropped.
+  * items enter as ln(n_items), not n_items: a straight-line term fitted on 1-3 item
+    parcels priced a 20-item parcel at about 98x what was paid.
 """
 from __future__ import annotations
 
@@ -22,12 +24,12 @@ import statsmodels.formula.api as smf
 REQUIRED = ["purchase_date", "origin_state", "dest_state", "origin_region", "dest_region",
             "same_state", "n_items", "actual_kg", "billable_kg", "distance_km", "freight_paid"]
 WEIGHT_COLUMNS = ("billable_kg", "actual_kg")
-FM1_RHS = "ln_kg + ln_km + same_state + C(origin_region) + C(dest_region) + n_items"
+FM1_RHS = "ln_kg + ln_km + same_state + C(origin_region) + C(dest_region) + ln_items"
 
 
 @dataclass(frozen=True)
 class FreightSpec:
-    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52/53."""
+    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52/53/54."""
     holdout_start: str = "2018-05-01"
     distance_floor_km: float = 5.0
     min_freight: float = 1.00
@@ -36,7 +38,7 @@ class FreightSpec:
 
 @dataclass(frozen=True)
 class Prepared:
-    frame: pd.DataFrame       # adds model_kg (the chosen weight), model_km, ln_kg, ln_km, ln_freight
+    frame: pd.DataFrame       # adds model_kg, model_km, ln_kg, ln_km, ln_items, ln_freight
     spec: FreightSpec
     n_input: int
     n_below_min_freight: int
@@ -71,12 +73,15 @@ def prepare(df: pd.DataFrame, spec: FreightSpec = FreightSpec()) -> Prepared:
     out["purchase_date"] = pd.to_datetime(out["purchase_date"])
     if (out[spec.weight_col] <= 0).any() or out[spec.weight_col].isna().any():
         raise ValueError(f"{spec.weight_col} must be present and > 0 for every row")
+    if (out["n_items"] < 1).any():
+        raise ValueError("n_items must be >= 1 for every row")
     low = out["freight_paid"] < spec.min_freight
     out = out.loc[~low].reset_index(drop=True)
     out["model_km"] = out["distance_km"].clip(lower=spec.distance_floor_km)
     out["ln_km"] = np.log(out["model_km"])
     out["model_kg"] = out[spec.weight_col]
     out["ln_kg"] = np.log(out["model_kg"])
+    out["ln_items"] = np.log(out["n_items"])
     out["ln_freight"] = np.log(out["freight_paid"])
     return Prepared(frame=out, spec=spec, n_input=len(df), n_below_min_freight=int(low.sum()))
 

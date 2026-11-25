@@ -23,14 +23,14 @@ def _simulated(n=4000, noise=0.0, seed=7):
     df = pd.DataFrame({
         "purchase_date": pd.Timestamp("2017-01-01") + pd.to_timedelta(rng.integers(0, 600, n), "D"),
         "origin_state": o_reg, "dest_state": d_reg, "origin_region": o_reg, "dest_region": d_reg,
-        "same_state": same, "n_items": rng.integers(1, 4, n),
+        "same_state": same, "n_items": rng.integers(1, 6, n),
         "actual_kg": np.exp(rng.uniform(-2, 3, n)), "distance_km": np.exp(rng.uniform(2, 8, n)),
     })
     df["billable_kg"] = df["actual_kg"] * 1.5
     region_effect = {"NE": 0.0, "S": 0.10, "SE": -0.20}
     ln_f = (1.0 + 0.2 * np.log(df["billable_kg"]) + 0.15 * np.log(df["distance_km"].clip(lower=5))
             - 0.3 * df["same_state"] + df["origin_region"].map(region_effect)
-            + 2 * df["dest_region"].map(region_effect) + 0.05 * df["n_items"]
+            + 2 * df["dest_region"].map(region_effect) + 0.6 * np.log(df["n_items"])
             + rng.normal(0, noise, n))
     df["freight_paid"] = np.exp(ln_f)
     return df
@@ -57,6 +57,8 @@ def test_prepare_uses_the_chosen_weight_and_rejects_bad_input():
         fm.prepare(df.drop(columns="distance_km"))
     with pytest.raises(ValueError, match="> 0"):
         fm.prepare(pd.DataFrame([_row(billable_kg=0.0)]))
+    with pytest.raises(ValueError, match="n_items"):
+        fm.prepare(pd.DataFrame([_row(n_items=0)]))
 
 
 def test_time_split_puts_the_boundary_day_in_holdout_and_never_overlaps():
@@ -95,9 +97,16 @@ def test_fm1_recovers_known_coefficients_without_noise():
     assert p["ln_kg"] == pytest.approx(0.2, abs=1e-9)
     assert p["ln_km"] == pytest.approx(0.15, abs=1e-9)
     assert p["same_state"] == pytest.approx(-0.3, abs=1e-9)
-    assert p["n_items"] == pytest.approx(0.05, abs=1e-9)
+    assert p["ln_items"] == pytest.approx(0.6, abs=1e-9)
     assert p["C(dest_region)[T.SE]"] == pytest.approx(-0.4, abs=1e-9)
     assert fit.smearing == pytest.approx(1.0, abs=1e-12)
+
+
+def test_many_items_scale_as_a_power_not_an_exponential():
+    fit = fm.fit_fm1(fm.prepare(_simulated()).frame)
+    one, twenty = fm.prepare(pd.DataFrame([_row(n_items=1), _row(n_items=20)])).frame.pipe(
+        lambda f: fm.predict_fm1(fit, f)).tolist()
+    assert twenty / one == pytest.approx(20 ** 0.6, rel=1e-9)        # about 6x, not 98x
 
 
 def test_smearing_removes_the_low_bias_of_the_back_transform():
