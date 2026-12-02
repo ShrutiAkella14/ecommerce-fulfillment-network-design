@@ -31,6 +31,7 @@ class SolveResult:
     lanes: pd.DataFrame | None = None           # origin_state, hub_id, trips, active
     seconds: float | None = None
     settings: dict = field(default_factory=dict)
+    max_binary_deviation: float | None = None   # largest |y - round(y)|, |v - round(v)| (identity 5)
 
     def __post_init__(self):
         if self.status not in STATUSES:

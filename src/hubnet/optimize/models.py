@@ -102,7 +102,8 @@ def evaluate_status_quo(data: ModelData) -> SolveResult:
     return SolveResult(model="M0", status="Optimal", sol_status=1, objective=sum(costs.values()), costs=costs,
                        service=_service(data, pd.Series(1.0, index=k["flow_id"]), pd.Series(dtype=float)),
                        flows=flows, hubs=pd.DataFrame(columns=["hub_id", "size"]),
-                       lanes=pd.DataFrame(columns=["origin_state", "hub_id", "trips", "active"]), seconds=0.0)
+                       lanes=pd.DataFrame(columns=["origin_state", "hub_id", "trips", "active"]), seconds=0.0,
+                       max_binary_deviation=0.0)
 
 
 def _status(problem: pulp.LpProblem) -> str:
@@ -214,6 +215,8 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
     lane_out = pd.DataFrame([{"origin_state": o, "hub_id": h, "trips": t[(o, h)].value() or 0.0,
                               "active": round(v[(o, h)].value() or 0.0) == 1} for (o, h) in t],
                             columns=["origin_state", "hub_id", "trips", "active"])
+    binaries = [var.value() or 0.0 for var in (*y.values(), *v.values())]
+    deviation = max((abs(b - round(b)) for b in binaries), default=0.0)
     return SolveResult(model=model, status=status, sol_status=prob.sol_status, objective=float(pulp.value(prob.objective)),
                        costs=costs, service=_service(data, share0, shareh), flows=flows, hubs=opened, lanes=lane_out,
-                       seconds=seconds, settings=run_settings)
+                       seconds=seconds, settings=run_settings, max_binary_deviation=deviation)
