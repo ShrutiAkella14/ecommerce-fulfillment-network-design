@@ -21,3 +21,5 @@ powerbi/**/.pbi/cache.abf
 .vscode/
 Thumbs.db
 *.log
+# executed notebook copies: outputs stay out of git; re-create with jupyter nbconvert --execute
+outputs/notebooks/
