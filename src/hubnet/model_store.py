@@ -1,4 +1,4 @@
-"""Model results store: model.run and the freight result tables (CN-60, CN-61).
+"""Model results store: model.run and the freight / transit result tables (CN-60, CN-61, CN-66).
 
 The same pattern as hubnet.dq: one row in model.run per command run, with the git commit
 (from dq.git_commit, '-dirty' if there are uncommitted changes) and the package version;
@@ -21,9 +21,12 @@ from hubnet.dq import git_commit
 
 if TYPE_CHECKING:
     from hubnet.freight_run import FreightRunResult
+    from hubnet.transit_run import TransitRunResult
 
 MODEL_DDL = Path("sql") / "70_model" / "70_model_tables.sql"
-RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight_fit_range")
+RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight_fit_range",
+                 "transit_fit", "transit_fit_coef", "transit_fit_eval", "transit_calibration",
+                 "transit_resid", "transit_fit_range")
 STATUSES = ("PASS", "FAIL")
 
 
@@ -103,5 +106,18 @@ def save_freight_run(conn: psycopg.Connection, result: FreightRunResult, root: P
     write_rows(conn, "freight_fit_coef", run_id, result.coef)
     write_rows(conn, "freight_fit_eval", run_id, result.eval)
     write_rows(conn, "freight_fit_range", run_id, result.range)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
+
+
+def save_transit_run(conn: psycopg.Connection, result: TransitRunResult, root: Path) -> int:
+    """Store one transit run: model.run, its six result tables, then PASS or FAIL (CN-61, CN-66)."""
+    run_id = start_run(conn, "fit-transit", root)
+    write_rows(conn, "transit_fit", run_id, [result.fit])
+    write_rows(conn, "transit_fit_coef", run_id, result.coef)
+    write_rows(conn, "transit_fit_eval", run_id, result.eval)
+    write_rows(conn, "transit_calibration", run_id, result.calibration)
+    write_rows(conn, "transit_resid", run_id, result.resid)
+    write_rows(conn, "transit_fit_range", run_id, result.range)
     finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
     return run_id

@@ -115,3 +115,38 @@ def test_save_freight_run_stores_every_table_and_marks_a_failed_gate(conn):
     assert counts == (1, 1, 1, 2)
     assert conn.execute("SELECT status, note FROM model.run WHERE run_id = %s",
                         (run_id,)).fetchone() == ("FAIL", "failed gate(s): (c)")
+
+
+def test_save_transit_run_stores_all_six_tables_and_the_residual_ranks(conn):
+    from hubnet.transit_run import TransitRunResult
+    fit = {"fit_first_month": dt.date(2018, 6, 1), "fit_last_month": dt.date(2018, 8, 1),
+           "window_months": 3, "n_parcels": 18000, "distance_floor_km": 5.0, "min_transit_days": 0.25,
+           "base_month": dt.date(2018, 6, 1), "r2_log": 0.54, "trend_phi": 0.5,
+           "design_shift": np.float64(-0.115), "resid_month": dt.date(2018, 8, 1), "n_resid": 3,
+           "holdout_first_month": dt.date(2018, 5, 1), "holdout_last_month": dt.date(2018, 8, 1),
+           "gate_a_pass": True, "gate_b_pass": True, "gate_c_pass": True}
+    result = TransitRunResult(
+        fit=fit,
+        coef=[{"term": "ln_km", "estimate": 0.26, "std_error": 0.004, "t_value": 65.0, "p_value": 0.0}],
+        eval=[{"model": "TM1", "group_key": "all", "group_value": "all", "n_parcels": 100, "mae_days": 2.85}],
+        calibration=[{"group_key": "all", "group_value": "all", "d_days": 7, "n_parcels": 100,
+                      "share_pct": 100.0, "predicted_pct": 60.0, "observed_pct": 57.1, "diff_pp": 2.9,
+                      "gated": True, "passes": True}],
+        resid=[{"rank": 1, "resid": -0.9}, {"rank": 2, "resid": 0.0}, {"rank": 3, "resid": 1.1}],
+        range=[{"same_state": False, "n_parcels": 60, "min_km": 5.0, "max_km": 3398.6}],
+        gates={"a": True, "b": True, "c": True}, note="all gates pass")
+    run_id = ms.save_transit_run(conn, result, project_root())
+    counts = conn.execute(
+        """SELECT (SELECT count(*) FROM model.transit_fit WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.transit_fit_coef WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.transit_fit_eval WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.transit_calibration WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.transit_resid WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.transit_fit_range WHERE run_id = %(r)s)""",
+        {"r": run_id}).fetchone()
+    assert counts == (1, 1, 1, 1, 3, 1)
+    resid = conn.execute("SELECT resid FROM model.transit_resid WHERE run_id = %s ORDER BY rank",
+                         (run_id,)).fetchall()
+    assert [r[0] for r in resid] == [-0.9, 0.0, 1.1]
+    assert conn.execute("SELECT command, status FROM model.run WHERE run_id = %s",
+                        (run_id,)).fetchone() == ("fit-transit", "PASS")
