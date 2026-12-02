@@ -1,6 +1,7 @@
 """Network-model inputs (spec Sec. 12-13; Phase 8 step 13; docs/model_formulation.md).
 
-Builds every number the hub model needs. Piece 1 (this file so far): derived costs.
+Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
+and design-year volumes.
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -20,6 +21,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Mapping
+
+import pandas as pd
 
 from hubnet.params import Param
 
@@ -142,3 +145,85 @@ def derived_costs(values: Mapping[str, float], rent_brl_m2_month: float,
         min_trips_per_year=v["network.departures_per_week"] * WEEKS_PER_YEAR,
         hubs=tuple(hubs),
     )
+
+
+# ---- Piece 2: commodities and design-year volumes (spec Sec. 9 and 12) ----
+#
+# A commodity k is one base-year flow: origin seller state x destination CEP3 zone
+# (mart.od_flow_base_year, which check C03 proves equal to core). Its design-year volume is
+#   n_k = base shipments x g(destination region) x V
+#   w_k = base billable kg x g x V   (trucks and hub capacity, CN-38)
+#   actual kg = base actual kg x g x V   (freight prices; FM1 is fitted on actual kg)
+# so each commodity keeps its own base-year kg per shipment (spec Sec. 9 kg rule).
+# g is a ratio from the forecast (model.forecast_summary): the forecast counts demand
+# shipments, the flows count delivered parcels, so only the growth ratio is transferred.
+
+REGIONS = ("N", "NE", "CO", "SE", "S")
+GROWTH_COLUMNS = {"low": "g_low", "central": "g_central", "high": "g_high"}
+FLOW_COLUMNS = ("flow_id", "origin_state", "dest_cep3", "dest_state", "dest_region",
+                "shipments", "actual_kg", "billable_kg", "freight_paid")
+
+
+def growth_by_region(summary: pd.DataFrame, case: str = "central") -> dict[str, float]:
+    """Regional growth multipliers g_r from forecast_summary rows (series ALL is ignored)."""
+    if case not in GROWTH_COLUMNS:
+        raise NetworkInputError(f"growth case must be one of {tuple(GROWTH_COLUMNS)}, got {case!r}")
+    rows = summary[summary["series"].isin(REGIONS)]
+    if rows["series"].duplicated().any():
+        raise NetworkInputError("forecast summary has a region more than once")
+    growth = {str(r): float(g) for r, g in zip(rows["series"], rows[GROWTH_COLUMNS[case]])}
+    missing = [r for r in REGIONS if r not in growth]
+    if missing:
+        raise NetworkInputError(f"forecast summary has no growth for regions: {', '.join(missing)}")
+    for r, g in growth.items():
+        _positive(f"g[{r}]", g)
+    return growth
+
+
+def commodities(flows: pd.DataFrame, growth: Mapping[str, float], volume: float = 1.0) -> pd.DataFrame:
+    """One row per commodity with base-year and design-year volumes (n, w, actual kg)."""
+    missing = [c for c in FLOW_COLUMNS if c not in flows.columns]
+    if missing:
+        raise NetworkInputError(f"flows lack columns: {', '.join(missing)}")
+    volume = _positive("volume multiplier V", volume)
+    if flows.duplicated(["origin_state", "dest_cep3"]).any():
+        raise NetworkInputError("flows repeat an (origin_state, dest_cep3) pair")
+    unknown = sorted(set(flows["dest_region"]) - set(growth))
+    if unknown:
+        raise NetworkInputError(f"no growth for destination regions: {', '.join(unknown)}")
+    if (flows["shipments"] <= 0).any() or (flows["billable_kg"] <= 0).any():
+        raise NetworkInputError("every flow needs shipments > 0 and billable_kg > 0")
+
+    out = flows.loc[:, list(FLOW_COLUMNS)].copy()
+    out = out.rename(columns={"shipments": "base_shipments", "actual_kg": "base_actual_kg",
+                              "billable_kg": "base_billable_kg", "freight_paid": "base_freight_paid"})
+    for col in ("base_shipments", "base_actual_kg", "base_billable_kg", "base_freight_paid"):
+        out[col] = out[col].astype(float)
+    out["g"] = out["dest_region"].map(growth).astype(float)
+    scale = out["g"] * volume
+    out["n"] = out["base_shipments"] * scale
+    out["w"] = out["base_billable_kg"] * scale
+    out["actual_kg"] = out["base_actual_kg"] * scale
+    return out.sort_values(["origin_state", "dest_cep3"]).reset_index(drop=True)
+
+
+def reconcile_commodities(comm: pd.DataFrame, flows: pd.DataFrame, growth: Mapping[str, float],
+                          volume: float = 1.0, rel_tol: float = 1e-9) -> dict[str, bool]:
+    """Gate for step 13: commodities carry exactly the mart's base year, scaled region by region."""
+    def close(a: float, b: float) -> bool:
+        return abs(a - b) <= rel_tol * max(1.0, abs(b))
+
+    by_region = flows.groupby("dest_region")[["shipments", "billable_kg"]].sum()
+    expected_n = sum(growth[r] * volume * float(by_region.loc[r, "shipments"]) for r in by_region.index)
+    expected_w = sum(growth[r] * volume * float(by_region.loc[r, "billable_kg"]) for r in by_region.index)
+    return {
+        "same_commodities": len(comm) == len(flows)
+            and set(zip(comm["origin_state"], comm["dest_cep3"])) == set(zip(flows["origin_state"], flows["dest_cep3"])),
+        "base_shipments": close(comm["base_shipments"].sum(), float(flows["shipments"].sum())),
+        "base_billable_kg": close(comm["base_billable_kg"].sum(), float(flows["billable_kg"].sum())),
+        "base_actual_kg": close(comm["base_actual_kg"].sum(), float(flows["actual_kg"].sum())),
+        "base_freight_paid": close(comm["base_freight_paid"].sum(), float(flows["freight_paid"].sum())),
+        "design_shipments": close(comm["n"].sum(), expected_n),
+        "design_billable_kg": close(comm["w"].sum(), expected_w),
+        "kg_per_shipment_kept": bool(((comm["w"] / comm["n"]) - (comm["base_billable_kg"] / comm["base_shipments"])).abs().max() < 1e-9),
+    }

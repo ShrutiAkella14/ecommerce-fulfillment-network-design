@@ -1,10 +1,14 @@
-"""Piece 1 of network_inputs: derived costs reproduce the CN-38 / CN-39 hand values."""
+"""network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); piece 2 commodities."""
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
-from hubnet.network_inputs import NetworkInputError, derived_costs, typed_values
+from hubnet.network_inputs import (
+    REGIONS, NetworkInputError, commodities, derived_costs, growth_by_region,
+    reconcile_commodities, typed_values,
+)
 from hubnet.params import load_parameters
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,3 +79,73 @@ def test_bad_inputs_raise(values):
 def test_frozen(costs):
     with pytest.raises(FrozenInstanceError):
         costs.load_factor = 0.9
+
+
+# ---- Piece 2: commodities and design-year volumes ----
+
+FLOWS = pd.DataFrame({
+    "flow_id": ["SP-010", "SP-690", "RJ-011"],
+    "origin_state": ["SP", "SP", "RJ"],
+    "dest_cep3": ["010", "690", "011"],
+    "dest_state": ["SP", "AM", "SP"],
+    "dest_region": ["SE", "N", "SE"],
+    "shipments": [10, 4, 6],
+    "actual_kg": [20.0, 10.0, 12.0],
+    "billable_kg": [30.0, 16.0, 15.0],
+    "freight_paid": [100.0, 80.0, 60.0],
+})
+GROWTH = {"N": 0.9, "NE": 1.0, "CO": 1.0, "SE": 1.1, "S": 1.0}
+
+
+def test_design_volumes_by_hand():
+    c = commodities(FLOWS, GROWTH, volume=2.0).set_index("flow_id")
+    # SE: g 1.1 x V 2 = 2.2 ; N: 0.9 x 2 = 1.8
+    assert c.loc["SP-010", ["n", "w", "actual_kg"]].tolist() == pytest.approx([22.0, 66.0, 44.0])
+    assert c.loc["SP-690", ["n", "w", "actual_kg"]].tolist() == pytest.approx([7.2, 28.8, 18.0])
+    assert c.loc["RJ-011", ["n", "w", "actual_kg"]].tolist() == pytest.approx([13.2, 33.0, 26.4])
+    assert c.loc["SP-690", "base_freight_paid"] == 80.0      # observed money is never scaled
+
+
+def test_reconciliation_gate_passes():
+    for v in (1.0, 2.0, 37.5):
+        checks = reconcile_commodities(commodities(FLOWS, GROWTH, v), FLOWS, GROWTH, v)
+        assert all(checks.values()), checks
+
+
+def test_reconciliation_catches_a_lost_commodity():
+    comm = commodities(FLOWS, GROWTH).iloc[:2]
+    checks = reconcile_commodities(comm, FLOWS, GROWTH)
+    assert not checks["same_commodities"] and not checks["base_shipments"]
+
+
+def test_identity_at_g1_v1():
+    ones = {r: 1.0 for r in REGIONS}
+    c = commodities(FLOWS, ones)
+    assert c["n"].sum() == FLOWS["shipments"].sum()
+    assert c["w"].sum() == pytest.approx(FLOWS["billable_kg"].sum())
+
+
+def test_commodity_errors():
+    with pytest.raises(NetworkInputError, match="no growth"):
+        commodities(FLOWS, {"SE": 1.0})
+    with pytest.raises(NetworkInputError, match="volume"):
+        commodities(FLOWS, GROWTH, volume=0)
+    with pytest.raises(NetworkInputError, match="repeat"):
+        commodities(pd.concat([FLOWS, FLOWS.iloc[:1]]), GROWTH)
+    with pytest.raises(NetworkInputError, match="lack columns"):
+        commodities(FLOWS.drop(columns="billable_kg"), GROWTH)
+
+
+def test_growth_by_region():
+    summary = pd.DataFrame({
+        "series": ["ALL", "N", "NE", "CO", "SE", "S"],
+        "g_low": [0.93, 0.82, 0.94, 0.93, 0.92, 0.83],
+        "g_central": [1.03, 0.97, 1.03, 1.04, 1.03, 0.98],
+        "g_high": [1.13, 1.13, 1.12, 1.14, 1.14, 1.13],
+    })
+    assert growth_by_region(summary) == {"N": 0.97, "NE": 1.03, "CO": 1.04, "SE": 1.03, "S": 0.98}
+    assert growth_by_region(summary, "high")["CO"] == 1.14
+    with pytest.raises(NetworkInputError, match="no growth for regions: S"):
+        growth_by_region(summary[summary["series"] != "S"])
+    with pytest.raises(NetworkInputError, match="growth case"):
+        growth_by_region(summary, "best")
