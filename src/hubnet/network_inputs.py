@@ -2,7 +2,8 @@
 
 Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
 and design-year volumes; 3 candidate hubs and route pruning; 4 linehaul trip cost;
-5 direct and last-leg parcel costs (freight model); 6 P(lead time <= D) per route.
+5 direct and last-leg parcel costs (freight model); 6 P(lead time <= D) per route;
+7 read_inputs and build_inputs (NetworkInputs, gate checks, summary).
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -670,3 +671,143 @@ def hub_service(c: TransitCoefs, sp: pd.DataFrame, routes: pd.DataFrame, hubs: p
     if len(out) != len(routes):
         raise NetworkInputError("hub service does not cover every allowed route")
     return out
+
+
+# ---- Piece 7: read the database tables and assemble NetworkInputs (Phase 8 step 13 gate) ----
+#
+# read_inputs runs one query per input through a reader (db.read_sql in production; a fake in tests)
+# and turns PostgreSQL numeric (Decimal) columns into floats. build_inputs is pure: it runs pieces
+# 1-6 in order and returns everything the hub model needs, the gate checks and a summary.
+# Gate (spec Sec. 21 step 13): the commodities reconcile to mart.od_flow_base_year (C03 identities,
+# piece 2) and every commodity has a direct cost and a direct service probability in [0, 1].
+
+INPUT_QUERIES = {
+    "flows": "SELECT flow_id, origin_state, dest_cep3, dest_state, dest_region, shipments, actual_kg, "
+             "billable_kg, freight_paid FROM mart.od_flow_base_year",
+    "parcels": "SELECT origin_state, dest_cep3, dest_state, origin_region, dest_region, n_items, actual_kg, "
+               "distance_km, handoff_days FROM mart.shipment_model_frame WHERE is_base_year",
+    "forecast_summary": "SELECT series, g_low, g_central, g_high FROM model.forecast_summary WHERE run_id = :forecast_run",
+    "hub_candidate": "SELECT hub_id, city, state, region_code, state_kg_share FROM core.hub_candidate",
+    "dist_origin_hub": "SELECT origin_state, hub_id, gc_km FROM core.dist_origin_hub",
+    "dist_hub_cep3": "SELECT hub_id, cep3, gc_km FROM core.dist_hub_cep3",
+    "dist_origin_cep3": "SELECT origin_state, cep3, gc_km FROM core.dist_origin_cep3",
+    "origin_gateway": "SELECT origin_state, region_code FROM core.origin_gateway",
+    "tariff": "SELECT km_from, km_to, rate_base_year FROM ref.v_linehaul_tariff_base_year",
+    "freight_fit": "SELECT weight_col, distance_knots_km, distance_floor_km, design_level_factor "
+                   "FROM model.freight_fit WHERE run_id = :freight_run",
+    "freight_coef": "SELECT term, estimate FROM model.freight_fit_coef WHERE run_id = :freight_run",
+    "freight_range": "SELECT same_state, min_km, max_km FROM model.freight_fit_range WHERE run_id = :freight_run",
+    "transit_fit": "SELECT distance_floor_km, min_transit_days, design_shift, n_resid "
+                   "FROM model.transit_fit WHERE run_id = :transit_run",
+    "transit_coef": "SELECT term, estimate FROM model.transit_fit_coef WHERE run_id = :transit_run",
+    "transit_range": "SELECT same_state, min_km, max_km FROM model.transit_fit_range WHERE run_id = :transit_run",
+    "transit_resid": "SELECT resid FROM model.transit_resid WHERE run_id = :transit_run ORDER BY rank",
+}
+
+
+def _decimals_to_float(df: pd.DataFrame) -> pd.DataFrame:
+    """PostgreSQL numeric arrives as Decimal objects; turn those columns into floats."""
+    from decimal import Decimal
+    out = df.copy()
+    for col in out.columns:
+        if out[col].dtype == object:
+            sample = out[col].dropna()
+            if len(sample) and isinstance(sample.iloc[0], Decimal):
+                out[col] = out[col].astype(float)
+    return out
+
+
+def read_inputs(read, freight_run: int, transit_run: int, forecast_run: int) -> dict[str, pd.DataFrame]:
+    """Every table build_inputs needs, read with read(sql, params) (db.read_sql in production)."""
+    runs = {"freight_run": int(freight_run), "transit_run": int(transit_run), "forecast_run": int(forecast_run)}
+    frames = {}
+    for name, query in INPUT_QUERIES.items():
+        params = {k: v for k, v in runs.items() if f":{k}" in query}
+        frames[name] = _decimals_to_float(read(query, params))
+        if frames[name].empty:
+            raise NetworkInputError(f"input {name!r} is empty (runs {runs})")
+    return frames
+
+
+@dataclass(frozen=True)
+class NetworkInputs:
+    commodities: pd.DataFrame       # one row per k: volumes, c_dir, p_<D> direct, flags
+    routes: pd.DataFrame            # allowed, in-range (k, h): distances, c_last, p_<D> via hub, tau
+    excluded_routes: pd.DataFrame   # allowed by pruning but outside the freight-model range (Sec. 10)
+    lanes: pd.DataFrame             # (o, h): km, road km, trip cost T_oh
+    hubs: pd.DataFrame              # candidate hubs at the threshold
+    costs: DerivedCosts
+    settings: dict
+    checks: dict[str, bool]
+    summary: dict[str, float]
+
+    @property
+    def passed(self) -> bool:
+        return all(self.checks.values())
+
+
+def build_inputs(frames: Mapping[str, pd.DataFrame], values: Mapping[str, float], rent_brl_m2_month: float,
+                 volume: float = 1.0, growth_case: str = "central", threshold_share: float | None = None,
+                 l_max_km: float | None = None, rho: float | None = None, d_values=D_VALUES) -> NetworkInputs:
+    """Run pieces 1-6 on the input tables; return NetworkInputs with gate checks and a summary."""
+    threshold_share = values["network.candidate_threshold_share"] if threshold_share is None else threshold_share
+    l_max_km = values["network.l_max_km"] if l_max_km is None else l_max_km
+    rho = values["network.rho"] if rho is None else rho
+    f = frames
+    growth = growth_by_region(f["forecast_summary"], growth_case)
+    comm = commodities(f["flows"], growth, volume)
+    recon = reconcile_commodities(comm, f["flows"], growth, volume)
+    costs = derived_costs(values, rent_brl_m2_month, firstmile_rate(f["tariff"], values))
+    hubs = candidate_hubs(f["hub_candidate"], threshold_share)
+    routes = allowed_routes(comm, hubs, f["dist_origin_hub"], f["dist_hub_cep3"], f["dist_origin_cep3"], l_max_km, rho)
+    origins = f["dist_origin_hub"][f["dist_origin_hub"]["origin_state"].isin(comm["origin_state"])]
+    lanes = lane_costs(origins, hubs, f["tariff"], values)
+
+    fc = freight_coefs(f["freight_fit"].iloc[0], f["freight_coef"], f["freight_range"])
+    regions = dict(zip(f["origin_gateway"]["origin_state"], f["origin_gateway"]["region_code"]))
+    pp = pricing_parcels(f["parcels"], comm, f["dist_origin_cep3"], regions)
+    tc = transit_coefs(f["transit_fit"].iloc[0], f["transit_coef"], f["transit_range"], f["transit_resid"]["resid"])
+    sp = service_parcels(pp)
+
+    p_cols = [f"p_{d}" for d in d_values]
+    d_cost = direct_costs(fc, pp, comm)
+    d_svc = direct_service(tc, sp, d_values).rename(columns={
+        "unseen_region": "unseen_region_transit", "out_of_range": "out_of_range_transit"})
+    comm = comm.merge(d_cost, on="flow_id", how="left").merge(d_svc, on="flow_id", how="left")
+
+    r_cost = last_leg_costs(fc, pp, comm, routes, hubs)
+    r_svc = hub_service(tc, sp, routes, hubs, lanes, values, d_values)
+    allr = (routes.merge(r_cost.drop(columns=["km_hd"]), on=["flow_id", "hub_id"], how="left")
+                  .merge(r_svc.rename(columns={"unseen_region": "unseen_region_transit",
+                                               "out_of_range": "out_of_range_transit"}),
+                         on=["flow_id", "hub_id"], how="left"))
+    excluded = allr[allr["out_of_range"]].reset_index(drop=True)
+    kept = allr[~allr["out_of_range"]].reset_index(drop=True)
+
+    probs = pd.concat([comm[p_cols], kept[p_cols]])
+    checks = {**{f"recon_{k}": bool(v) for k, v in recon.items()},
+              "direct_cost_every_commodity": bool(comm["c_dir"].notna().all() and (comm["c_dir"] > 0).all()),
+              "direct_service_every_commodity": bool(comm[p_cols].notna().all().all()),
+              "route_cost_every_route": bool(kept["c_last"].notna().all() and (kept["c_last"] > 0).all()),
+              "probabilities_in_0_1": bool(((probs >= 0) & (probs <= 1)).all().all()),
+              "probabilities_rise_with_d": bool((probs.diff(axis=1).iloc[:, 1:] >= -1e-12).all().all()),
+              "lane_for_every_route": bool(kept.merge(lanes, on=["origin_state", "hub_id"]).shape[0] == len(kept))}
+    m0 = float(comm["c_dir"].sum())
+    observed = float(comm["base_freight_paid"].sum())
+    reach = comm["flow_id"].isin(kept["flow_id"])
+    summary = {
+        "commodities": float(len(comm)), "design_shipments": float(comm["n"].sum()),
+        "design_billable_kg": float(comm["w"].sum()), "candidate_hubs": float(len(hubs)),
+        "routes_allowed": float(len(allr)), "routes_excluded_range": float(len(excluded)),
+        "routes_kept": float(len(kept)), "commodities_with_hub_option": float(reach.sum()),
+        "share_shipments_with_hub_option": float(comm.loc[reach, "n"].sum() / comm["n"].sum()),
+        "lanes": float(len(lanes)), "fallback_commodities": float(comm["fallback"].sum()),
+        "handoff_imputed_commodities": float(comm["handoff_imputed"].sum()),
+        "unseen_region_direct_parcels": float(comm["unseen_region_parcels"].sum()),
+        "routes_unseen_region": float(kept["unseen_region"].sum()),
+        "m0_cost": m0, "observed_base_freight": observed, "m0_vs_observed": m0 / observed,
+        **{f"m0_service_{d}": float((comm["n"] * comm[f"p_{d}"]).sum() / comm["n"].sum()) for d in d_values},
+    }
+    settings = {"volume": float(volume), "growth_case": growth_case, "threshold_share": float(threshold_share),
+                "l_max_km": float(l_max_km), "rho": float(rho), "d_values": tuple(d_values)}
+    return NetworkInputs(comm, kept, excluded, lanes, hubs, costs, settings, checks, summary)

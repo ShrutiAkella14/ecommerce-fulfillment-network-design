@@ -1,6 +1,6 @@
 """network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); 2 commodities; 3 pruning;
 4 linehaul trip cost (D6 worked example); 5 parcel costs (run 116 coefficients);
-6 P(lead time <= D) (run 117 coefficients)."""
+6 P(lead time <= D) (run 117 coefficients); 7 end-to-end build_inputs."""
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -11,7 +11,8 @@ import pytest
 from hubnet import freight_model as fm
 from hubnet import transit_model as tm
 from hubnet.network_inputs import (
-    REGIONS, NetworkInputError, allowed_routes, candidate_hubs, commodities, derived_costs,
+    INPUT_QUERIES, REGIONS, NetworkInputError, allowed_routes, build_inputs, candidate_hubs, commodities,
+    derived_costs, read_inputs,
     direct_costs, direct_service, firstmile_rate, freight_coefs, growth_by_region, hub_service,
     hub_tau_days, lane_costs, last_leg_costs, price_legs, pricing_parcels, prob_within,
     reconcile_commodities, route_summary, service_parcels, tariff_rate, transit_coefs, transit_mu,
@@ -519,3 +520,79 @@ def test_transit_coef_errors():
         transit_coefs({**FIT117, "n_resid": 5}, stored[stored["term"] != "ln_km"], RANGE116, TOY_RESID)
     with pytest.raises(NetworkInputError, match="handoff"):
         service_parcels(S_PP.drop(columns="handoff_days"))
+
+
+# ---- Piece 7: read_inputs and build_inputs end to end on a small network ----
+
+def _frames():
+    flows = pd.DataFrame({
+        "flow_id": ["SP_010", "SP_400", "PR_400"], "origin_state": ["SP", "SP", "PR"],
+        "dest_cep3": ["010", "400", "400"], "dest_state": ["SP", "BA", "BA"], "dest_region": ["SE", "NE", "NE"],
+        "shipments": [3, 2, 1], "actual_kg": [6.0, 4.0, 3.0], "billable_kg": [8.0, 6.0, 4.0],
+        "freight_paid": [45.0, 80.0, 50.0]})
+    parcels = pd.DataFrame({
+        "origin_state": ["SP"] * 5 + ["PR"], "dest_cep3": ["010"] * 3 + ["400"] * 2 + ["400"],
+        "dest_state": ["SP"] * 3 + ["BA"] * 3, "origin_region": ["SE"] * 5 + ["S"],
+        "dest_region": ["SE"] * 3 + ["NE"] * 3, "n_items": [1, 1, 2, 1, 1, 1],
+        "actual_kg": [2.0, 2.0, 2.0, 2.0, 2.0, 3.0], "distance_km": [15.0, 20.0, 12.0, 1500.0, 1480.0, 1900.0],
+        "handoff_days": [1.0, 2.0, 1.5, 2.0, None, 3.0]})
+    summary = pd.DataFrame({"series": ["ALL", "N", "NE", "CO", "SE", "S"], "g_low": [0.9] * 6,
+                            "g_central": [1.0, 1.0, 1.1, 1.0, 1.05, 1.0], "g_high": [1.1] * 6})
+    hubs = pd.DataFrame({"hub_id": ["H_SP", "H_BA", "H_AC"], "city": ["sao paulo", "salvador", "rio branco"],
+                         "state": ["SP", "BA", "AC"], "region_code": ["SE", "NE", "N"],
+                         "state_kg_share": [0.40, 0.05, 0.001]})
+    d_oh = pd.DataFrame({"origin_state": ["SP", "SP", "SP", "PR", "PR", "PR"], "hub_id": ["H_SP", "H_BA", "H_AC"] * 2,
+                         "gc_km": [10.0, 1450.0, 2700.0, 340.0, 1750.0, 2400.0]})
+    d_hd = pd.DataFrame({"hub_id": ["H_SP", "H_SP", "H_BA", "H_BA", "H_AC", "H_AC"], "cep3": ["010", "400"] * 3,
+                         "gc_km": [5.0, 1450.0, 1450.0, 30.0, 2700.0, 3000.0]})
+    d_od = pd.DataFrame({"origin_state": ["SP", "SP", "PR", "PR"], "cep3": ["010", "400", "010", "400"],
+                         "gc_km": [12.0, 1460.0, 340.0, 1760.0]})
+    return {
+        "flows": flows, "parcels": parcels, "forecast_summary": summary, "hub_candidate": hubs,
+        "dist_origin_hub": d_oh, "dist_hub_cep3": d_hd, "dist_origin_cep3": d_od,
+        "origin_gateway": pd.DataFrame({"origin_state": ["SP", "PR"], "region_code": ["SE", "S"]}),
+        "tariff": BANDS, "freight_fit": pd.DataFrame([FIT116]),
+        "freight_coef": pd.DataFrame({"term": list(RUN116), "estimate": list(RUN116.values())}),
+        "freight_range": RANGE116, "transit_fit": pd.DataFrame([{**FIT117, "n_resid": 5}]),
+        "transit_coef": pd.DataFrame({"term": list(RUN117), "estimate": list(RUN117.values())}),
+        "transit_range": RANGE116, "transit_resid": pd.DataFrame({"resid": TOY_RESID})}
+
+
+def test_build_inputs_end_to_end(values):
+    ni = build_inputs(_frames(), values, RENT)
+    assert ni.passed, ni.checks
+    assert ni.hubs["hub_id"].tolist() == ["H_BA", "H_SP"]                 # H_AC below 0.5% of kg
+    # SP_400 and PR_400 via H_BA: 30 km last leg, detours within 1.3 ; SP_010 via H_SP
+    assert sorted(zip(ni.routes["flow_id"], ni.routes["hub_id"])) == [("PR_400", "H_BA"), ("SP_010", "H_SP"), ("SP_400", "H_BA")]
+    s = ni.summary
+    assert s["design_shipments"] == pytest.approx(3 * 1.05 + 2 * 1.1 + 1 * 1.1)
+    assert s["m0_cost"] == pytest.approx(ni.commodities["c_dir"].sum())
+    assert s["observed_base_freight"] == 175.0
+    assert 0 <= s["m0_service_5"] <= s["m0_service_21"] <= 1
+    assert ni.commodities.set_index("flow_id").loc["SP_400", "handoff_imputed"] == False   # one parcel has a handoff
+
+
+def test_build_inputs_volume_and_threshold(values):
+    base = build_inputs(_frames(), values, RENT)
+    big = build_inputs(_frames(), values, RENT, volume=10.0, threshold_share=0.0)
+    assert big.summary["m0_cost"] == pytest.approx(10 * base.summary["m0_cost"])  # costs scale with V
+    assert big.summary["candidate_hubs"] == 3 and big.passed
+    assert big.settings["threshold_share"] == 0.0
+
+
+def test_read_inputs_converts_decimals_and_passes_runs():
+    from decimal import Decimal
+    seen = {}
+
+    def fake_read(sql, params):
+        seen[sql] = params
+        return pd.DataFrame({"x": [Decimal("1.50"), None], "y": ["a", "b"]})
+    frames = read_inputs(fake_read, 116, 117, 191)
+    assert set(frames) == set(INPUT_QUERIES)
+    assert frames["flows"]["x"].dtype == float and frames["flows"]["y"].dtype == object
+    assert seen[INPUT_QUERIES["freight_coef"]] == {"freight_run": 116}
+    assert seen[INPUT_QUERIES["transit_resid"]] == {"transit_run": 117}
+    assert seen[INPUT_QUERIES["forecast_summary"]] == {"forecast_run": 191}
+    assert seen[INPUT_QUERIES["flows"]] == {}
+    with pytest.raises(NetworkInputError, match="empty"):
+        read_inputs(lambda sql, params: pd.DataFrame(), 116, 117, 191)
