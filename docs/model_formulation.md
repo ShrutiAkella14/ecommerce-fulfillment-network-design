@@ -23,7 +23,7 @@ One origin O and one candidate hub H with one size: fixed cost 100 per year, cap
 | k1 | 600 | 60 | 900 | 300 | 0.50 | 0.90 |
 | k2 | 300 | 30 | 400 | 350 | 0.80 | 0.95 |
 
-First mile + handling cost 0.1 BRL/kg. One truck trip costs 50 and carries Q·LF = 500 kg. An active lane runs at least F_min = 1 trip. Partial trips above the minimum are priced proportionally.
+First mile + handling cost 1.0 BRL per parcel (each Fixture H parcel weighs 10 kg). One truck trip costs 50 and carries Q·LF = 500 kg. An active lane runs at least F_min = 1 trip. Partial trips above the minimum are priced proportionally.
 
 | Option | Last leg | First mile + handling | Trips × 50 | Hub fixed | Direct | **Total** |
 |---|---:|---:|---:|---:|---:|---:|
@@ -51,11 +51,11 @@ Classes: OBS observed, DER derived, FIT fitted model, FC forecast, EXT external 
 
 | Symbol | Meaning | Unit | Class | Fixture H |
 |---|---|---|---|---|
-| $w_k$ | design-year kg of k = base-year kg × regional growth g × volume multiplier V | kg/yr | OBS × FC × SCN | k1 600, k2 300 |
+| $w_k$ | design-year billable (cubic) kg of k = base-year billable kg × regional growth g × volume multiplier V; trucks and hubs fill by volume (CN-38) | kg/yr | OBS × FC × SCN | k1 600, k2 300 |
 | $n_k$ | design-year shipments of k | shipments/yr | OBS × FC × SCN | k1 60, k2 30 |
 | $C^{dir}_k$ | annual courier cost of sending all of k direct (freight model FM1) | BRL/yr | FIT | k1 900, k2 400 |
 | $C^{last}_{kh}$ | annual courier cost of k's last leg from hub h (FM1) | BRL/yr | FIT | k1 300, k2 350 |
-| $c^{fm}$, $c^{hd}$ | first-mile collection cost and hub handling cost | BRL/kg | ASM | sum 0.1 |
+| $c^{fm}$, $c^{hd}$ | first-mile collection cost and hub handling cost, per parcel (CN-72) | BRL/parcel | ASM (derived) | sum 1.0 |
 | $T_{oh}$ | cost of one truck trip o → h = tariff per km × circuity × km(o, h) + loading charge | BRL/trip | EXT × ASM × DER | 50 |
 | $Q$, $LF$ | truck payload and planned load factor | kg, share | ASM | Q 500, LF 1.0 (Q·LF = 500) |
 | $F_{min}$ | minimum trips per year on an active lane | trips/yr | ASM | 1 |
@@ -84,7 +84,7 @@ Minimise total annual logistics cost:
 ```math
 \min\; Z =
 \underbrace{\sum_{k} C^{dir}_k\, x_{k0}}_{\text{direct courier}}
-+ \underbrace{\sum_{k}\sum_{h \in R_k} \big(C^{last}_{kh} + (c^{fm} + c^{hd})\, w_k\big)\, x_{kh}}_{\text{last leg + first mile + handling}}
++ \underbrace{\sum_{k}\sum_{h \in R_k} \big(C^{last}_{kh} + (c^{fm} + c^{hd})\, n_k\big)\, x_{kh}}_{\text{last leg + first mile + handling}}
 + \underbrace{\sum_{o}\sum_{h} T_{oh}\, t_{oh}}_{\text{linehaul trucks}}
 + \underbrace{\sum_{h}\sum_{s} F_s\, y_{hs}}_{\text{hub fixed cost}}
 ```
@@ -92,12 +92,12 @@ Minimise total annual logistics cost:
 | Term | Pays for | Fixture H at the M1 optimum |
 |---|---|---:|
 | Direct courier | the share of each commodity still sent direct | 900 × 0 + 400 × 1 = 400 |
-| Hub variable cost | last leg, first mile and handling for the share routed via a hub | (300 + 0.1 × 600) × 1 + (350 + 0.1 × 300) × 0 = 360 |
+| Hub variable cost | last leg, first mile and handling for the share routed via a hub | (300 + 1.0 × 60) × 1 + (350 + 1.0 × 30) × 0 = 360 |
 | Linehaul trucks | trips on each active lane | 50 × 1.2 = 60 |
 | Hub fixed cost | every hub opened, at its chosen size | 100 × 1 = 100 |
 | **Total Z** | | **920** |
 
-Every term is linear in the variables. $C^{dir}_k$ and $C^{last}_{kh}$ are annual totals for the whole commodity, so routing a share $x$ of k costs $x$ times the total. The objective on its own would route k1 through a closed hub on zero trucks at no cost; the constraints in section 7 rule that out.
+Every term is linear in the variables. $C^{dir}_k$ and $C^{last}_{kh}$ are annual totals for the whole commodity, so routing a share $x$ of k costs $x$ times the total. First mile and handling are charged per parcel ($n_k$) because both are derived per parcel (CN-72); trucks and hub capacity use billable kg ($w_k$, CN-38). The objective on its own would route k1 through a closed hub on zero trucks at no cost; the constraints in section 7 rule that out.
 
 ## 7. Constraints (M1)
 
