@@ -16,7 +16,7 @@ A hub saves courier cost on the long direct leg but adds handling, truck trips a
 
 ## 2. Fixture H, solved by hand
 
-One origin O and one candidate hub H with one size: fixed cost 100 per year, capacity 1,000 kg per year.
+One origin O and one candidate hub H with one size: fixed cost 100 per year, capacity 100 parcels per year (1,000 kg at 10 kg per parcel; CN-76).
 
 | Commodity | w (kg) | n (shipments) | Direct cost | Last-leg cost via H | p direct | p via H |
 |---|---:|---:|---:|---:|---:|---:|
@@ -60,7 +60,7 @@ Classes: OBS observed, DER derived, FIT fitted model, FC forecast, EXT external 
 | $Q$, $LF$ | truck payload and planned load factor | kg, share | ASM | Q 500, LF 1.0 (Q·LF = 500) |
 | $F_{min}$ | minimum trips per year on an active lane | trips/yr | ASM | 1 |
 | $F_s$ | annual fixed cost of a hub of size s (area × rent × 12 + fixed opex) | BRL/yr | EXT × ASM | 100 |
-| $K_s$ | annual throughput capacity of a hub of size s | kg/yr | ASM | 1,000 |
+| $K_s$ | annual throughput capacity of a hub of size s, in parcels (CN-76) | parcels/yr | ASM (derived) | 100 |
 | $a$ | seller adoption = largest share of each k allowed through hubs | share | SCN | 1 (0.5 in the adoption test) |
 | $p_{k0}$, $p_{kh}$ | P(lead time ≤ D) direct and via hub h (transit model TM1) | probability | FIT | k1 0.50 / 0.90, k2 0.80 / 0.95 |
 | $\alpha$ | service target = share of shipments delivered within D days (M2 only) | share | SCN | 0.90 and 0.96 in the tests |
@@ -131,13 +131,13 @@ Fixture H: with $a = 1$, 1 ≤ 1 and 0 ≤ 1. With $a = 0.5$ the optimum sends h
 
 Fixture H: one size, $y = 1 \le 1$.
 
-**C4 — hub capacity.** Throughput through a hub cannot exceed the capacity of the size opened. A closed hub has zero capacity, so no flow can pass through it.
+**C4 — hub capacity.** Throughput through a hub, in parcels (CN-76), cannot exceed the capacity of the size opened. A closed hub has zero capacity, so no flow can pass through it.
 
 ```math
-\sum_{k} w_k\, x_{kh} \le \sum_{s} K_s\, y_{hs} \qquad \forall h
+\sum_{k} n_k\, x_{kh} \le \sum_{s} K_s\, y_{hs} \qquad \forall h
 ```
 
-Fixture H: 600 × 1 + 300 × 0 = 600 ≤ 1,000 × 1.
+Fixture H: 60 × 1 + 30 × 0 = 60 ≤ 100 × 1 parcels.
 
 **C5 — valid inequality.** A commodity can use a hub only if the hub is open.
 
@@ -147,7 +147,7 @@ x_{kh} \le \sum_{s} y_{hs} \qquad \forall k,\; h \in R_k
 
 Fixture H: $x_{k1,H} = 1 \le 1$; $x_{k2,H} = 0 \le 1$.
 
-C5 does not change the optimal solution: C4 already blocks flow through a closed hub. It tightens the LP relaxation that CBC solves first. With C4 alone the relaxation can set $y = 600 / 1{,}000 = 0.6$ and pay 60 of the 100 fixed cost; C5 forces $y \ge x_{k1,H} = 1$. A tighter bound means fewer branch-and-bound nodes.
+C5 does not change the optimal solution: C4 already blocks flow through a closed hub. It tightens the LP relaxation that CBC solves first. With C4 alone the relaxation can set $y = 60 / 100 = 0.6$ and pay 60 of the 100 fixed cost; C5 forces $y \ge x_{k1,H} = 1$. A tighter bound means fewer branch-and-bound nodes.
 
 ### 7.3 Linehaul trucks
 
@@ -253,5 +253,6 @@ M2 is swept over α for each chosen D to trace the cost–service frontier.
 | `test_adoption_half` | M1, a = 0.5 | k1 and k2 each 50% via H; 1 trip; 1,170 |
 | `test_m2_service` | M2, α = 0.90 | k2 hub share 2/3; 1.6 trips; 926.67 |
 | `test_m2_infeasible` | M2, α = 0.96 | `Infeasible`; no cost |
+| `test_capacity_binds_in_parcels` | M1, capacity 50 parcels | 5/6 of k1 via H; 360 × 5/6 + 900 / 6 + 50 + 100 + 400 = 1,000 |
 
-All six values were worked by hand above and re-solved from this exact formulation with PuLP 2.9.0 and CBC on Dec 2, 2026. The Phase 8 model tests assert them.
+All seven values were worked by hand and re-solved from this exact formulation with PuLP 2.9.0 and CBC on Dec 2, 2026 (the capacity case was added with CN-76). The Phase 8 model tests assert them.
