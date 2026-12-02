@@ -29,7 +29,7 @@ def test_state_region_has_27_states_in_5_regions(conn):
 
 
 def test_price_basis_is_the_base_year_average(conn):
-    assert row(conn, "select round(basis_index, 2), n_months from ref.v_price_basis") == (Decimal("4957.27"), 12)
+    assert row(conn, "select round(basis_index, 2), n_months from ref.v_price_basis") == (Decimal("4940.32"), 12)
 
 
 def test_linehaul_worked_example_loaded_vs_empty_return(conn):
@@ -38,7 +38,7 @@ def test_linehaul_worked_example_loaded_vs_empty_return(conn):
                       where 500 between km_from and km_to) * 500 * 5, 2),
                round((select rate_base_year from ref.v_linehaul_tariff_base_year
                       where 1000 between km_from and km_to) * 1000 * 5, 2)
-    """) == (Decimal("2456.79"), Decimal("4569.63"))
+    """) == (Decimal("2448.39"), Decimal("4554.00"))
 
 
 def test_rent_model_values_in_base_year_reais(conn):
@@ -46,4 +46,4 @@ def test_rent_model_values_in_base_year_reais(conn):
         select model_role, round(rent_base_year, 2)
         from ref.v_warehouse_rent_base_year where model_role is not null
     """).fetchall())
-    assert roles == {"base": Decimal("20.43"), "low": Decimal("15.32"), "high": Decimal("24.52")}
+    assert roles == {"base": Decimal("20.36"), "low": Decimal("15.27"), "high": Decimal("24.43")}

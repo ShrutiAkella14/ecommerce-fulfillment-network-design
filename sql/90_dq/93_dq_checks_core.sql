@@ -6,7 +6,7 @@
 --   S14  one shipping deadline per shipment (grain)
 --   S15  multi-seller orders (F3) never reach the transit fit or dispatch KPI
 --   S16  flows only in the base year; fits only in the analysis window
---   S17  right-censoring in the last analysis month reproduces F16 (47 shipped, 6,351 delivered)
+--   S17  right-censoring in the last analysis month is Jul 2018: 60 shipped, 6,159 delivered (CN-69; F16 Aug 2018: 47 / 6,351)
 --   S18  hub candidates keyed and located by zip, city text only a label
 -- Money gaps are in cents and kg gaps in grams, so a gap is an integer count.
 -- The last analysis month is read from core.dim_date (no date repeated here).
@@ -103,8 +103,8 @@ LATERAL (VALUES
     (242, 'S15', 'core', 'core.fact_shipment.multi_seller_in_transit_fit_or_dispatch', 'FLAG', m.shipments, m.multi_seller_leaks),
     (251, 'S16', 'core', 'core.fact_shipment.flows_outside_base_year',   'FLAG',  m.shipments,     m.flows_outside_base_year),
     (252, 'S16', 'core', 'core.fact_shipment.fits_outside_analysis_window', 'FLAG', m.shipments,   m.fits_outside_window),
-    (261, 'S17', 'core', 'core.fact_order.last_month_shipped_vs_47',     'FLAG',  m.last_month_orders, abs(m.last_month_shipped - 47)),
-    (262, 'S17', 'core', 'core.fact_order.last_month_delivered_vs_6351', 'FLAG',  m.last_month_orders, abs(m.last_month_delivered - 6351)),
+    (261, 'S17', 'core', 'core.fact_order.last_month_shipped_vs_60',     'FLAG',  m.last_month_orders, abs(m.last_month_shipped - 60)),
+    (262, 'S17', 'core', 'core.fact_order.last_month_delivered_vs_6159', 'FLAG',  m.last_month_orders, abs(m.last_month_delivered - 6159)),
     (271, 'S18', 'core', 'core.hub_candidate.city_label_other_characters', 'INFO', m.n_hubs,      m.odd_candidate_cities)
 ) AS v (seq, check_id, layer, object, severity, rows_checked, rows_failed);
 

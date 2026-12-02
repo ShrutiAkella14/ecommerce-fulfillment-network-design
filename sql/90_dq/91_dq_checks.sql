@@ -122,8 +122,8 @@ g2 AS (
           FROM stg.order_items i
           JOIN stg.orders o ON o.order_id = i.order_id
           WHERE o.order_status = 'delivered'
-            AND o.purchase_ts >= timestamp '2017-09-01'
-            AND o.purchase_ts <  timestamp '2018-09-01') s
+            AND o.purchase_ts >= timestamp '2017-08-01'
+            AND o.purchase_ts <  timestamp '2018-08-01') s
     JOIN stg.customers c     ON c.customer_id = s.customer_id
     JOIN stg.sellers se      ON se.seller_id  = s.seller_id
     JOIN core.dim_geo_zip gc ON gc.zip_prefix = c.zip_prefix

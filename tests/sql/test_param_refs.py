@@ -23,7 +23,7 @@ def conn():
 def test_rent_pointer_resolves_to_base_low_high(conn):
     rent = load_parameters()["hub.rent"]
     got = tuple(round(resolve_pointer(conn, rent, which), 2) for which in ("value", "low", "high"))
-    assert got == (Decimal("20.43"), Decimal("15.32"), Decimal("24.52"))
+    assert got == (Decimal("20.36"), Decimal("15.27"), Decimal("24.43"))
 
 
 def test_tariff_pointer_resolves_to_30_bands(conn):

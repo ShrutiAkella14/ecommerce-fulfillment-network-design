@@ -63,8 +63,8 @@ def test_g2_coverage_gate(geo_built):
           join raw.olist_customers c on c.customer_id = o.customer_id
           join raw.olist_sellers s   on s.seller_id = i.seller_id
           where o.order_status = 'delivered'
-            and o.order_purchase_timestamp >= '2017-09-01'
-            and o.order_purchase_timestamp <  '2018-09-01'
+            and o.order_purchase_timestamp >= '2017-08-01'
+            and o.order_purchase_timestamp <  '2018-08-01'
           group by i.order_id, i.seller_id
         )
         select 100.0 * count(*) filter (where gc.geo_source = 'prefix_median' and gs.geo_source = 'prefix_median')

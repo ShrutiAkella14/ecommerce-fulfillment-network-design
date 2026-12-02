@@ -24,11 +24,11 @@ INSERT INTO ref.price_index (month, ipca_index) VALUES
     ('2019-09-01', 5227.84), ('2019-10-01', 5233.07), ('2019-11-01', 5259.76), ('2019-12-01', 5320.25);
 
 CREATE OR REPLACE VIEW ref.v_price_basis AS
-SELECT 'base_year_2017-09_to_2018-08'::text AS basis,
+SELECT 'base_year_2017-08_to_2018-07'::text AS basis,
        avg(ipca_index)                     AS basis_index,
        count(*)                            AS n_months
 FROM ref.price_index
-WHERE month BETWEEN date '2017-09-01' AND date '2018-08-01';
+WHERE month BETWEEN date '2017-08-01' AND date '2018-07-01';
 
 CREATE OR REPLACE VIEW ref.v_deflator AS
 SELECT p.month, p.ipca_index, b.basis_index / p.ipca_index AS to_base_year
