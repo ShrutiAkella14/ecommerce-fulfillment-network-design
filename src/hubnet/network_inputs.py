@@ -1,7 +1,7 @@
 """Network-model inputs (spec Sec. 12-13; Phase 8 step 13; docs/model_formulation.md).
 
 Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
-and design-year volumes; 3 candidate hubs and route pruning.
+and design-year volumes; 3 candidate hubs and route pruning; 4 linehaul trip cost.
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -22,6 +22,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping
 
+import numpy as np
 import pandas as pd
 
 from hubnet.params import Param
@@ -292,3 +293,85 @@ def route_summary(comm: pd.DataFrame, routes: pd.DataFrame) -> dict[str, float]:
         "share_of_shipments_with_option": float(comm.loc[reach, "n"].sum() / comm["n"].sum()),
         "share_of_billable_kg_with_option": float(comm.loc[reach, "w"].sum() / comm["w"].sum()),
     }
+
+
+# ---- Piece 4: linehaul trip cost T_oh and the first-mile rate (D6 / CN-33, D8) ----
+#
+# ANTT Res. 5.820/2018 general cargo: a minimum price per km per loaded axle, by distance band
+# (ref.v_linehaul_tariff_base_year, base-year reais). Bands are whole km (1-100, 101-200, ...),
+# so a trip of d km uses the band containing ceil(d). Beyond the last band: the last band's rate
+# (rules: linehaul.beyond_table = last_band). Loading is included in the rate (charge 0).
+#   road km d        = great-circle km x circuity
+#   loaded return    = d x rate(d) x axles                 (the truck finds return cargo)
+#   empty return     = 2d x rate(2d) x axles               (D6: double the route's band)
+#   T_oh             = (1 - e) x loaded + e x empty,  e = linehaul.empty_return_share
+# The first-mile collection route (firstmile.route_km_per_day) is priced with the same table.
+
+BEYOND_RULES = ("last_band",)
+
+
+def check_tariff(bands: pd.DataFrame) -> pd.DataFrame:
+    """Tariff bands sorted and verified contiguous from 1 km with positive rates."""
+    b = bands.loc[:, ["km_from", "km_to", "rate_base_year"]].astype(float).sort_values("km_from")
+    b = b.reset_index(drop=True)
+    if b.empty or b.loc[0, "km_from"] != 1:
+        raise NetworkInputError("tariff must start at 1 km")
+    if ((b["km_from"].iloc[1:].to_numpy() - b["km_to"].iloc[:-1].to_numpy()) != 1).any():
+        raise NetworkInputError("tariff bands must be contiguous (next km_from = km_to + 1)")
+    if (b["km_to"] < b["km_from"]).any() or (b["rate_base_year"] <= 0).any():
+        raise NetworkInputError("tariff bands need km_to >= km_from and rate > 0")
+    return b
+
+
+def tariff_rate(bands: pd.DataFrame, km, beyond: str = "last_band"):
+    """Rate (BRL per km per axle) of the band containing ceil(km); km may be a number or an array."""
+    if beyond not in BEYOND_RULES:
+        raise NetworkInputError(f"unknown beyond-table rule {beyond!r}")
+    b = check_tariff(bands)
+    km_arr = np.ceil(np.atleast_1d(np.asarray(km, dtype=float)))
+    if (km_arr < 1).any():
+        raise NetworkInputError("tariff_rate needs km > 0")
+    idx = np.searchsorted(b["km_to"].to_numpy(), km_arr, side="left")
+    idx = np.minimum(idx, len(b) - 1)                     # last_band beyond the table
+    rates = b["rate_base_year"].to_numpy()[idx]
+    return rates if np.ndim(km) else float(rates[0])
+
+
+def trip_cost(bands: pd.DataFrame, road_km, axles: float, empty_return_share: float):
+    """T for one trip of road_km: loaded and empty-return prices mixed by the empty share."""
+    if not 0 <= empty_return_share <= 1:
+        raise NetworkInputError(f"empty_return_share must be in [0, 1], got {empty_return_share!r}")
+    axles = _positive("axles", axles)
+    d = np.atleast_1d(np.asarray(road_km, dtype=float))
+    if (d < 0).any():
+        raise NetworkInputError("road_km must be >= 0")
+    cost = np.zeros_like(d)
+    pos = d > 0
+    if pos.any():
+        loaded = d[pos] * tariff_rate(bands, d[pos]) * axles
+        empty = 2 * d[pos] * tariff_rate(bands, 2 * d[pos]) * axles
+        cost[pos] = (1 - empty_return_share) * loaded + empty_return_share * empty
+    return cost if np.ndim(road_km) else float(cost[0])
+
+
+def firstmile_rate(bands: pd.DataFrame, values: Mapping[str, float]) -> float:
+    """ANTT rate for one first-mile collection route (passed to derived_costs)."""
+    return tariff_rate(bands, _positive("firstmile.route_km_per_day", values["firstmile.route_km_per_day"]))
+
+
+def lane_costs(dist_origin_hub: pd.DataFrame, hubs: pd.DataFrame, bands: pd.DataFrame,
+               values: Mapping[str, float]) -> pd.DataFrame:
+    """One row per (origin, candidate hub) lane: great-circle km, road km and trip cost T_oh."""
+    circuity = _positive("linehaul.circuity", values["linehaul.circuity"])
+    lanes = dist_origin_hub.loc[dist_origin_hub["hub_id"].isin(hubs["hub_id"]),
+                                ["origin_state", "hub_id", "gc_km"]].copy()
+    missing = set(hubs["hub_id"]) - set(lanes["hub_id"])
+    if missing:
+        raise NetworkInputError(f"no lanes to hubs: {', '.join(sorted(missing))}")
+    if lanes.duplicated(["origin_state", "hub_id"]).any():
+        raise NetworkInputError("dist_origin_hub repeats a lane")
+    lanes["gc_km"] = lanes["gc_km"].astype(float)
+    lanes["road_km"] = lanes["gc_km"] * circuity
+    lanes["trip_cost"] = trip_cost(bands, lanes["road_km"].to_numpy(), values["linehaul.axles"],
+                                   values["linehaul.empty_return_share"])
+    return lanes.sort_values(["origin_state", "hub_id"]).reset_index(drop=True)

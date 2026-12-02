@@ -1,4 +1,5 @@
-"""network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); 2 commodities; 3 pruning."""
+"""network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); 2 commodities; 3 pruning;
+4 linehaul trip cost (D6 worked example)."""
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -7,7 +8,8 @@ import pytest
 
 from hubnet.network_inputs import (
     REGIONS, NetworkInputError, allowed_routes, candidate_hubs, commodities, derived_costs,
-    growth_by_region, reconcile_commodities, route_summary, typed_values,
+    firstmile_rate, growth_by_region, lane_costs, reconcile_commodities, route_summary,
+    tariff_rate, trip_cost, typed_values,
 )
 from hubnet.params import load_parameters
 
@@ -211,3 +213,65 @@ def test_missing_distance_is_an_error():
         allowed_routes(COMM, candidate_hubs(CANDIDATES, 0.005), D_OH, D_HD.iloc[1:], D_OD, 600.0, 1.3)
     with pytest.raises(NetworkInputError, match="rho"):
         _routes(rho=0.9)
+
+
+# ---- Piece 4: linehaul trip cost and first-mile rate ----
+
+# ANTT Res. 5.820/2018 general cargo, BRL/km/axle (official act), 30 bands of 100 km,
+# converted to base-year reais with one factor (Jun 2018 -> base year), as in ref.
+ANTT_2018 = [2.10, 1.28, 1.11, 1.04, 1.00, 0.98, 0.96, 0.95, 0.94, 0.93,
+             0.92, 0.92, 0.91, 0.91, 0.91, 0.90, 0.90, 0.90, 0.90, 0.89,
+             0.89, 0.89, 0.89, 0.89, 0.89, 0.89, 0.89, 0.89, 0.88, 0.88]
+TO_BASE = 0.97935490947825271024
+BANDS = pd.DataFrame({"km_from": [100 * i + 1 for i in range(30)],
+                      "km_to": [100 * (i + 1) for i in range(30)],
+                      "rate_base_year": [r * TO_BASE for r in ANTT_2018]})
+
+
+def test_tariff_bands_and_boundaries():
+    assert tariff_rate(BANDS, 100.0) == pytest.approx(2.10 * TO_BASE)     # 1-100
+    assert tariff_rate(BANDS, 100.2) == pytest.approx(1.28 * TO_BASE)     # ceil 101 -> 101-200
+    assert tariff_rate(BANDS, 3000.0) == pytest.approx(0.88 * TO_BASE)
+    assert tariff_rate(BANDS, 6600.0) == pytest.approx(0.88 * TO_BASE)    # last_band rule
+    assert list(tariff_rate(BANDS, [50.0, 450.0])) == pytest.approx([2.10 * TO_BASE, 1.00 * TO_BASE])
+
+
+def test_phase4_worked_example():
+    # 5 axles, 500 road km (test_ref_layer): loaded 2,448.39 ; empty return 4,554.00
+    assert round(trip_cost(BANDS, 500.0, 5, 0.0), 2) == 2448.39
+    assert round(trip_cost(BANDS, 500.0, 5, 1.0), 2) == 4554.00
+    mixed = 0.62 * trip_cost(BANDS, 500.0, 5, 0.0) + 0.38 * trip_cost(BANDS, 500.0, 5, 1.0)
+    assert trip_cost(BANDS, 500.0, 5, 0.38) == pytest.approx(mixed)
+    assert trip_cost(BANDS, 0.0, 5, 1.0) == 0.0
+
+
+def test_first_mile_with_the_real_rate(values):
+    rate = firstmile_rate(BANDS, values)                                   # 120 km -> 101-200
+    assert rate == pytest.approx(1.28 * TO_BASE)                           # 1.2536
+    costs = derived_costs(values, RENT, rate)
+    assert costs.first_mile_per_parcel == pytest.approx(1.28 * TO_BASE * 2 * 120 / 300)   # 1.0029
+
+
+def test_lane_costs_by_hand(values):
+    d_oh = pd.DataFrame({"origin_state": ["SP", "SP", "RJ"], "hub_id": ["H1", "H9", "H1"],
+                         "gc_km": [400.0, 10.0, 0.0]})
+    lanes = lane_costs(d_oh, pd.DataFrame({"hub_id": ["H1"]}), BANDS, values)
+    assert lanes["hub_id"].tolist() == ["H1", "H1"]                        # H9 is not a candidate
+    sp = lanes[lanes["origin_state"] == "SP"].iloc[0]
+    assert sp["road_km"] == pytest.approx(492.0)                           # 400 x 1.23
+    assert sp["trip_cost"] == pytest.approx(2 * 492.0 * 0.93 * TO_BASE * 5)   # 984 km -> 901-1000
+    assert lanes[lanes["origin_state"] == "RJ"].iloc[0]["trip_cost"] == 0.0
+
+
+def test_tariff_errors(values):
+    with pytest.raises(NetworkInputError, match="contiguous"):
+        tariff_rate(BANDS.drop(index=3), 50.0)
+    with pytest.raises(NetworkInputError, match="start at 1"):
+        tariff_rate(BANDS.iloc[1:], 150.0)
+    with pytest.raises(NetworkInputError, match="beyond"):
+        tariff_rate(BANDS, 50.0, beyond="extrapolate")
+    with pytest.raises(NetworkInputError, match="empty_return_share"):
+        trip_cost(BANDS, 100.0, 5, 1.5)
+    with pytest.raises(NetworkInputError, match="no lanes"):
+        lane_costs(pd.DataFrame({"origin_state": ["SP"], "hub_id": ["H1"], "gc_km": [1.0]}),
+                   pd.DataFrame({"hub_id": ["H2"]}), BANDS, values)
