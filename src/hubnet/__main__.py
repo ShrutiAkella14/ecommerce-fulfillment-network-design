@@ -3,7 +3,7 @@
 The command line is the presentation layer: it prints results for the user.
 Library modules log; they never print.
 Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit
-           -> hubnet forecast.
+           -> hubnet forecast -> hubnet inputs.
 """
 
 import argparse
@@ -17,7 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast.",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs.",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -27,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("fit-freight", help="validate and fit the freight model, check gates (a)-(c), store the run in the model tables (run after check)")
     commands.add_parser("fit-transit", help="validate and fit the transit-time model, check gates (a)-(c), store the run in the model tables (run after check)")
     commands.add_parser("forecast", help="evaluate naive / MA(3) / SES / Holt by region, select, forecast the design year with its band and growth g, store the run (run after check)")
+    commands.add_parser("inputs", help="build the network-model inputs from the latest PASS freight, transit and forecast runs, check the step-13 gate, store them (run after forecast)")
     return parser
 
 
@@ -245,6 +246,62 @@ def _cmd_forecast() -> int:
     return 0 if result.passed else 1
 
 
+def inputs_summary(ni, runs) -> list[str]:
+    """Lines printed by inputs: the gate checks, sources, network size, unit costs, M0 and flags."""
+    s, c = ni.summary, ni.costs
+    failed = [name for name, ok in ni.checks.items() if not ok]
+    lines = [f"Checks: {len(ni.checks) - len(failed)} of {len(ni.checks)} pass"
+             + (f"; failing: {', '.join(failed)}" if failed else ""),
+             f"Sources: freight run {runs['fit-freight']}, transit run {runs['fit-transit']}, forecast run "
+             f"{runs['forecast']}; volume x{ni.settings['volume']:g}, growth {ni.settings['growth_case']}",
+             f"Commodities {s['commodities']:,.0f}; design-year shipments {s['design_shipments']:,.0f}, "
+             f"billable {s['design_billable_kg'] / 1000:,.1f} t",
+             f"Network: {s['candidate_hubs']:.0f} candidate hubs, {s['lanes']:.0f} lanes, {s['routes_kept']:,.0f} routes "
+             f"(excluded by range {s['routes_excluded_range']:.0f}); hub option for "
+             f"{100 * s['share_shipments_with_hub_option']:.1f}% of shipments",
+             f"Unit costs: first mile R$ {c.first_mile_per_parcel:.4f} + handling R$ {c.handling_per_parcel:.4f} per parcel; "
+             f"truck {c.kg_per_trip:,.0f} kg/trip, {c.min_trips_per_year:.0f} trips/yr minimum; "
+             f"hub S R$ {c.hub('S').fixed_cost / 1e6:.2f}M/yr, L R$ {c.hub('L').fixed_cost / 1e6:.2f}M/yr",
+             f"M0 (all direct, modeled) R$ {s['m0_cost']:,.0f}/yr vs observed base-year freight "
+             f"R$ {s['observed_base_freight']:,.0f} (x{s['m0_vs_observed']:.3f})",
+             "M0 service within D days: " + " | ".join(
+                 f"{d} d {100 * s[f'm0_service_{d}']:.1f}%" for d in ni.settings["d_values"]),
+             f"Flags: fallback commodities {s['fallback_commodities']:.0f}, handoff substituted "
+             f"{s['handoff_imputed_commodities']:.0f}, unseen-region direct parcels {s['unseen_region_direct_parcels']:.0f}, "
+             f"routes from unseen-region hubs {s['routes_unseen_region']:.0f}"]
+    return lines
+
+
+def _cmd_inputs() -> int:
+    from hubnet import db
+    from hubnet.config import project_root
+    from hubnet.model_store import latest_pass_run, save_network_inputs
+    from hubnet.network_inputs import build_inputs, read_inputs, storage_rows, typed_values
+    from hubnet.params import load_parameters, resolve_pointer
+
+    root = project_root()
+    params = load_parameters(root)
+    with db.connect() as conn:
+        runs = {c: latest_pass_run(conn, c) for c in ("fit-freight", "fit-transit", "forecast")}
+        missing = [c for c, r in runs.items() if r is None]
+        if missing:
+            print(f"inputs could not start: no PASS run of {', '.join(missing)}; run those commands first")
+            return 1
+        rent = float(resolve_pointer(conn, params["hub.rent"], "value"))
+    frames = read_inputs(db.read_sql, runs["fit-freight"], runs["fit-transit"], runs["forecast"])
+    ni = build_inputs(frames, typed_values(params), rent)
+    failed = [name for name, ok in ni.checks.items() if not ok]
+    note = "all checks pass" if not failed else "failed check(s): " + ", ".join(failed)
+    with db.connect() as conn:
+        run_id = save_network_inputs(conn, storage_rows(ni, runs, rent), ni.passed, note, root)
+        conn.commit()
+    for line in inputs_summary(ni, runs):
+        print(line)
+    status = "PASS" if ni.passed else "FAIL"
+    print(f"\nmodel run {run_id} ({status}): {note}.")
+    return 0 if ni.passed else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run the chosen command. Returns the process exit code."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -262,6 +319,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_fit_transit()
     if args.command == "forecast":
         return _cmd_forecast()
+    if args.command == "inputs":
+        return _cmd_inputs()
     parser.print_help()
     return 0
 
