@@ -1,0 +1,94 @@
+"""hubnet.model_store against the real database. Every test rolls back: nothing is kept."""
+import datetime as dt
+
+import numpy as np
+import psycopg
+import pytest
+
+from hubnet import __version__, db, model_store as ms
+from hubnet.config import project_root
+
+
+@pytest.fixture
+def conn():
+    try:
+        c = db.connect()
+    except Exception as exc:  # no database configured or reachable
+        pytest.skip(f"database not available: {exc}")
+    try:
+        yield c
+    finally:
+        c.rollback()
+        c.close()
+
+
+def _fit_row(**kw):
+    row = {"fit_first_month": dt.date(2018, 6, 1), "fit_last_month": dt.date(2018, 8, 1),
+           "window_months": np.int64(3), "n_parcels": np.int64(19000), "n_below_min_freight": 7,
+           "weight_col": "actual_kg", "min_freight": 1.0, "distance_floor_km": 5.0,
+           "distance_knots_km": [100, 300, 1000], "base_month": dt.date(2018, 6, 1),
+           "r2_log": np.float64(0.66), "design_level_factor": np.float64(1.234567),
+           "level_first_month": dt.date(2018, 6, 1), "level_last_month": dt.date(2018, 8, 1),
+           "holdout_first_month": dt.date(2018, 5, 1), "holdout_last_month": dt.date(2018, 8, 1),
+           "gate_a_pass": np.bool_(True), "gate_b_pass": True, "gate_c_pass": False}
+    row.update(kw)
+    return row
+
+
+def test_start_run_records_command_version_and_commit(conn):
+    run_id = ms.start_run(conn, "fit-freight", project_root())
+    cmd, ver, commit, status = conn.execute(
+        "SELECT command, hubnet_version, git_commit, status FROM model.run WHERE run_id = %s",
+        (run_id,)).fetchone()
+    assert (cmd, ver, status) == ("fit-freight", __version__, None)
+    assert commit                                    # short hash, maybe with -dirty
+
+
+def test_unknown_command_is_refused_by_the_database(conn):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        ms.start_run(conn, "fit-anything", project_root())
+
+
+def test_write_rows_accepts_numpy_values_dates_lists_and_nan(conn):
+    run_id = ms.start_run(conn, "fit-freight", project_root())
+    assert ms.write_rows(conn, "freight_fit", run_id, [_fit_row()]) == 1
+    knots, level, gate_a = conn.execute(
+        "SELECT distance_knots_km, design_level_factor, gate_a_pass FROM model.freight_fit WHERE run_id = %s",
+        (run_id,)).fetchone()
+    assert knots == [100, 300, 1000] and float(level) == pytest.approx(1.234567) and gate_a is True
+    coef = [{"term": "ln_kg", "estimate": np.float64(0.19), "std_error": 0.01,
+             "t_value": 19.0, "p_value": 0.0},
+            {"term": "Intercept", "estimate": 1.0, "std_error": 0.1, "t_value": 10.0, "p_value": 0.0}]
+    assert ms.write_rows(conn, "freight_fit_coef", run_id, coef) == 2
+    ev = [{"model": "FM1", "group_key": "all", "group_value": "all", "n_parcels": np.int64(25000),
+           "share_of_spend_pct": 100.0, "mae": float("nan"), "total_error_pct": -1.8,
+           "gated": True, "passes": np.bool_(True)}]
+    ms.write_rows(conn, "freight_fit_eval", run_id, ev)
+    assert conn.execute("SELECT mae FROM model.freight_fit_eval WHERE run_id = %s",
+                        (run_id,)).fetchone()[0] is None     # NaN stored as NULL
+
+
+def test_finish_run_sets_status_and_latest_pass_ignores_fail(conn):
+    root = project_root()
+    first, second, third = (ms.start_run(conn, "fit-freight", root) for _ in range(3))
+    ms.finish_run(conn, first, "PASS")
+    ms.finish_run(conn, second, "PASS")
+    ms.finish_run(conn, third, "FAIL", note="gate (c) failed")
+    status, note, finished = conn.execute(
+        "SELECT status, note, finished_at FROM model.run WHERE run_id = %s", (third,)).fetchone()
+    assert (status, note) == ("FAIL", "gate (c) failed") and finished is not None
+    assert ms.latest_pass_run(conn, "fit-freight") == second    # newest PASS, not the FAIL
+
+
+def test_bad_requests_are_refused_before_touching_the_database(conn):
+    run_id = ms.start_run(conn, "fit-freight", project_root())
+    with pytest.raises(ms.ModelStoreError, match="unknown result table"):
+        ms.write_rows(conn, "run", run_id, [{"note": "x"}])
+    with pytest.raises(ms.ModelStoreError, match="no rows"):
+        ms.write_rows(conn, "freight_fit_coef", run_id, [])
+    with pytest.raises(ms.ModelStoreError, match="same columns"):
+        ms.write_rows(conn, "freight_fit_coef", run_id, [{"term": "a"}, {"estimate": 1.0}])
+    with pytest.raises(ms.ModelStoreError, match="status"):
+        ms.finish_run(conn, run_id, "OK")
+    with pytest.raises(ms.ModelStoreError, match="no run_id"):
+        ms.finish_run(conn, -1, "PASS")
