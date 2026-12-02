@@ -16,15 +16,15 @@ RANGE_COLUMNS = ["same_state", "n_parcels", "min_km", "max_km"]
 
 
 def _mart(n=15000, seed=3, late_slope=0.3, noise=0.15):
-    """Mart-shaped parcels (Jan 2017 - Aug 2018) whose price curve changes from Mar 2018."""
+    """Mart-shaped parcels (Jan 2017 - Jul 2018, CN-69) whose price curve changes from Feb 2018."""
     rng = np.random.default_rng(seed)
     reg = np.array(["NE", "SE", "S"])
     o, d = rng.choice(reg, n), rng.choice(reg, n)
     same = (rng.random(n) < 0.3) & (o == d)
-    date = pd.Timestamp("2017-01-01") + pd.to_timedelta(rng.integers(0, 606, n), "D")
+    date = pd.Timestamp("2017-01-01") + pd.to_timedelta(rng.integers(0, 576, n), "D")
     kg = np.exp(rng.uniform(-2, 3, n))
     km = np.exp(rng.uniform(1, 8, n))
-    late = date >= pd.Timestamp("2018-03-01")
+    late = date >= pd.Timestamp("2018-02-01")
     ln_km = np.log(np.clip(km, 5, None))
     ln_f = (1.0 + 0.2 * np.log(kg) + 0.15 * ln_km - 0.3 * same + late * (0.2 + late_slope * (ln_km - np.log(300)))
             + rng.normal(0, noise, n))
@@ -40,8 +40,8 @@ def result():
 
 
 def test_final_window_is_the_last_three_holdout_months():
-    assert fr.FreightRunSpec().fit_months == ("2018-06", "2018-07", "2018-08")
-    assert fr.FreightRunSpec(window_months=6).fit_months[0] == "2018-03"
+    assert fr.FreightRunSpec().fit_months == ("2018-05", "2018-06", "2018-07")
+    assert fr.FreightRunSpec(window_months=6).fit_months[0] == "2018-02"
 
 
 def test_rows_match_the_model_table_columns(result):
@@ -58,10 +58,10 @@ def test_a_clean_run_passes_all_gates_and_says_so(result):
     assert {r["group_key"] for r in result.eval} == {"all", "dest_region", "origin_region", "km_band"}
 
 
-def test_final_fit_uses_jun_aug_and_recovers_the_weight_elasticity(result):
+def test_final_fit_uses_may_jul_and_recovers_the_weight_elasticity(result):
     f = result.fit
     assert (str(f["fit_first_month"]), str(f["fit_last_month"]), str(f["base_month"])) == \
-           ("2018-06-01", "2018-08-01", "2018-06-01")
+           ("2018-05-01", "2018-07-01", "2018-05-01")
     coef = {r["term"]: r for r in result.coef}
     assert coef["ln_kg"]["estimate"] == pytest.approx(0.2, abs=0.02)
     assert coef["ln_kg"]["std_error"] > 0

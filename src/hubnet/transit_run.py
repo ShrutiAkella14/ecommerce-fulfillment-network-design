@@ -5,12 +5,12 @@ row that `hubnet fit-transit` writes to the model tables, plus the gate verdicts
 
 Steps
   1. prepare (5 km floor, 0.25-day floor, total lead time = handoff + transit).
-  2. validation: T0 and TM1, 3-month rolling window, damped-trend carry-forward (phi 0.5) and
-     previous-month residuals, one month ahead on May-Aug 2018.
+  2. validation: T0 and TM1, 3-month rolling window, trend carry-forward (phi 1.0, CN-67 re-run of the
+     CN-65 rule) and previous-month residuals, one month ahead on Apr-Jul 2018.
   3. gates (CN-64): (a) TM1 median-days MAE <= 1.05 x T0 MAE; (b) overall calibration within
      5 points at D = 5, 7, 10, 14, 21; (c) destination regions with >= 5% of parcels within 10.
-  4. final fit: TM1 on Jun-Aug 2018; design-year location = one damped step from Aug 2018
-     (Aug effect + phi x (Aug - Jul)); residual distribution = Aug 2018 residuals (CN-65).
+  4. final fit: TM1 on May-Jul 2018; design-year location = one trend step from Jul 2018
+     (Jul effect + phi x (Jul - Jun)); residual distribution = Jul 2018 residuals (CN-65, CN-67).
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from hubnet import transit_model as tm
 
 @dataclass(frozen=True)
 class TransitRunSpec:
-    holdout_months: tuple[str, ...] = ("2018-05", "2018-06", "2018-07", "2018-08")
+    holdout_months: tuple[str, ...] = ("2018-04", "2018-05", "2018-06", "2018-07")
     window_months: int = 3
     phi: float = tm.TREND_PHI
     gate_a_ratio: float = 1.05

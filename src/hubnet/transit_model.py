@@ -16,9 +16,10 @@ Approved rules
     points at every D; (c) the same by destination region, <= 10 points, for regions with
     >= 5% of parcels.
   * damped trend (CN-65): deliveries got faster every month and the spread shrank, so the
-    location for month t = effect(t-1) + phi x (effect(t-1) - effect(t-2)), phi = 0.5 (Holt's
-    trend idea, damped), and the residual distribution comes from month t-1 only. phi was
-    chosen by a rule fixed in advance: the smallest of 0 / 0.5 / 1 passing all three gates.
+    location for month t = effect(t-1) + phi x (effect(t-1) - effect(t-2)), phi = 1.0 (Holt's
+    trend idea), and the residual distribution comes from month t-1 only. phi is chosen by a
+    rule fixed in advance: the smallest of 0 / 0.5 / 1 passing all three gates. On May-Aug 2018
+    the rule gave 0.5; on the CN-67 holdout (Apr-Jul 2018, Aug 2018 truncated) it gives 1.0.
 """
 from __future__ import annotations
 
@@ -32,7 +33,7 @@ REQUIRED = ["purchase_date", "origin_state", "dest_state", "origin_region", "des
             "same_state", "distance_km", "handoff_days", "transit_days"]
 TM1_RHS = "ln_km + same_state + C(origin_region) + C(dest_region) + C(month)"
 D_VALUES = (5, 7, 10, 14, 21)
-TREND_PHI = 0.5
+TREND_PHI = 1.0
 
 
 @dataclass(frozen=True)

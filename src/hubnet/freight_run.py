@@ -6,10 +6,10 @@ access here, so the whole run is testable on simulated parcels.
 
 Steps
   1. prepare (CN-52/53/54, actual kg) the whole frame.
-  2. validation: B0 and FM1, 3-month rolling window, one month ahead on May-Aug 2018 (CN-59).
+  2. validation: B0 and FM1, 3-month rolling window, one month ahead on Apr-Jul 2018 (CN-59, CN-67).
   3. gates: (a) FM1 MAE < B0 MAE; (b) |FM1 total error| <= 5%; (c) no gated region or distance
      band beyond +-10% (CN-57).
-  4. final fit: FM1 on the last `window_months` months (Jun-Aug 2018); design-year level =
+  4. final fit: FM1 on the last `window_months` months (May-Jul 2018); design-year level =
      actual / shape total over the same months (CN-56); distance range by same_state.
 """
 from __future__ import annotations
@@ -28,7 +28,7 @@ GROUP_KEYS = ("dest_region", "origin_region", "km_band")
 
 @dataclass(frozen=True)
 class FreightRunSpec:
-    holdout_months: tuple[str, ...] = ("2018-05", "2018-06", "2018-07", "2018-08")
+    holdout_months: tuple[str, ...] = ("2018-04", "2018-05", "2018-06", "2018-07")
     window_months: int = 3
     gate_b_limit_pct: float = 5.0
     gate_c_limit_pct: float = 10.0
