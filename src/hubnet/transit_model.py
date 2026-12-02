@@ -1,4 +1,4 @@
-"""Transit-time model (spec Sec. 11, CN-63, CN-64): baseline T0 and log-linear TM1.
+"""Transit-time model (spec Sec. 11, CN-63 to CN-65): baseline T0 and log-linear TM1.
 
 Purpose: for any route option, the probability that the full purchase-to-delivery lead time
 is within D days. Lead time = handoff (seller; observed, unchanged by hubs) + carrier transit
@@ -15,6 +15,10 @@ Approved rules
     price new hub legs); (b) |predicted - observed share of total lead time within D| <= 5
     points at every D; (c) the same by destination region, <= 10 points, for regions with
     >= 5% of parcels.
+  * damped trend (CN-65): deliveries got faster every month and the spread shrank, so the
+    location for month t = effect(t-1) + phi x (effect(t-1) - effect(t-2)), phi = 0.5 (Holt's
+    trend idea, damped), and the residual distribution comes from month t-1 only. phi was
+    chosen by a rule fixed in advance: the smallest of 0 / 0.5 / 1 passing all three gates.
 """
 from __future__ import annotations
 
@@ -28,6 +32,7 @@ REQUIRED = ["purchase_date", "origin_state", "dest_state", "origin_region", "des
             "same_state", "distance_km", "handoff_days", "transit_days"]
 TM1_RHS = "ln_km + same_state + C(origin_region) + C(dest_region) + C(month)"
 D_VALUES = (5, 7, 10, 14, 21)
+TREND_PHI = 0.5
 
 
 @dataclass(frozen=True)
@@ -109,6 +114,21 @@ def month_shift(fit: TM1Fit, month: str) -> float:
     return float(fit.result.params[key])
 
 
+def carried_shift(fit: TM1Fit, prev: str, prev2: str, phi: float = TREND_PHI) -> float:
+    """Location shift for the next month: effect(prev) + phi x (effect(prev) - effect(prev2))."""
+    g1, g2 = month_shift(fit, prev), month_shift(fit, prev2)
+    return g1 + phi * (g1 - g2)
+
+
+def with_month_residuals(fit: TM1Fit, train: pd.DataFrame, month: str) -> TM1Fit:
+    """The same fit, with the residual distribution taken from one month of the training rows."""
+    sel = (train["month"] == month).to_numpy()
+    if not sel.any():
+        raise ValueError(f"no training rows in {month}")
+    resid = np.sort(np.asarray(fit.result.resid, dtype=float)[sel])
+    return TM1Fit(result=fit.result, base_month=fit.base_month, resid=resid)
+
+
 def ecdf(sorted_values: np.ndarray, x) -> np.ndarray:
     """Share of sorted_values <= x (the empirical distribution function)."""
     return np.searchsorted(sorted_values, np.asarray(x, dtype=float), side="right") / len(sorted_values)
@@ -128,25 +148,27 @@ def median_days(fit: TM1Fit, mu: pd.Series) -> pd.Series:
 
 
 def rolling_transit(frame: pd.DataFrame, months: list[str], window_months: int | None,
-                    d_values=D_VALUES) -> pd.DataFrame:
-    """One month ahead, refit per target month (CN-63). Columns: t0_days, tm1_days, p_<d>.
+                    d_values=D_VALUES, phi: float = TREND_PHI) -> pd.DataFrame:
+    """One month ahead, refit per target month (CN-63, CN-65). Columns: t0_days, tm1_days, p_<d>.
 
     For target month m: T0 and TM1 are fitted on the window_months months before m (all
-    earlier months if None); TM1's location for m uses the month effect of m-1.
+    earlier months if None); TM1's location for m is the damped-trend shift from the effects
+    of m-1 and m-2, and its residual distribution is that of month m-1.
     """
     parts = []
     for m in months:
         target = pd.Period(m, "M")
-        prev = (target - 1).strftime("%Y-%m")
+        prev, prev2 = (target - 1).strftime("%Y-%m"), (target - 2).strftime("%Y-%m")
         in_train = frame["month"] < m
         if window_months is not None:
             in_train &= frame["month"] >= (target - window_months).strftime("%Y-%m")
         train = frame[in_train]
-        if not (train["month"] == prev).any():
-            raise ValueError(f"rolling_transit: no parcels in {prev}, the month before {m}")
+        for needed in (prev, prev2):
+            if not (train["month"] == needed).any():
+                raise ValueError(f"rolling_transit: no parcels in {needed} for target month {m}")
         rows = frame[frame["month"] == m]
-        fit = fit_tm1(train)
-        mu = shape_log(fit, rows) + month_shift(fit, prev)
+        fit = with_month_residuals(fit_tm1(train), train, prev)
+        mu = shape_log(fit, rows) + carried_shift(fit, prev, prev2, phi)
         part = pd.DataFrame({"t0_days": predict_t0(fit_t0(train), rows), "tm1_days": median_days(fit, mu)},
                             index=rows.index)
         for d in d_values:

@@ -14,9 +14,10 @@ def _row(**kw):
     return base
 
 
-def _simulated(n=12000, noise=0.0, seed=11, speedup=0.0):
+def _simulated(n=12000, noise=0.0, seed=11, speedup=0.0, monthly_trend=0.0):
     """Parcels with ln(transit) = 0.5 + 0.3 ln km - 0.4 same_state + region effects + noise;
-    from Mar 2018 deliveries get faster by `speedup` on the log scale."""
+    from Mar 2018 deliveries get faster by `speedup` on the log scale, and by a further
+    `monthly_trend` for every month after Feb 2018."""
     rng = np.random.default_rng(seed)
     reg = np.array(["NE", "SE", "S"])
     o, d = rng.choice(reg, n), rng.choice(reg, n)
@@ -26,6 +27,7 @@ def _simulated(n=12000, noise=0.0, seed=11, speedup=0.0):
     effect = {"NE": 0.2, "S": 0.1, "SE": 0.0}
     ln_t = (0.5 + 0.3 * np.log(np.clip(km, 5, None)) - 0.4 * same
             + pd.Series(d).map(effect).to_numpy() - speedup * (date >= pd.Timestamp("2018-03-01"))
+            - monthly_trend * np.clip((date.year - 2018) * 12 + date.month - 2, 0, None)
             + rng.normal(0, noise, n))
     return pd.DataFrame({"purchase_date": date.date, "origin_state": o, "dest_state": d,
                          "origin_region": o, "dest_region": d, "same_state": same,
@@ -94,6 +96,8 @@ def test_rolling_transit_never_uses_the_target_month():
     pd.testing.assert_frame_equal(before, after)
     with pytest.raises(ValueError, match="2016-12"):
         tm.rolling_transit(frame, ["2017-01"], 3)
+    with pytest.raises(ValueError, match="2018-04"):
+        tm.rolling_transit(frame, ["2018-06"], 1)                   # window too short for the trend
 
 
 def test_rolling_three_months_is_calibrated_through_a_speedup():
@@ -106,6 +110,32 @@ def test_rolling_three_months_is_calibrated_through_a_speedup():
     a = frame.loc[pred.index, "transit_days"]
     assert np.mean(np.abs(pred["tm1_days"] - a)) <= 1.05 * np.mean(np.abs(pred["t0_days"] - a))
     assert set(allm.columns) == {"t0_days", "tm1_days", "p_5", "p_7", "p_10", "p_14", "p_21"}
+
+
+def test_damped_trend_halves_the_lag_behind_a_steady_speedup():
+    frame = tm.prepare_transit(_simulated(n=24000, noise=0.05, monthly_trend=0.1))
+    months = ["2018-05", "2018-06", "2018-07", "2018-08"]
+
+    def lag(phi):
+        pred = tm.rolling_transit(frame, months, 3, phi=phi)
+        return float(np.mean(np.log(pred["tm1_days"]) - frame.loc[pred.index, "ln_t"]))
+
+    assert lag(0.0) == pytest.approx(0.10, abs=0.01)              # one month behind
+    assert lag(0.5) == pytest.approx(0.05, abs=0.01)              # half a month behind
+    assert lag(1.0) == pytest.approx(0.00, abs=0.01)              # on a perfectly steady trend
+
+
+def test_residuals_can_come_from_a_single_month():
+    frame = tm.prepare_transit(_simulated(noise=0.3))
+    train = frame[frame["month"].isin(["2018-03", "2018-04"])]
+    fit = tm.fit_tm1(train)
+    one = tm.with_month_residuals(fit, train, "2018-04")
+    assert len(one.resid) == int((train["month"] == "2018-04").sum())
+    assert np.all(np.diff(one.resid) >= 0)
+    assert tm.carried_shift(fit, "2018-04", "2018-03", 0.5) == pytest.approx(
+        1.5 * tm.month_shift(fit, "2018-04") - 0.5 * tm.month_shift(fit, "2018-03"))
+    with pytest.raises(ValueError, match="2017-01"):
+        tm.with_month_residuals(fit, train, "2017-01")
 
 
 def test_calibration_table_gates_only_large_groups():
