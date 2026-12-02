@@ -1,4 +1,4 @@
-"""network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); piece 2 commodities."""
+"""network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); 2 commodities; 3 pruning."""
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -6,8 +6,8 @@ import pandas as pd
 import pytest
 
 from hubnet.network_inputs import (
-    REGIONS, NetworkInputError, commodities, derived_costs, growth_by_region,
-    reconcile_commodities, typed_values,
+    REGIONS, NetworkInputError, allowed_routes, candidate_hubs, commodities, derived_costs,
+    growth_by_region, reconcile_commodities, route_summary, typed_values,
 )
 from hubnet.params import load_parameters
 
@@ -149,3 +149,65 @@ def test_growth_by_region():
         growth_by_region(summary[summary["series"] != "S"])
     with pytest.raises(NetworkInputError, match="growth case"):
         growth_by_region(summary, "best")
+
+
+# ---- Piece 3: candidate hubs and route pruning ----
+
+CANDIDATES = pd.DataFrame({
+    "hub_id": ["H1", "H2", "H3"],
+    "state": ["PE", "BA", "SP"],
+    "state_kg_share": [0.10, 0.004, 0.02],
+})
+COMM = pd.DataFrame({"flow_id": ["k1", "k2"], "origin_state": ["SP", "SP"],
+                     "dest_cep3": ["500", "130"], "n": [10.0, 30.0], "w": [40.0, 60.0]})
+D_OH = pd.DataFrame({"origin_state": ["SP"] * 3, "hub_id": ["H1", "H2", "H3"], "gc_km": [800.0, 500.0, 200.0]})
+D_HD = pd.DataFrame({"hub_id": ["H1", "H1", "H2", "H2", "H3", "H3"],
+                     "cep3": ["500", "130", "500", "130", "500", "130"],
+                     "gc_km": [250.0, 750.0, 550.0, 450.0, 900.0, 120.0]})
+D_OD = pd.DataFrame({"origin_state": ["SP", "SP"], "cep3": ["500", "130"], "gc_km": [1000.0, 100.0]})
+
+
+def _routes(threshold=0.005, l_max=600.0, rho=1.3):
+    hubs = candidate_hubs(CANDIDATES, threshold)
+    return allowed_routes(COMM, hubs, D_OH, D_HD, D_OD, l_max, rho)
+
+
+def test_candidate_threshold():
+    assert candidate_hubs(CANDIDATES, 0.005)["hub_id"].tolist() == ["H1", "H3"]
+    assert candidate_hubs(CANDIDATES, 0.0)["hub_id"].tolist() == ["H1", "H2", "H3"]
+    with pytest.raises(NetworkInputError, match="no candidate"):
+        candidate_hubs(CANDIDATES, 0.5)
+    with pytest.raises(NetworkInputError, match="threshold"):
+        candidate_hubs(CANDIDATES, 1.0)
+
+
+def test_pruning_by_hand():
+    r = _routes()
+    # k1 via H1: 250 <= 600 and 800 + 250 = 1050 <= 1.3 x 1000. H3 fails L_max (900);
+    # k2 via H3: 200 + 120 = 320 > 1.3 x 100 = 130 (detour); k2 via H1 fails both.
+    assert list(zip(r["flow_id"], r["hub_id"])) == [("k1", "H1")]
+    assert r.loc[0, ["km_oh", "km_hd", "km_od"]].tolist() == [800.0, 250.0, 1000.0]
+
+
+def test_threshold_zero_adds_small_state_hub():
+    assert list(zip(_routes(0.0)["flow_id"], _routes(0.0)["hub_id"])) == [("k1", "H1"), ("k1", "H2")]
+
+
+def test_pruning_check_settings_and_boundaries():
+    # 900 <= 900 and 200 + 900 = 1100 <= 1.6 x 1000: limits are inclusive
+    assert list(zip(*[_routes(l_max=900.0, rho=1.6)[c] for c in ("flow_id", "hub_id")])) == [("k1", "H1"), ("k1", "H3")]
+    assert _routes(l_max=249.0).empty
+
+
+def test_route_summary():
+    s = route_summary(COMM, _routes())
+    assert s["commodities_with_hub_option"] == 1 and s["routes"] == 1
+    assert s["share_of_shipments_with_option"] == pytest.approx(10 / 40)
+    assert s["share_of_billable_kg_with_option"] == pytest.approx(40 / 100)
+
+
+def test_missing_distance_is_an_error():
+    with pytest.raises(NetworkInputError, match="missing km_hd"):
+        allowed_routes(COMM, candidate_hubs(CANDIDATES, 0.005), D_OH, D_HD.iloc[1:], D_OD, 600.0, 1.3)
+    with pytest.raises(NetworkInputError, match="rho"):
+        _routes(rho=0.9)

@@ -1,7 +1,7 @@
 """Network-model inputs (spec Sec. 12-13; Phase 8 step 13; docs/model_formulation.md).
 
 Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
-and design-year volumes.
+and design-year volumes; 3 candidate hubs and route pruning.
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -226,4 +226,69 @@ def reconcile_commodities(comm: pd.DataFrame, flows: pd.DataFrame, growth: Mappi
         "design_shipments": close(comm["n"].sum(), expected_n),
         "design_billable_kg": close(comm["w"].sum(), expected_w),
         "kg_per_shipment_kept": bool(((comm["w"] / comm["n"]) - (comm["base_billable_kg"] / comm["base_shipments"])).abs().max() < 1e-9),
+    }
+
+
+# ---- Piece 3: candidate hubs and route pruning (spec Sec. 13 steps 3 and 6) ----
+#
+# core.hub_candidate holds the top city of every state; the share threshold is applied here, so
+# the candidate-threshold check (Sec. 13 step 8) is one argument (threshold 0).
+# A hub h is allowed for commodity k = (o, d) when
+#   km(h, d) <= L_max                     (the hub is near the customer)
+#   km(o, h) + km(h, d) <= rho x km(o, d)  (the detour adds at most rho - 1)
+# Distances are the great-circle km stored in core (dist_origin_hub, dist_hub_cep3,
+# dist_origin_cep3); L_max is compared with great-circle km. Circuity cancels in the detour
+# ratio. The pruning check (Sec. 13 step 7) re-solves with L_max 900 and rho 1.6.
+# A missing distance is an error, never a silently dropped route.
+
+def candidate_hubs(candidates: pd.DataFrame, threshold_share: float) -> pd.DataFrame:
+    """Candidate hubs whose state receives at least threshold_share of national base-year kg."""
+    if not 0 <= threshold_share < 1:
+        raise NetworkInputError(f"candidate threshold must be in [0, 1), got {threshold_share!r}")
+    if candidates["hub_id"].duplicated().any():
+        raise NetworkInputError("hub_candidate repeats a hub_id")
+    keep = candidates[candidates["state_kg_share"] >= threshold_share]
+    if keep.empty:
+        raise NetworkInputError(f"no candidate hub reaches the threshold {threshold_share}")
+    return keep.sort_values("hub_id").reset_index(drop=True)
+
+
+def _lookup(left: pd.DataFrame, dist: pd.DataFrame, keys: list[str], name: str) -> pd.DataFrame:
+    if dist.duplicated(keys).any():
+        raise NetworkInputError(f"{name} repeats a key")
+    out = left.merge(dist.loc[:, keys + ["gc_km"]].rename(columns={"gc_km": name}), on=keys, how="left")
+    if out[name].isna().any():
+        bad = out.loc[out[name].isna(), keys].drop_duplicates().head(3).to_dict("records")
+        raise NetworkInputError(f"missing {name} for {bad}")
+    out[name] = out[name].astype(float)
+    return out
+
+
+def allowed_routes(comm: pd.DataFrame, hubs: pd.DataFrame, dist_origin_hub: pd.DataFrame,
+                   dist_hub_cep3: pd.DataFrame, dist_origin_cep3: pd.DataFrame,
+                   l_max_km: float, rho: float) -> pd.DataFrame:
+    """Every allowed (commodity, hub) pair with its three great-circle distances."""
+    l_max_km = _positive("l_max_km", l_max_km)
+    if not rho >= 1:
+        raise NetworkInputError(f"rho must be >= 1, got {rho!r}")
+    pairs = comm.loc[:, ["flow_id", "origin_state", "dest_cep3"]].merge(
+        hubs.loc[:, ["hub_id"]], how="cross")
+    pairs = _lookup(pairs, dist_origin_hub, ["origin_state", "hub_id"], "km_oh")
+    pairs = _lookup(pairs, dist_hub_cep3.rename(columns={"cep3": "dest_cep3"}), ["hub_id", "dest_cep3"], "km_hd")
+    pairs = _lookup(pairs, dist_origin_cep3.rename(columns={"cep3": "dest_cep3"}), ["origin_state", "dest_cep3"], "km_od")
+    ok = (pairs["km_hd"] <= l_max_km) & (pairs["km_oh"] + pairs["km_hd"] <= rho * pairs["km_od"])
+    return pairs[ok].sort_values(["flow_id", "hub_id"]).reset_index(drop=True)
+
+
+def route_summary(comm: pd.DataFrame, routes: pd.DataFrame) -> dict[str, float]:
+    """How much of the network the pruned routes can reach (reported, not gated)."""
+    per_k = routes.groupby("flow_id").size()
+    reach = comm["flow_id"].isin(per_k.index)
+    return {
+        "commodities": float(len(comm)),
+        "commodities_with_hub_option": float(reach.sum()),
+        "routes": float(len(routes)),
+        "max_hubs_per_commodity": float(per_k.max()) if len(per_k) else 0.0,
+        "share_of_shipments_with_option": float(comm.loc[reach, "n"].sum() / comm["n"].sum()),
+        "share_of_billable_kg_with_option": float(comm.loc[reach, "w"].sum() / comm["w"].sum()),
     }
