@@ -1,7 +1,8 @@
 """Network-model inputs (spec Sec. 12-13; Phase 8 step 13; docs/model_formulation.md).
 
 Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
-and design-year volumes; 3 candidate hubs and route pruning; 4 linehaul trip cost.
+and design-year volumes; 3 candidate hubs and route pruning; 4 linehaul trip cost;
+5 direct and last-leg parcel costs (freight model).
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -375,3 +376,161 @@ def lane_costs(dist_origin_hub: pd.DataFrame, hubs: pd.DataFrame, bands: pd.Data
     lanes["trip_cost"] = trip_cost(bands, lanes["road_km"].to_numpy(), values["linehaul.axles"],
                                    values["linehaul.empty_return_share"])
     return lanes.sort_values(["origin_state", "hub_id"]).reset_index(drop=True)
+
+
+# ---- Piece 5: direct and last-leg parcel costs from the freight model (spec Sec. 10) ----
+#
+# FM1 is rebuilt from its stored coefficients (model.freight_fit_coef) with exactly the features of
+# freight_model.prepare: ln(actual kg); ln(max(km, floor)); hinges max(ln km - ln knot, 0);
+# same_state 0/1; ln(n_items); origin and destination region effects (reference region CO).
+# Parcels are priced at the base month (month effect 0) x the design level factor (CN-56):
+#   price = exp(log shape) x design_level_factor
+# C_dir_k  = sum over k's base-year parcels of the direct price (seller zip -> customer zip km),
+# C_last_kh = the same parcels priced from hub h: km = hub -> zone centroid, same_state = (hub state
+#            = customer state), origin region = hub region;  both x (n_k / base shipments) = g x V.
+# CN-73 (a): a commodity with no model-frame parcel is priced at commodity level (its own kg per
+#            parcel, 1 item, km = origin gateway -> zone centroid), counted as a fallback.
+# CN-73 (b): an origin or destination region with no coefficient (none in the fit window) gets the
+#            reference effect 0 and is flagged.
+# Range guard (Sec. 10): a leg whose model km is outside the fit range for its same_state value is
+# flagged; hub options with an out-of-range last leg are excluded when the inputs are assembled.
+
+REFERENCE_REGION = "CO"
+PARCEL_COLUMNS = ("origin_state", "dest_cep3", "dest_state", "origin_region", "dest_region",
+                  "n_items", "actual_kg", "distance_km")
+
+
+@dataclass(frozen=True)
+class FreightCoefs:
+    params: dict[str, float]
+    knots_km: tuple[int, ...]
+    floor_km: float
+    level: float
+    range_km: dict[bool, tuple[float, float]]    # same_state -> (min, max) model km in the fit
+
+
+def freight_coefs(fit_row: Mapping, coef: pd.DataFrame, ranges: pd.DataFrame) -> FreightCoefs:
+    """Validated FM1 coefficients from one stored freight run."""
+    if fit_row["weight_col"] != "actual_kg":
+        raise NetworkInputError(f"freight run uses {fit_row['weight_col']!r}; pricing expects actual_kg")
+    params = {str(t): float(e) for t, e in zip(coef["term"], coef["estimate"])}
+    knots = tuple(int(k) for k in fit_row["distance_knots_km"])
+    needed = ["Intercept", "ln_kg", "ln_km", "same_state", "ln_items"] + [f"ln_km_over_{k}" for k in knots]
+    missing = [t for t in needed if t not in params]
+    if missing:
+        raise NetworkInputError(f"freight coefficients lack terms: {', '.join(missing)}")
+    for side in ("origin_region", "dest_region"):
+        if f"C({side})[T.{REFERENCE_REGION}]" in params:
+            raise NetworkInputError(f"{REFERENCE_REGION} must be the reference level of {side}")
+    rng = {bool(s): (float(lo), float(hi)) for s, lo, hi in
+           zip(ranges["same_state"], ranges["min_km"], ranges["max_km"])}
+    if set(rng) != {False, True}:
+        raise NetworkInputError("freight range needs rows for same_state true and false")
+    return FreightCoefs(params, knots, _positive("distance_floor_km", float(fit_row["distance_floor_km"])),
+                        _positive("design_level_factor", float(fit_row["design_level_factor"])), rng)
+
+
+def _region_effect(c: FreightCoefs, side: str, regions: pd.Series) -> tuple[np.ndarray, np.ndarray]:
+    terms = regions.map(lambda r: c.params.get(f"C({side})[T.{r}]", np.nan)).astype(float)
+    unseen = terms.isna() & (regions != REFERENCE_REGION)
+    return terms.fillna(0.0).to_numpy(dtype=float), unseen.to_numpy()
+
+
+def price_legs(c: FreightCoefs, legs: pd.DataFrame) -> pd.DataFrame:
+    """Price parcel legs (actual_kg, km, same_state, origin_region, dest_region, n_items)."""
+    kg = legs["actual_kg"].astype(float).to_numpy()
+    if (~(kg > 0)).any():
+        raise NetworkInputError("every priced leg needs actual_kg > 0")
+    items = legs["n_items"].astype(float).to_numpy()
+    if (items < 1).any():
+        raise NetworkInputError("every priced leg needs n_items >= 1")
+    same = legs["same_state"].astype(bool).to_numpy()
+    model_km = np.maximum(legs["km"].astype(float).to_numpy(), c.floor_km)
+    ln_km = np.log(model_km)
+    p = c.params
+    log = (p["Intercept"] + p["ln_kg"] * np.log(kg) + p["ln_km"] * ln_km
+           + p["same_state"] * same + p["ln_items"] * np.log(items))
+    for k in c.knots_km:
+        log = log + p[f"ln_km_over_{k}"] * np.clip(ln_km - np.log(k), 0.0, None)
+    o_eff, o_unseen = _region_effect(c, "origin_region", legs["origin_region"])
+    d_eff, d_unseen = _region_effect(c, "dest_region", legs["dest_region"])
+    lo = np.where(same, c.range_km[True][0], c.range_km[False][0])
+    hi = np.where(same, c.range_km[True][1], c.range_km[False][1])
+    return legs.assign(model_km=model_km, price=np.exp(log + o_eff + d_eff) * c.level,
+                       unseen_region=o_unseen | d_unseen, out_of_range=(model_km < lo) | (model_km > hi))
+
+
+def pricing_parcels(parcels: pd.DataFrame, comm: pd.DataFrame, dist_origin_cep3: pd.DataFrame,
+                    origin_regions: Mapping[str, str]) -> pd.DataFrame:
+    """Base-year parcels to price, one row each (weight 1), plus a CN-73 (a) row per missing commodity."""
+    missing = [col for col in PARCEL_COLUMNS if col not in parcels.columns]
+    if missing:
+        raise NetworkInputError(f"parcels lack columns: {', '.join(missing)}")
+    rows = parcels.loc[parcels["actual_kg"].notna(), list(PARCEL_COLUMNS)].copy()
+    rows = rows.merge(comm.loc[:, ["flow_id", "origin_state", "dest_cep3"]], on=["origin_state", "dest_cep3"], how="inner")
+    rows["parcels"], rows["fallback"] = 1.0, False
+    counts = rows.groupby("flow_id").size()
+    have = comm[comm["flow_id"].isin(counts.index)]
+    bad = have[have["base_shipments"].to_numpy() != counts.reindex(have["flow_id"]).to_numpy()]
+    if not bad.empty:
+        raise NetworkInputError(f"parcel counts differ from flows for {bad['flow_id'].head(3).tolist()}")
+    fb = comm[~comm["flow_id"].isin(counts.index)]
+    if not fb.empty:
+        unknown = sorted(set(fb["origin_state"]) - set(origin_regions))
+        if unknown:
+            raise NetworkInputError(f"no region for origin states: {', '.join(unknown)}")
+        km = fb.merge(dist_origin_cep3.rename(columns={"cep3": "dest_cep3"}), on=["origin_state", "dest_cep3"], how="left")
+        if km["gc_km"].isna().any():
+            raise NetworkInputError("missing gateway distance for a fallback commodity")
+        rows = pd.concat([rows, pd.DataFrame({
+            "origin_state": fb["origin_state"].to_numpy(), "dest_cep3": fb["dest_cep3"].to_numpy(),
+            "dest_state": fb["dest_state"].to_numpy(),
+            "origin_region": fb["origin_state"].map(origin_regions).to_numpy(),
+            "dest_region": fb["dest_region"].to_numpy(), "n_items": 1,
+            "actual_kg": (fb["base_actual_kg"] / fb["base_shipments"]).to_numpy(),
+            "distance_km": km["gc_km"].astype(float).to_numpy(), "flow_id": fb["flow_id"].to_numpy(),
+            "parcels": fb["base_shipments"].to_numpy(dtype=float), "fallback": True})], ignore_index=True)
+    rows["same_state"] = rows["origin_state"] == rows["dest_state"]
+    return rows.reset_index(drop=True)
+
+
+def _scale(comm: pd.DataFrame) -> pd.Series:
+    """g x V per commodity, read back from the design volumes (n_k / base shipments)."""
+    return (comm["n"] / comm["base_shipments"]).set_axis(comm["flow_id"])
+
+
+def direct_costs(c: FreightCoefs, parcels: pd.DataFrame, comm: pd.DataFrame) -> pd.DataFrame:
+    """C_dir_k per commodity, with flag counts (fallback, unseen region, out of range)."""
+    priced = price_legs(c, parcels.rename(columns={"distance_km": "km"}))
+    priced["cost"] = priced["price"] * priced["parcels"]
+    for flag in ("unseen_region", "out_of_range"):
+        priced[f"{flag}_parcels"] = priced[flag] * priced["parcels"]
+    out = priced.groupby("flow_id").agg(base_direct_cost=("cost", "sum"), fallback=("fallback", "any"),
+                                        unseen_region_parcels=("unseen_region_parcels", "sum"),
+                                        out_of_range_parcels=("out_of_range_parcels", "sum"))
+    out["c_dir"] = out["base_direct_cost"] * _scale(comm).reindex(out.index)
+    if len(out) != len(comm):
+        raise NetworkInputError("direct costs do not cover every commodity")
+    return out.reset_index()
+
+
+def last_leg_costs(c: FreightCoefs, parcels: pd.DataFrame, comm: pd.DataFrame, routes: pd.DataFrame,
+                   hubs: pd.DataFrame) -> pd.DataFrame:
+    """C_last_kh per allowed route, priced from the hub, with range and unseen-region flags."""
+    legs = routes.loc[:, ["flow_id", "hub_id", "km_hd"]].merge(
+        hubs.loc[:, ["hub_id", "state", "region_code"]], on="hub_id", how="left")
+    if legs["state"].isna().any():
+        raise NetworkInputError("a route points to a hub that is not a candidate")
+    legs = legs.merge(parcels.loc[:, ["flow_id", "dest_state", "dest_region", "n_items", "actual_kg", "parcels"]],
+                      on="flow_id", how="inner")
+    legs = legs.assign(km=legs["km_hd"], same_state=legs["state"] == legs["dest_state"],
+                       origin_region=legs["region_code"])
+    priced = price_legs(c, legs)
+    priced["cost"] = priced["price"] * priced["parcels"]
+    out = priced.groupby(["flow_id", "hub_id"]).agg(
+        base_last_cost=("cost", "sum"), km_hd=("km_hd", "first"), same_state=("same_state", "first"),
+        unseen_region=("unseen_region", "any"), out_of_range=("out_of_range", "any")).reset_index()
+    out["c_last"] = out["base_last_cost"] * out["flow_id"].map(_scale(comm)).to_numpy()
+    if len(out) != len(routes):
+        raise NetworkInputError("last-leg costs do not cover every allowed route")
+    return out
