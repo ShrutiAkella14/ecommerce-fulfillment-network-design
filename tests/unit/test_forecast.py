@@ -132,3 +132,52 @@ def test_rolling_origin_rejects_gaps_and_bad_windows():
         fc.rolling_origin(y, "2017-12", "2018-07")
     with pytest.raises(ValueError):
         fc.rolling_origin(_series19(), "2018-07", "2018-07")
+
+
+# --- piece 3: design year, band, growth, design kg -----------------------------------------
+
+def test_design_path_covers_aug_2018_to_jul_2019():
+    y = _series19()
+    for method in ("naive", "ma3", "ses"):
+        path, _ = fc.design_path(y, method)
+        assert path["month"].tolist() == [str(p) for p in pd.period_range("2018-08", "2019-07", freq="M")]
+        assert path["h"].tolist() == list(range(1, 13)) and path["forecast"].nunique() == 1   # flat
+    path, params = fc.design_path(y, "holt")
+    assert set(params) == {"alpha", "beta"}
+    assert np.diff(path["forecast"]).tolist() == pytest.approx([np.diff(path["forecast"])[0]] * 11)  # linear
+
+
+def test_error_band_known_and_guarded():
+    assert fc.error_band(1000.0, 10.0) == pytest.approx((900.0, 1100.0))
+    with pytest.raises(ValueError):
+        fc.error_band(1000.0, 100.0)
+    with pytest.raises(ValueError):
+        fc.error_band(1000.0, -1.0)
+
+
+def _metric_table(mase, mape_h3):
+    return pd.DataFrame([{"method": m, "h": h, "mase": mase[m], "mape_pct": mape_h3[m] if h == 3 else 1.0}
+                         for m in fc.METHODS for h in (1, 2, 3)])
+
+
+def test_design_summary_known_values():
+    y = pd.Series([50.0] * 16 + [90.0, 100.0, 110.0], index=MONTHS)
+    table = _metric_table({"naive": 1.0, "ma3": 0.6, "ses": 0.7, "holt": 1.5},
+                          {"naive": 20.0, "ma3": 10.0, "ses": 12.0, "holt": 30.0})
+    s = fc.design_summary(y, table, base_year_shipments=1000.0, base_year_kg=2500.0)
+    assert s["method"] == "ma3" and s["band_mape_pct"] == 10.0 and s["origin_month"] == "2018-07"
+    assert (s["first_month"], s["last_month"]) == ("2018-08", "2019-07")
+    assert (s["annual_low"], s["annual_central"], s["annual_high"]) == pytest.approx((1080.0, 1200.0, 1320.0))
+    assert (s["g_low"], s["g_central"], s["g_high"]) == pytest.approx((1.08, 1.2, 1.32))
+    assert s["kg_per_shipment"] == pytest.approx(2.5) and s["design_kg_central"] == pytest.approx(3000.0)
+
+
+def test_design_summary_naive_fallback_uses_naive_error():
+    y = pd.Series([50.0] * 18 + [80.0], index=MONTHS)
+    table = _metric_table({"naive": 1.0, "ma3": 1.2, "ses": 1.1, "holt": 1.5},
+                          {"naive": 20.0, "ma3": 10.0, "ses": 12.0, "holt": 30.0})
+    s = fc.design_summary(y, table, base_year_shipments=600.0, base_year_kg=1200.0)
+    assert s["method"] == "naive" and s["band_mape_pct"] == 20.0
+    assert s["annual_central"] == pytest.approx(960.0) and s["annual_high"] == pytest.approx(1152.0)
+    with pytest.raises(ValueError):
+        fc.design_summary(y, table, base_year_shipments=0.0, base_year_kg=1.0)
