@@ -150,3 +150,35 @@ def test_save_transit_run_stores_all_six_tables_and_the_residual_ranks(conn):
     assert [r[0] for r in resid] == [-0.9, 0.0, 1.1]
     assert conn.execute("SELECT command, status FROM model.run WHERE run_id = %s",
                         (run_id,)).fetchone() == ("fit-transit", "PASS")
+
+
+def test_save_forecast_run_stores_all_four_tables(conn):
+    from hubnet.forecast_run import ForecastRunResult
+    jul, aug = dt.date(2018, 7, 1), dt.date(2018, 8, 1)
+    summary = {"series": "ALL", "method": "ses", "mean_mase": 0.59, "band_mape_pct": 9.6, "alpha": 0.75,
+               "beta": None, "origin_month": jul, "first_month": aug, "last_month": dt.date(2019, 7, 1),
+               "annual_low": 69000.0, "annual_central": 76000.0, "annual_high": 83000.0,
+               "base_year_shipments": 74000.0, "g_low": 0.93, "g_central": 1.03, "g_high": 1.12,
+               "base_year_kg": 170000.0, "kg_per_shipment": 2.3, "design_kg_low": 1.0,
+               "design_kg_central": 2.0, "design_kg_high": 3.0}
+    result = ForecastRunResult(
+        eval=[{"series": "ALL", "method": "ses", "origin_month": dt.date(2018, 6, 1), "target_month": jul,
+               "h": 1, "train_last_month": dt.date(2018, 6, 1), "actual": 6334.0, "forecast": 6300.0,
+               "error": -34.0, "scale": 900.0, "alpha": np.float64(0.75), "beta": np.nan}],
+        metric=[{"series": "ALL", "method": "ses", "h": 1, "n_pairs": 7, "mae": 400.0, "rmse": 450.0,
+                 "mape_pct": 6.6, "bias": -78.0, "mase": 0.51, "selected": True}],
+        design=[{"series": "ALL", "method": "ses", "month": aug, "h": 1, "forecast": 6360.0, "selected": True}],
+        summary=[summary],
+        checks={"series": True, "window": True, "pairs": True, "leakage": True, "band": True},
+        note="all checks pass; regions sum -0.9% vs national central")
+    run_id = ms.save_forecast_run(conn, result, project_root())
+    counts = conn.execute(
+        """SELECT (SELECT count(*) FROM model.forecast_eval WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.forecast_metric WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.forecast_design_year WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.forecast_summary WHERE run_id = %(r)s)""",
+        {"r": run_id}).fetchone()
+    assert counts == (1, 1, 1, 1)
+    assert conn.execute("SELECT beta FROM model.forecast_eval WHERE run_id = %s", (run_id,)).fetchone() == (None,)
+    assert conn.execute("SELECT command, status FROM model.run WHERE run_id = %s",
+                        (run_id,)).fetchone() == ("forecast", "PASS")

@@ -1,4 +1,4 @@
-"""Model results store: model.run and the freight / transit result tables (CN-60, CN-61, CN-66).
+"""Model results store: model.run and the freight / transit / forecast result tables (CN-60, CN-61, CN-66, CN-71).
 
 The same pattern as hubnet.dq: one row in model.run per command run, with the git commit
 (from dq.git_commit, '-dirty' if there are uncommitted changes) and the package version;
@@ -20,13 +20,15 @@ from hubnet import __version__, db
 from hubnet.dq import git_commit
 
 if TYPE_CHECKING:
+    from hubnet.forecast_run import ForecastRunResult
     from hubnet.freight_run import FreightRunResult
     from hubnet.transit_run import TransitRunResult
 
 MODEL_DDL = Path("sql") / "70_model" / "70_model_tables.sql"
 RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight_fit_range",
                  "transit_fit", "transit_fit_coef", "transit_fit_eval", "transit_calibration",
-                 "transit_resid", "transit_fit_range")
+                 "transit_resid", "transit_fit_range",
+                 "forecast_eval", "forecast_metric", "forecast_design_year", "forecast_summary")
 STATUSES = ("PASS", "FAIL")
 
 
@@ -119,5 +121,16 @@ def save_transit_run(conn: psycopg.Connection, result: TransitRunResult, root: P
     write_rows(conn, "transit_calibration", run_id, result.calibration)
     write_rows(conn, "transit_resid", run_id, result.resid)
     write_rows(conn, "transit_fit_range", run_id, result.range)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
+
+
+def save_forecast_run(conn: psycopg.Connection, result: ForecastRunResult, root: Path) -> int:
+    """Store one forecast run: model.run, its four result tables, then PASS or FAIL (CN-61, CN-71)."""
+    run_id = start_run(conn, "forecast", root)
+    write_rows(conn, "forecast_eval", run_id, result.eval)
+    write_rows(conn, "forecast_metric", run_id, result.metric)
+    write_rows(conn, "forecast_design_year", run_id, result.design)
+    write_rows(conn, "forecast_summary", run_id, result.summary)
     finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
     return run_id

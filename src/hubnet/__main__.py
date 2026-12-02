@@ -2,7 +2,8 @@
 
 The command line is the presentation layer: it prints results for the user.
 Library modules log; they never print.
-Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit.
+Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit
+           -> hubnet forecast.
 """
 
 import argparse
@@ -16,7 +17,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit.",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast.",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -25,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("check", help="run all data-quality checks (S01-S13, G2-G7) and log them to dq.check_result (run after build-sql)")
     commands.add_parser("fit-freight", help="validate and fit the freight model, check gates (a)-(c), store the run in the model tables (run after check)")
     commands.add_parser("fit-transit", help="validate and fit the transit-time model, check gates (a)-(c), store the run in the model tables (run after check)")
+    commands.add_parser("forecast", help="evaluate naive / MA(3) / SES / Holt by region, select, forecast the design year with its band and growth g, store the run (run after check)")
     return parser
 
 
@@ -203,6 +205,46 @@ def _cmd_fit_transit() -> int:
     return 0 if result.passed else 1
 
 
+def forecast_summary(result) -> list[str]:
+    """Lines printed by forecast: the structural checks, then one line per series."""
+    mark = {True: "PASS", False: "FAIL"}
+    lines = ["Checks: " + ", ".join(f"{name} {mark[ok]}" for name, ok in result.checks.items())]
+    for s in result.summary:
+        lines.append(
+            f"{s['series']:<3} {s['method']:<5} MASE {s['mean_mase']:.2f}  band +-{s['band_mape_pct']:.1f}%  "
+            f"annual {s['annual_low']:,.0f} / {s['annual_central']:,.0f} / {s['annual_high']:,.0f}  "
+            f"g {s['g_low']:.3f} / {s['g_central']:.3f} / {s['g_high']:.3f}  "
+            f"design {s['design_kg_central'] / 1000:,.1f} t")
+    return lines
+
+
+def _cmd_forecast() -> int:
+    from hubnet import db
+    from hubnet.config import project_root
+    from hubnet.forecast_run import run_forecast
+    from hubnet.model_store import save_forecast_run
+
+    demand = db.read_sql("SELECT month_start, region_code, shipments FROM mart.demand_monthly_region "
+                         "ORDER BY month_start, region_code")
+    base = db.read_sql("SELECT m.region_code, sum(m.shipments) AS shipments, sum(m.kg) AS kg "
+                       "FROM mart.demand_monthly_region m "
+                       "WHERE m.month_start IN (SELECT DISTINCT month_start FROM core.dim_date WHERE is_base_year) "
+                       "GROUP BY m.region_code")
+    last = db.read_sql("SELECT to_char(max(month_start), 'YYYY-MM') AS m FROM core.dim_date WHERE is_analysis_window")
+    if demand.empty or base.empty:
+        print("forecast could not start: mart.demand_monthly_region is empty; run: hubnet build-sql")
+        return 1
+    result = run_forecast(demand, base, str(last.loc[0, "m"]))
+    with db.connect() as conn:
+        run_id = save_forecast_run(conn, result, project_root())
+        conn.commit()
+    for line in forecast_summary(result):
+        print(line)
+    status = "PASS" if result.passed else "FAIL"
+    print(f"\nmodel run {run_id} ({status}): {result.note}.")
+    return 0 if result.passed else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run the chosen command. Returns the process exit code."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -218,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_fit_freight()
     if args.command == "fit-transit":
         return _cmd_fit_transit()
+    if args.command == "forecast":
+        return _cmd_forecast()
     parser.print_help()
     return 0
 
