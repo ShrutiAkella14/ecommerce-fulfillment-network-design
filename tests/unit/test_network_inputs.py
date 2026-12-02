@@ -1,5 +1,6 @@
 """network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); 2 commodities; 3 pruning;
-4 linehaul trip cost (D6 worked example); 5 parcel costs (run 116 coefficients)."""
+4 linehaul trip cost (D6 worked example); 5 parcel costs (run 116 coefficients);
+6 P(lead time <= D) (run 117 coefficients)."""
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -8,11 +9,13 @@ import pandas as pd
 import pytest
 
 from hubnet import freight_model as fm
+from hubnet import transit_model as tm
 from hubnet.network_inputs import (
     REGIONS, NetworkInputError, allowed_routes, candidate_hubs, commodities, derived_costs,
-    direct_costs, firstmile_rate, freight_coefs, growth_by_region, lane_costs, last_leg_costs,
-    price_legs, pricing_parcels, reconcile_commodities, route_summary, tariff_rate, trip_cost,
-    typed_values,
+    direct_costs, direct_service, firstmile_rate, freight_coefs, growth_by_region, hub_service,
+    hub_tau_days, lane_costs, last_leg_costs, price_legs, pricing_parcels, prob_within,
+    reconcile_commodities, route_summary, service_parcels, tariff_rate, transit_coefs, transit_mu,
+    trip_cost, typed_values,
 )
 from hubnet.params import load_parameters
 
@@ -408,3 +411,111 @@ def test_freight_coef_errors():
         freight_coefs(FIT116, stored[stored["term"] != "ln_km_over_300"], RANGE116)
     with pytest.raises(NetworkInputError, match="differ"):
         pricing_parcels(P_PARCELS.iloc[:1], P_COMM, P_DIST, {"SP": "SE"})
+
+
+# ---- Piece 6: P(lead time <= D) for direct and hub routes ----
+
+RUN117 = {  # model.transit_fit_coef, run 117
+    "C(dest_region)[T.NE]": 0.23687656108596306, "C(dest_region)[T.N]": 0.3111302393361925,
+    "C(dest_region)[T.SE]": -0.045110577672371734, "C(dest_region)[T.S]": 0.047274802266624026,
+    "C(month)[T.2018-06]": -0.23450214888065113, "C(month)[T.2018-07]": -0.31996806151730683,
+    "C(origin_region)[T.NE]": 0.13225235233870922, "C(origin_region)[T.SE]": 0.08749606866837717,
+    "C(origin_region)[T.S]": 0.005867361587584068, "Intercept": 0.28656186314282095,
+    "ln_km": 0.28359753376281893, "same_state": -0.3513650163066491}
+FIT117 = {"distance_floor_km": 5.0, "min_transit_days": 0.25, "design_shift": -0.40543397415396254, "n_resid": 5}
+TOY_RESID = [-0.5, -0.2, 0.0, 0.3, 0.9]
+
+
+def _t117(resid=TOY_RESID, **kw):
+    return transit_coefs({**FIT117, **kw, "n_resid": len(resid)},
+                         pd.DataFrame({"term": list(RUN117), "estimate": list(RUN117.values())}), RANGE116, resid)
+
+
+def test_design_shift_is_one_trend_step_from_july():
+    # Jul + 1.0 x (Jul - Jun), relative to the May base month (run 117)
+    jul, jun = RUN117["C(month)[T.2018-07]"], RUN117["C(month)[T.2018-06]"]
+    assert jul + 1.0 * (jul - jun) == pytest.approx(FIT117["design_shift"])
+
+
+def test_direct_probability_by_hand_run117():
+    import math
+    c = _t117()
+    leg = transit_mu(c, pd.DataFrame([{"km": 500.0, "same_state": False, "origin_region": "SE", "dest_region": "NE"}]))
+    mu = 0.28656186314282095 + 0.28359753376281893 * math.log(500) + 0.08749606866837717 + 0.23687656108596306 - 0.40543397415396254
+    assert leg.loc[0, "mu"] == pytest.approx(mu)                         # 1.9679: e^mu = 7.16 days at the residual 0
+    # handoff 2 days, D = 10: room 8, x = ln 8 - mu = 0.1115 -> residuals <= x: 3 of 5
+    assert prob_within(c, [mu], [10 - 2.0])[0] == pytest.approx(3 / 5)
+    assert prob_within(c, [mu], [7 - 7.5])[0] == 0.0                     # handoff alone exceeds D
+
+
+def test_matches_transit_model_functions():
+    rng = np.random.default_rng(11)
+    n = 500
+    raw = pd.DataFrame({
+        "purchase_date": pd.to_datetime("2018-05-01") + pd.to_timedelta(rng.integers(0, 92, n), unit="D"),
+        "origin_state": "SP", "dest_state": "XX", "origin_region": rng.choice(["CO", "NE", "SE", "S"], n),
+        "dest_region": rng.choice(["CO", "N", "NE", "SE", "S"], n), "same_state": rng.random(n) < 0.3,
+        "distance_km": rng.uniform(1, 3000, n), "handoff_days": rng.uniform(0, 6, n)})
+    raw["transit_days"] = np.exp(0.5 + 0.3 * np.log(raw["distance_km"].clip(5)) + rng.normal(0, 0.5, n))
+    frame = tm.prepare_transit(raw)
+    fit = tm.with_month_residuals(tm.fit_tm1(frame), frame, "2018-07")
+    shift = tm.carried_shift(fit, "2018-07", "2018-06")
+    stored = pd.DataFrame({"term": fit.result.params.index, "estimate": fit.result.params.to_numpy()})
+    c = transit_coefs({"distance_floor_km": 5.0, "min_transit_days": 0.25, "design_shift": shift},
+                      stored, RANGE116, fit.resid)
+    legs = transit_mu(c, frame.rename(columns={"distance_km": "km"})[["km", "same_state", "origin_region", "dest_region"]])
+    theirs_mu = tm.shape_log(fit, frame) + shift
+    assert np.allclose(legs["mu"].to_numpy(), theirs_mu.to_numpy(), rtol=0, atol=1e-12)
+    for d in (5, 10, 21):
+        ours = prob_within(c, legs["mu"], d - frame["handoff_days"].to_numpy())
+        theirs = tm.prob_total_within(fit, theirs_mu, frame["handoff_days"], d)
+        assert np.array_equal(ours, theirs.to_numpy())
+
+
+def test_hub_tau(values):
+    # 3 departures/week -> wait 7/6 d ; 1300 road km / (65 x 10) = 2 d ; dwell 12 h = 0.5 d
+    assert hub_tau_days(values, 1300.0) == pytest.approx(7 / 6 + 2.0 + 0.5)
+
+
+S_PP = pd.DataFrame({
+    "flow_id": ["k1", "k1", "k1", "k2"], "origin_state": ["SP"] * 4, "dest_state": ["BA"] * 4,
+    "dest_region": ["NE"] * 4, "origin_region": ["SE"] * 4, "distance_km": [1450.0] * 4, "same_state": [False] * 4,
+    "handoff_days": [1.0, 3.0, None, None], "parcels": [1.0, 1.0, 1.0, 2.0]})
+
+
+def test_service_parcels_cn74():
+    sp = service_parcels(S_PP)
+    assert len(sp) == 3                                                  # k1's parcel without handoff is left out
+    k2 = sp[sp["flow_id"] == "k2"].iloc[0]
+    assert k2["handoff_days"] == 2.0 and k2["handoff_imputed"]           # SP median of 1.0 and 3.0
+    assert not sp.loc[sp["flow_id"] == "k1", "handoff_imputed"].any()
+
+
+def test_direct_and_hub_service(values):
+    c = _t117()
+    sp = service_parcels(S_PP)
+    direct = direct_service(c, sp, (10,)).set_index("flow_id")
+    legs = transit_mu(c, sp.rename(columns={"distance_km": "km"}))
+    p = prob_within(c, legs["mu"], 10 - sp["handoff_days"].to_numpy())
+    assert direct.loc["k1", "p_10"] == pytest.approx(p[:2].mean())       # parcel-weighted mean
+    assert direct.loc["k2", "handoff_imputed"]
+    hubs = pd.DataFrame({"hub_id": ["H_BA"], "state": ["BA"], "region_code": ["NE"]})
+    routes = pd.DataFrame({"flow_id": ["k1", "k2"], "hub_id": ["H_BA"] * 2, "origin_state": ["SP"] * 2,
+                           "km_hd": [40.0, 40.0]})
+    lanes = pd.DataFrame({"origin_state": ["SP"], "hub_id": ["H_BA"], "road_km": [1300.0]})
+    hub = hub_service(c, sp, routes, hubs, lanes, values, (10, 21)).set_index(["flow_id", "hub_id"])
+    tau = 7 / 6 + 2.0 + 0.5
+    mu_h = transit_mu(c, pd.DataFrame([{"km": 40.0, "same_state": True, "origin_region": "NE", "dest_region": "NE"}]))["mu"][0]
+    assert hub.loc[("k2", "H_BA"), "tau_days"] == pytest.approx(tau)
+    assert hub.loc[("k2", "H_BA"), "p_10"] == pytest.approx(prob_within(c, [mu_h], [10 - 2.0 - tau])[0])
+    assert (hub["p_21"] >= hub["p_10"]).all()
+
+
+def test_transit_coef_errors():
+    stored = pd.DataFrame({"term": list(RUN117), "estimate": list(RUN117.values())})
+    with pytest.raises(NetworkInputError, match="residuals"):
+        transit_coefs(FIT117, stored, RANGE116, [0.1, 0.2])              # fit row says 5
+    with pytest.raises(NetworkInputError, match="ln_km"):
+        transit_coefs({**FIT117, "n_resid": 5}, stored[stored["term"] != "ln_km"], RANGE116, TOY_RESID)
+    with pytest.raises(NetworkInputError, match="handoff"):
+        service_parcels(S_PP.drop(columns="handoff_days"))

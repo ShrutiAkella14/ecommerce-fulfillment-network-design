@@ -2,7 +2,7 @@
 
 Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
 and design-year volumes; 3 candidate hubs and route pruning; 4 linehaul trip cost;
-5 direct and last-leg parcel costs (freight model).
+5 direct and last-leg parcel costs (freight model); 6 P(lead time <= D) per route.
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from hubnet.params import Param
+from hubnet.transit_model import D_VALUES
 
 SIZES = ("S", "L")
 WEEKS_PER_YEAR = 52
@@ -466,7 +467,8 @@ def pricing_parcels(parcels: pd.DataFrame, comm: pd.DataFrame, dist_origin_cep3:
     missing = [col for col in PARCEL_COLUMNS if col not in parcels.columns]
     if missing:
         raise NetworkInputError(f"parcels lack columns: {', '.join(missing)}")
-    rows = parcels.loc[parcels["actual_kg"].notna(), list(PARCEL_COLUMNS)].copy()
+    keep = list(PARCEL_COLUMNS) + (["handoff_days"] if "handoff_days" in parcels.columns else [])
+    rows = parcels.loc[parcels["actual_kg"].notna(), keep].copy()
     rows = rows.merge(comm.loc[:, ["flow_id", "origin_state", "dest_cep3"]], on=["origin_state", "dest_cep3"], how="inner")
     rows["parcels"], rows["fallback"] = 1.0, False
     counts = rows.groupby("flow_id").size()
@@ -533,4 +535,138 @@ def last_leg_costs(c: FreightCoefs, parcels: pd.DataFrame, comm: pd.DataFrame, r
     out["c_last"] = out["base_last_cost"] * out["flow_id"].map(_scale(comm)).to_numpy()
     if len(out) != len(routes):
         raise NetworkInputError("last-leg costs do not cover every allowed route")
+    return out
+
+
+# ---- Piece 6: P(lead time <= D) for direct and hub routes (spec Sec. 11) ----
+#
+# TM1 is rebuilt from its stored coefficients (model.transit_fit_coef): ln(max(km, floor)),
+# same_state 0/1, origin and destination region effects (reference CO; unseen regions get 0 and are
+# flagged, CN-73 b). Design-year location: mu = shape at the base month + design_shift (CN-65/67).
+# For a parcel with handoff h and extra route time tau (0 for direct):
+#   room = D - h - tau ;  P = F(ln(max(room, min_transit_days)) - mu) if room > 0 else 0
+# where F is the empirical distribution of the stored residuals (model.transit_resid).
+# Hub route (Sec. 11): tau = 0.5 x headway (7 / departures per week, days) + road km o->h /
+# (speed x driving hours per day) + dwell hours / 24; mu uses hub -> zone km, the hub-state
+# same_state flag and the hub's region. Handoff stays as observed (sellers do not change).
+# CN-74: p_kr is the parcel-weighted mean over k's priced base-year parcels that have a handoff;
+# a commodity with none uses its origin state's median base-year handoff (flagged).
+
+
+@dataclass(frozen=True)
+class TransitCoefs:
+    params: dict[str, float]
+    floor_km: float
+    min_transit_days: float
+    design_shift: float
+    resid: tuple[float, ...]                      # sorted residuals: the empirical distribution
+    range_km: dict[bool, tuple[float, float]]
+
+
+def transit_coefs(fit_row: Mapping, coef: pd.DataFrame, ranges: pd.DataFrame, resid) -> TransitCoefs:
+    """Validated TM1 coefficients, design shift and residual distribution from one stored run."""
+    params = {str(t): float(e) for t, e in zip(coef["term"], coef["estimate"])}
+    missing = [t for t in ("Intercept", "ln_km", "same_state") if t not in params]
+    if missing:
+        raise NetworkInputError(f"transit coefficients lack terms: {', '.join(missing)}")
+    for side in ("origin_region", "dest_region"):
+        if f"C({side})[T.{REFERENCE_REGION}]" in params:
+            raise NetworkInputError(f"{REFERENCE_REGION} must be the reference level of {side}")
+    r = np.sort(np.asarray(resid, dtype=float))
+    if r.size == 0 or ("n_resid" in fit_row and r.size != int(fit_row["n_resid"])):
+        raise NetworkInputError(f"transit residuals: got {r.size}, fit row says {fit_row.get('n_resid')}")
+    rng = {bool(s): (float(lo), float(hi)) for s, lo, hi in
+           zip(ranges["same_state"], ranges["min_km"], ranges["max_km"])}
+    if set(rng) != {False, True}:
+        raise NetworkInputError("transit range needs rows for same_state true and false")
+    return TransitCoefs(params, _positive("distance_floor_km", float(fit_row["distance_floor_km"])),
+                        _positive("min_transit_days", float(fit_row["min_transit_days"])),
+                        float(fit_row["design_shift"]), tuple(r.tolist()), rng)
+
+
+def transit_mu(c: TransitCoefs, legs: pd.DataFrame) -> pd.DataFrame:
+    """Design-year log location mu for legs (km, same_state, origin_region, dest_region), with flags."""
+    same = legs["same_state"].astype(bool).to_numpy()
+    model_km = np.maximum(legs["km"].astype(float).to_numpy(), c.floor_km)
+    p = c.params
+    o_eff, o_unseen = _region_effect(c, "origin_region", legs["origin_region"])
+    d_eff, d_unseen = _region_effect(c, "dest_region", legs["dest_region"])
+    mu = p["Intercept"] + p["ln_km"] * np.log(model_km) + p["same_state"] * same + o_eff + d_eff + c.design_shift
+    lo = np.where(same, c.range_km[True][0], c.range_km[False][0])
+    hi = np.where(same, c.range_km[True][1], c.range_km[False][1])
+    return legs.assign(mu=mu, unseen_region=o_unseen | d_unseen, out_of_range=(model_km < lo) | (model_km > hi))
+
+
+def prob_within(c: TransitCoefs, mu, room) -> np.ndarray:
+    """P(transit <= room) = F(ln(max(room, min transit)) - mu); 0 where room <= 0."""
+    room = np.asarray(room, dtype=float)
+    x = np.log(np.clip(room, c.min_transit_days, None)) - np.asarray(mu, dtype=float)
+    resid = np.asarray(c.resid)
+    return np.where(room > 0, np.searchsorted(resid, x, side="right") / resid.size, 0.0)
+
+
+def hub_tau_days(values: Mapping[str, float], road_km) -> np.ndarray:
+    """Extra days on a hub route: truck wait (half a headway) + driving + hub dwell."""
+    wait = 0.5 * 7.0 / _positive("network.departures_per_week", values["network.departures_per_week"])
+    per_day = (_positive("linehaul.speed_kmh", values["linehaul.speed_kmh"])
+               * _positive("linehaul.driving_hours_per_day", values["linehaul.driving_hours_per_day"]))
+    dwell = _positive("hub.dwell_hours", values["hub.dwell_hours"]) / 24.0
+    return wait + np.asarray(road_km, dtype=float) / per_day + dwell
+
+
+def service_parcels(pp: pd.DataFrame) -> pd.DataFrame:
+    """CN-74: parcels that carry a handoff; commodities with none get the origin-state median."""
+    if "handoff_days" not in pp.columns:
+        raise NetworkInputError("pricing parcels carry no handoff_days")
+    has = pp["handoff_days"].notna()
+    k_has = has.groupby(pp["flow_id"]).transform("any")
+    med = pp.loc[has].groupby("origin_state")["handoff_days"].median()
+    out = pp[has | ~k_has].copy()
+    imputed = out["handoff_days"].isna()
+    out.loc[imputed, "handoff_days"] = out.loc[imputed, "origin_state"].map(med)
+    if out["handoff_days"].isna().any():
+        raise NetworkInputError("no observed handoff in an origin state that needs one")
+    out["handoff_days"] = out["handoff_days"].astype(float)
+    out["handoff_imputed"] = imputed
+    return out.reset_index(drop=True)
+
+
+def _weighted_p(frame: pd.DataFrame, keys: list[str], d_values) -> pd.DataFrame:
+    w = frame["parcels"]
+    agg = {f"p_{d}": (frame[f"p_{d}"] * w).groupby([frame[k] for k in keys]).sum() / w.groupby([frame[k] for k in keys]).sum()
+           for d in d_values}
+    out = pd.DataFrame(agg)
+    flags = frame.groupby(keys).agg(handoff_imputed=("handoff_imputed", "any"),
+                                    unseen_region=("unseen_region", "any"), out_of_range=("out_of_range", "any"))
+    return out.join(flags).reset_index()
+
+
+def direct_service(c: TransitCoefs, sp: pd.DataFrame, d_values=D_VALUES) -> pd.DataFrame:
+    """p_k0 at each D: direct legs from seller zip to customer zip, tau = 0."""
+    legs = transit_mu(c, sp.rename(columns={"distance_km": "km"}))
+    for d in d_values:
+        legs[f"p_{d}"] = prob_within(c, legs["mu"], d - legs["handoff_days"].to_numpy())
+    return _weighted_p(legs, ["flow_id"], d_values)
+
+
+def hub_service(c: TransitCoefs, sp: pd.DataFrame, routes: pd.DataFrame, hubs: pd.DataFrame,
+                lanes: pd.DataFrame, values: Mapping[str, float], d_values=D_VALUES) -> pd.DataFrame:
+    """p_kh at each D for every allowed route, with the route's extra time tau."""
+    legs = routes.loc[:, ["flow_id", "hub_id", "origin_state", "km_hd"]].merge(
+        hubs.loc[:, ["hub_id", "state", "region_code"]], on="hub_id", how="left")
+    legs = legs.merge(lanes.loc[:, ["origin_state", "hub_id", "road_km"]], on=["origin_state", "hub_id"], how="left")
+    if legs["state"].isna().any() or legs["road_km"].isna().any():
+        raise NetworkInputError("a route has no candidate hub or no lane")
+    legs["tau_days"] = hub_tau_days(values, legs["road_km"])
+    legs = legs.drop(columns="origin_state").merge(
+        sp.loc[:, ["flow_id", "dest_state", "dest_region", "handoff_days", "handoff_imputed", "parcels"]],
+        on="flow_id", how="inner")
+    legs = transit_mu(c, legs.assign(km=legs["km_hd"], same_state=legs["state"] == legs["dest_state"],
+                                     origin_region=legs["region_code"]))
+    for d in d_values:
+        legs[f"p_{d}"] = prob_within(c, legs["mu"], d - legs["handoff_days"].to_numpy() - legs["tau_days"].to_numpy())
+    out = _weighted_p(legs, ["flow_id", "hub_id"], d_values)
+    out = out.merge(legs.groupby(["flow_id", "hub_id"], as_index=False)["tau_days"].first(), on=["flow_id", "hub_id"])
+    if len(out) != len(routes):
+        raise NetworkInputError("hub service does not cover every allowed route")
     return out
