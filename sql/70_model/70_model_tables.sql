@@ -17,6 +17,9 @@
 --   model.forecast_metric   MAE, RMSE, MAPE, bias, MASE per series x method x h; selected flag
 --   model.forecast_design_year  design-year paths Aug 2018 - Jul 2019 for every method
 --   model.forecast_summary  one row per series: selected method, CN-70 band, growth g, design kg
+--   model.network_input     one row per inputs run: source runs, settings, derived costs, checks (CN-75)
+--   model.network_hub / network_lane / network_commodity  hubs x size, lanes, commodities per inputs run
+--   model.route_option      direct and hub routes per commodity: cost, tau, P(lead <= D) (spec Sec. 5)
 
 CREATE TABLE IF NOT EXISTS model.run (
     run_id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -31,7 +34,7 @@ CREATE TABLE IF NOT EXISTS model.run (
 
 -- Commands are listed in a named constraint so a new command is one edit here (idempotent).
 ALTER TABLE model.run DROP CONSTRAINT IF EXISTS run_command_check;
-ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast'));
+ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs'));
 
 CREATE TABLE IF NOT EXISTS model.freight_fit (
     run_id               bigint         PRIMARY KEY REFERENCES model.run (run_id),
@@ -168,7 +171,7 @@ CREATE TABLE IF NOT EXISTS model.transit_fit_range (
     PRIMARY KEY (run_id, same_state)
 );
 
-COMMENT ON TABLE model.run IS 'One row per model command run (fit-freight, fit-transit, forecast), with git commit and PASS/FAIL; never wiped by build-sql';
+COMMENT ON TABLE model.run IS 'One row per model command run (fit-freight, fit-transit, forecast, inputs), with git commit and PASS/FAIL; never wiped by build-sql';
 COMMENT ON TABLE model.freight_fit IS 'FM1 freight model per run: fit window, settings, gates (a, b, c) and design-year price level (CN-56)';
 COMMENT ON TABLE model.freight_fit_coef IS 'FM1 coefficients per run: log-scale estimate, standard error, t and p for every term';
 COMMENT ON TABLE model.freight_fit_eval IS 'Freight validation per run: one-month-ahead metrics for B0 and FM1, overall and by region / distance band';
@@ -256,3 +259,112 @@ COMMENT ON TABLE model.forecast_eval IS 'Demand forecast evaluation per run (CN-
 COMMENT ON TABLE model.forecast_metric IS 'Demand forecast accuracy per run: MAE, RMSE, MAPE, bias (F - D) and MASE per series x method x h; selected = the method the rule picked';
 COMMENT ON TABLE model.forecast_design_year IS 'Design-year monthly forecasts per run (Aug 2018 - Jul 2019) for every method; selected = the central path';
 COMMENT ON TABLE model.forecast_summary IS 'One row per series and run: selected method, annual design-year demand with the CN-70 error band, growth multipliers g and design kg (read by Phase 8)';
+
+-- ---- Phase 8 step 13: network inputs (CN-75), written by `hubnet inputs` ----
+-- One set of rows per run; the hub model reads the latest PASS inputs run (CN-61). route_option is
+-- spec Sec. 5; the four companion tables keep every input number traceable to a stored row.
+
+CREATE TABLE IF NOT EXISTS model.network_input (
+    run_id                 bigint            PRIMARY KEY REFERENCES model.run (run_id),
+    freight_run_id         bigint            NOT NULL REFERENCES model.run (run_id),
+    transit_run_id         bigint            NOT NULL REFERENCES model.run (run_id),
+    forecast_run_id        bigint            NOT NULL REFERENCES model.run (run_id),
+    volume                 double precision  NOT NULL CHECK (volume > 0),
+    growth_case            text              NOT NULL CHECK (growth_case IN ('low', 'central', 'high')),
+    threshold_share        double precision  NOT NULL CHECK (threshold_share >= 0 AND threshold_share < 1),
+    l_max_km               double precision  NOT NULL CHECK (l_max_km > 0),
+    rho                    double precision  NOT NULL CHECK (rho >= 1),
+    rent_brl_m2_month      double precision  NOT NULL CHECK (rent_brl_m2_month > 0),
+    truck_payload_kg       double precision  NOT NULL CHECK (truck_payload_kg > 0),
+    load_factor            double precision  NOT NULL CHECK (load_factor > 0 AND load_factor <= 1),
+    min_trips_per_year     double precision  NOT NULL CHECK (min_trips_per_year > 0),
+    handling_per_parcel    double precision  NOT NULL CHECK (handling_per_parcel > 0),
+    first_mile_per_parcel  double precision  NOT NULL CHECK (first_mile_per_parcel > 0),
+    n_commodities          integer           NOT NULL CHECK (n_commodities > 0),
+    n_hubs                 integer           NOT NULL CHECK (n_hubs > 0),
+    n_routes               integer           NOT NULL CHECK (n_routes >= 0),
+    n_routes_excluded      integer           NOT NULL CHECK (n_routes_excluded >= 0),
+    design_shipments       double precision  NOT NULL CHECK (design_shipments > 0),
+    design_billable_kg     double precision  NOT NULL CHECK (design_billable_kg > 0),
+    m0_cost                double precision  NOT NULL CHECK (m0_cost > 0),
+    observed_base_freight  double precision  NOT NULL CHECK (observed_base_freight > 0),
+    n_checks               integer           NOT NULL CHECK (n_checks > 0),
+    failed_checks          text,
+    CHECK (run_id > freight_run_id AND run_id > transit_run_id AND run_id > forecast_run_id)
+);
+
+CREATE TABLE IF NOT EXISTS model.network_hub (
+    run_id            bigint            NOT NULL REFERENCES model.run (run_id),
+    hub_id            text              NOT NULL,
+    size              text              NOT NULL CHECK (size IN ('S', 'L')),
+    city              text              NOT NULL,
+    state             character(2)      NOT NULL,
+    region_code       text              NOT NULL,
+    state_kg_share    double precision  NOT NULL CHECK (state_kg_share > 0 AND state_kg_share <= 1),
+    area_m2           double precision  NOT NULL CHECK (area_m2 > 0),
+    fixed_cost        double precision  NOT NULL CHECK (fixed_cost > 0),
+    capacity_parcels  double precision  NOT NULL CHECK (capacity_parcels > 0),
+    PRIMARY KEY (run_id, hub_id, size)
+);
+
+CREATE TABLE IF NOT EXISTS model.network_lane (
+    run_id        bigint            NOT NULL REFERENCES model.run (run_id),
+    origin_state  character(2)      NOT NULL,
+    hub_id        text              NOT NULL,
+    gc_km         double precision  NOT NULL CHECK (gc_km >= 0),
+    road_km       double precision  NOT NULL CHECK (road_km >= 0),
+    trip_cost     double precision  NOT NULL CHECK (trip_cost >= 0),
+    PRIMARY KEY (run_id, origin_state, hub_id)
+);
+
+CREATE TABLE IF NOT EXISTS model.network_commodity (
+    run_id                 bigint            NOT NULL REFERENCES model.run (run_id),
+    flow_id                text              NOT NULL,
+    origin_state           character(2)      NOT NULL,
+    dest_cep3              character(3)      NOT NULL,
+    dest_state             character(2)      NOT NULL,
+    dest_region            text              NOT NULL,
+    g                      double precision  NOT NULL CHECK (g > 0),
+    base_shipments         double precision  NOT NULL CHECK (base_shipments > 0),
+    base_billable_kg       double precision  NOT NULL CHECK (base_billable_kg > 0),
+    base_actual_kg         double precision  NOT NULL CHECK (base_actual_kg > 0),
+    base_freight_paid      double precision  NOT NULL CHECK (base_freight_paid >= 0),
+    n                      double precision  NOT NULL CHECK (n > 0),
+    w                      double precision  NOT NULL CHECK (w > 0),
+    actual_kg              double precision  NOT NULL CHECK (actual_kg > 0),
+    fallback               boolean           NOT NULL,
+    handoff_imputed        boolean           NOT NULL,
+    unseen_region_parcels  double precision  NOT NULL CHECK (unseen_region_parcels >= 0),
+    PRIMARY KEY (run_id, flow_id),
+    UNIQUE (run_id, origin_state, dest_cep3)
+);
+
+CREATE TABLE IF NOT EXISTS model.route_option (
+    run_id         bigint            NOT NULL REFERENCES model.run (run_id),
+    flow_id        text              NOT NULL,
+    route          text              NOT NULL,
+    hub_id         text,
+    parcel_cost    double precision  NOT NULL CHECK (parcel_cost > 0),
+    km_oh          double precision  CHECK (km_oh >= 0),
+    km_hd          double precision  CHECK (km_hd >= 0),
+    km_od          double precision  CHECK (km_od >= 0),
+    tau_days       double precision  NOT NULL CHECK (tau_days >= 0),
+    p_5            double precision  NOT NULL CHECK (p_5 BETWEEN 0 AND 1),
+    p_7            double precision  NOT NULL CHECK (p_7 BETWEEN 0 AND 1),
+    p_10           double precision  NOT NULL CHECK (p_10 BETWEEN 0 AND 1),
+    p_14           double precision  NOT NULL CHECK (p_14 BETWEEN 0 AND 1),
+    p_21           double precision  NOT NULL CHECK (p_21 BETWEEN 0 AND 1),
+    in_range       boolean           NOT NULL,
+    unseen_region  boolean           NOT NULL,
+    CHECK ((route = 'direct') = (hub_id IS NULL)),
+    CHECK (route = 'direct' OR route = hub_id),
+    CHECK (p_5 <= p_7 AND p_7 <= p_10 AND p_10 <= p_14 AND p_14 <= p_21),
+    PRIMARY KEY (run_id, flow_id, route),
+    FOREIGN KEY (run_id, flow_id) REFERENCES model.network_commodity (run_id, flow_id)
+);
+
+COMMENT ON TABLE model.network_input IS 'One row per inputs run (CN-75): source freight / transit / forecast runs, settings, derived costs, counts, M0 vs observed freight, gate checks';
+COMMENT ON TABLE model.network_hub IS 'Candidate hubs per inputs run and size: kg share, area, annual fixed cost F_s and capacity K_s (parcels/yr)';
+COMMENT ON TABLE model.network_lane IS 'Linehaul lanes origin -> candidate hub per inputs run: great-circle and road km, ANTT trip cost T_oh';
+COMMENT ON TABLE model.network_commodity IS 'Commodities (seller state x customer CEP3) per inputs run: base-year and design-year volumes, growth g, CN-73/74 flags';
+COMMENT ON TABLE model.route_option IS 'Route options per inputs run (spec Sec. 5): direct and each allowed hub; parcel cost (C_dir or C_last), extra days tau, P(lead time <= D), range flag';
