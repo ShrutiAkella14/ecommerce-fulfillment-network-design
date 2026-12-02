@@ -79,6 +79,19 @@ class ModelData:
         """Routes with each commodity's origin, n and w attached."""
         return self.routes.merge(self.commodities.loc[:, ["flow_id", "origin_state", "n", "w"]], on="flow_id")
 
+    @classmethod
+    def from_network_inputs(cls, ni) -> "ModelData":
+        """ModelData from a network_inputs.NetworkInputs (step 13): in-range routes only, hubs x sizes."""
+        p_cols = [f"p_{d}" for d in ni.settings["d_values"]]
+        hubs = pd.DataFrame([{"hub_id": h, "size": s.size, "fixed_cost": s.fixed_cost,
+                              "capacity_parcels": s.capacity_parcels}
+                             for h in ni.hubs["hub_id"] for s in ni.costs.hubs])
+        return cls(commodities=ni.commodities.loc[:, ["flow_id", "origin_state", "n", "w", "c_dir", *p_cols]],
+                   routes=ni.routes.loc[:, ["flow_id", "hub_id", "c_last", *p_cols]],
+                   lanes=ni.lanes.loc[:, ["origin_state", "hub_id", "trip_cost"]],
+                   hubs=hubs, parcel_cost=ni.costs.parcel_cost, kg_per_trip=ni.costs.kg_per_trip,
+                   min_trips=ni.costs.min_trips_per_year, d_values=tuple(ni.settings["d_values"]))
+
 
 def _service(data: ModelData, direct_share: pd.Series, hub_share: pd.Series) -> dict[int, float]:
     """Share of shipments within D days for given route shares (K28)."""
