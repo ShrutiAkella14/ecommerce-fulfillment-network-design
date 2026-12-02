@@ -1,4 +1,4 @@
-"""Model results store: model.run and the freight / transit / forecast result tables (CN-60, CN-61, CN-66, CN-71).
+"""Model results store: model.run and the freight / transit / forecast / network-input tables (CN-60, CN-61, CN-66, CN-71, CN-75).
 
 The same pattern as hubnet.dq: one row in model.run per command run, with the git commit
 (from dq.git_commit, '-dirty' if there are uncommitted changes) and the package version;
@@ -28,7 +28,9 @@ MODEL_DDL = Path("sql") / "70_model" / "70_model_tables.sql"
 RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight_fit_range",
                  "transit_fit", "transit_fit_coef", "transit_fit_eval", "transit_calibration",
                  "transit_resid", "transit_fit_range",
-                 "forecast_eval", "forecast_metric", "forecast_design_year", "forecast_summary")
+                 "forecast_eval", "forecast_metric", "forecast_design_year", "forecast_summary",
+                 "network_input", "network_hub", "network_lane", "network_commodity", "route_option")
+NETWORK_TABLES = ("network_input", "network_hub", "network_lane", "network_commodity", "route_option")  # FK order
 STATUSES = ("PASS", "FAIL")
 
 
@@ -133,4 +135,17 @@ def save_forecast_run(conn: psycopg.Connection, result: ForecastRunResult, root:
     write_rows(conn, "forecast_design_year", run_id, result.design)
     write_rows(conn, "forecast_summary", run_id, result.summary)
     finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
+
+
+def save_network_inputs(conn: psycopg.Connection, rows: Mapping[str, Sequence[Mapping[str, object]]],
+                        passed: bool, note: str, root: Path) -> int:
+    """Store one inputs run (CN-75): model.run, the five network tables in foreign-key order, PASS or FAIL.
+
+    rows come from network_inputs.storage_rows; the caller commits once (CN-61 pattern).
+    """
+    run_id = start_run(conn, "inputs", root)
+    for table in NETWORK_TABLES:
+        write_rows(conn, table, run_id, rows[table])
+    finish_run(conn, run_id, "PASS" if passed else "FAIL", note)
     return run_id

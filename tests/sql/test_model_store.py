@@ -182,3 +182,43 @@ def test_save_forecast_run_stores_all_four_tables(conn):
     assert conn.execute("SELECT beta FROM model.forecast_eval WHERE run_id = %s", (run_id,)).fetchone() == (None,)
     assert conn.execute("SELECT command, status FROM model.run WHERE run_id = %s",
                         (run_id,)).fetchone() == ("forecast", "PASS")
+
+
+def test_save_network_inputs_stores_five_tables_in_order(conn):
+    root = project_root()
+    fr, tr, fc = (ms.start_run(conn, c, root) for c in ("fit-freight", "fit-transit", "forecast"))
+    p = {"p_5": 0.2, "p_7": 0.4, "p_10": 0.6, "p_14": 0.8, "p_21": 0.9}
+    rows = {
+        "network_input": [{"freight_run_id": fr, "transit_run_id": tr, "forecast_run_id": fc, "volume": 1.0,
+                           "growth_case": "central", "threshold_share": 0.005, "l_max_km": 600.0, "rho": 1.3,
+                           "rent_brl_m2_month": 20.36, "truck_payload_kg": 15000.0, "load_factor": 0.7,
+                           "min_trips_per_year": 156.0, "handling_per_parcel": 0.3, "first_mile_per_parcel": 1.0,
+                           "n_commodities": 1, "n_hubs": 1, "n_routes": 1, "n_routes_excluded": 0,
+                           "design_shipments": 3.06, "design_billable_kg": 8.16, "m0_cost": 50.0,
+                           "observed_base_freight": 45.0, "n_checks": 14, "failed_checks": None}],
+        "network_hub": [{"hub_id": "H_SP", "size": s, "city": "sao paulo", "state": "SP", "region_code": "SE",
+                         "state_kg_share": 0.4, "area_m2": a, "fixed_cost": f, "capacity_parcels": k}
+                        for s, a, f, k in (("S", 5000.0, 1.6e6, 3e6), ("L", 15000.0, 4.7e6, 9e6))],
+        "network_lane": [{"origin_state": "SP", "hub_id": "H_SP", "gc_km": 10.0, "road_km": 12.3, "trip_cost": 253.0}],
+        "network_commodity": [{"flow_id": "SP_010", "origin_state": "SP", "dest_cep3": "010", "dest_state": "SP",
+                               "dest_region": "SE", "g": 1.02, "base_shipments": 3.0, "base_billable_kg": 8.0,
+                               "base_actual_kg": 6.0, "base_freight_paid": 45.0, "n": 3.06, "w": 8.16,
+                               "actual_kg": 6.12, "fallback": np.bool_(False), "handoff_imputed": False,
+                               "unseen_region_parcels": 0.0}],
+        "route_option": [{"flow_id": "SP_010", "route": "direct", "hub_id": None, "parcel_cost": 50.0, "km_oh": None,
+                          "km_hd": None, "km_od": None, "tau_days": 0.0, **p, "in_range": True, "unseen_region": False},
+                         {"flow_id": "SP_010", "route": "H_SP", "hub_id": "H_SP", "parcel_cost": 40.0, "km_oh": 10.0,
+                          "km_hd": 5.0, "km_od": 12.0, "tau_days": 1.7, **p, "in_range": True, "unseen_region": False}]}
+    run_id = ms.save_network_inputs(conn, rows, True, "all checks pass", root)
+    counts = conn.execute(
+        """SELECT (SELECT count(*) FROM model.network_input WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.network_hub WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.network_lane WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.network_commodity WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.route_option WHERE run_id = %(r)s)""", {"r": run_id}).fetchone()
+    assert counts == (1, 2, 1, 1, 2)
+    assert conn.execute("SELECT command, status FROM model.run WHERE run_id = %s",
+                        (run_id,)).fetchone() == ("inputs", "PASS")
+    bad = {**rows, "route_option": [{**rows["route_option"][1], "route": "H_RJ"}]}
+    with pytest.raises(psycopg.errors.CheckViolation):
+        ms.save_network_inputs(conn, bad, True, "x", root)       # route must equal its hub

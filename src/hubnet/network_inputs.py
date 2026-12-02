@@ -3,7 +3,7 @@
 Builds every number the hub model needs. Pieces so far: 1 derived costs; 2 commodities
 and design-year volumes; 3 candidate hubs and route pruning; 4 linehaul trip cost;
 5 direct and last-leg parcel costs (freight model); 6 P(lead time <= D) per route;
-7 read_inputs and build_inputs (NetworkInputs, gate checks, summary).
+7 read_inputs and build_inputs (NetworkInputs, gate checks, summary); 8 storage_rows.
 
 parameters.yaml holds only inputs; the quantities below are derived here, never typed:
   * truck payload Q in billable (cubic) kg = trailer m3 x (1e6 / cubic divisor)   (CN-38)
@@ -811,3 +811,53 @@ def build_inputs(frames: Mapping[str, pd.DataFrame], values: Mapping[str, float]
     settings = {"volume": float(volume), "growth_case": growth_case, "threshold_share": float(threshold_share),
                 "l_max_km": float(l_max_km), "rho": float(rho), "d_values": tuple(d_values)}
     return NetworkInputs(comm, kept, excluded, lanes, hubs, costs, settings, checks, summary)
+
+
+# ---- Piece 8: rows for the model tables (CN-75); written by model_store.save_network_inputs ----
+
+STORED_D = (5, 7, 10, 14, 21)        # the p_<D> columns of model.route_option
+
+
+def storage_rows(ni: NetworkInputs, runs: Mapping[str, int], rent_brl_m2_month: float) -> dict[str, list[dict]]:
+    """Rows for model.network_input, network_hub, network_lane, network_commodity and route_option."""
+    if tuple(ni.settings["d_values"]) != STORED_D:
+        raise NetworkInputError(f"route_option stores D = {STORED_D}, got {ni.settings['d_values']}")
+    p_cols = [f"p_{d}" for d in STORED_D]
+    s, c = ni.summary, ni.costs
+    failed = [name for name, ok in ni.checks.items() if not ok]
+    header = {
+        "freight_run_id": int(runs["fit-freight"]), "transit_run_id": int(runs["fit-transit"]),
+        "forecast_run_id": int(runs["forecast"]), "volume": ni.settings["volume"],
+        "growth_case": ni.settings["growth_case"], "threshold_share": ni.settings["threshold_share"],
+        "l_max_km": ni.settings["l_max_km"], "rho": ni.settings["rho"], "rent_brl_m2_month": float(rent_brl_m2_month),
+        "truck_payload_kg": c.truck_payload_kg, "load_factor": c.load_factor, "min_trips_per_year": c.min_trips_per_year,
+        "handling_per_parcel": c.handling_per_parcel, "first_mile_per_parcel": c.first_mile_per_parcel,
+        "n_commodities": int(s["commodities"]), "n_hubs": int(s["candidate_hubs"]), "n_routes": int(s["routes_kept"]),
+        "n_routes_excluded": int(s["routes_excluded_range"]), "design_shipments": s["design_shipments"],
+        "design_billable_kg": s["design_billable_kg"], "m0_cost": s["m0_cost"],
+        "observed_base_freight": s["observed_base_freight"], "n_checks": len(ni.checks),
+        "failed_checks": ", ".join(failed) if failed else None}
+    hubs = [{"hub_id": h["hub_id"], "size": size.size, "city": h["city"], "state": h["state"],
+             "region_code": h["region_code"], "state_kg_share": h["state_kg_share"], "area_m2": size.area_m2,
+             "fixed_cost": size.fixed_cost, "capacity_parcels": size.capacity_parcels}
+            for h in ni.hubs.to_dict("records") for size in c.hubs]
+    lanes = ni.lanes.loc[:, ["origin_state", "hub_id", "gc_km", "road_km", "trip_cost"]].to_dict("records")
+    comm_cols = ["flow_id", "origin_state", "dest_cep3", "dest_state", "dest_region", "g", "base_shipments",
+                 "base_billable_kg", "base_actual_kg", "base_freight_paid", "n", "w", "actual_kg", "fallback",
+                 "handoff_imputed", "unseen_region_parcels"]
+    comm = ni.commodities.loc[:, comm_cols].to_dict("records")
+    k = ni.commodities
+    direct = pd.DataFrame({
+        "flow_id": k["flow_id"], "route": "direct", "hub_id": None, "parcel_cost": k["c_dir"],
+        "km_oh": None, "km_hd": None, "km_od": None, "tau_days": 0.0, **{p: k[p] for p in p_cols},
+        "in_range": True, "unseen_region": (k["unseen_region_parcels"] > 0) | k["unseen_region_transit"]})
+    hub_routes = pd.concat([ni.routes, ni.excluded_routes], ignore_index=True)
+    via = pd.DataFrame({
+        "flow_id": hub_routes["flow_id"], "route": hub_routes["hub_id"], "hub_id": hub_routes["hub_id"],
+        "parcel_cost": hub_routes["c_last"], "km_oh": hub_routes["km_oh"], "km_hd": hub_routes["km_hd"],
+        "km_od": hub_routes["km_od"], "tau_days": hub_routes["tau_days"], **{p: hub_routes[p] for p in p_cols},
+        "in_range": ~hub_routes["out_of_range"].astype(bool),
+        "unseen_region": hub_routes["unseen_region"].astype(bool) | hub_routes["unseen_region_transit"].astype(bool)})
+    routes = [r for part in (direct, via) for r in part.astype(object).where(part.notna(), None).to_dict("records")]
+    return {"network_input": [header], "network_hub": hubs, "network_lane": lanes,
+            "network_commodity": comm, "route_option": routes}

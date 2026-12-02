@@ -1,6 +1,6 @@
 """network_inputs: piece 1 derived costs (CN-38 / CN-39 hand values); 2 commodities; 3 pruning;
 4 linehaul trip cost (D6 worked example); 5 parcel costs (run 116 coefficients);
-6 P(lead time <= D) (run 117 coefficients); 7 end-to-end build_inputs."""
+6 P(lead time <= D) (run 117 coefficients); 7 end-to-end build_inputs; 8 storage rows."""
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -15,7 +15,7 @@ from hubnet.network_inputs import (
     derived_costs, read_inputs,
     direct_costs, direct_service, firstmile_rate, freight_coefs, growth_by_region, hub_service,
     hub_tau_days, lane_costs, last_leg_costs, price_legs, pricing_parcels, prob_within,
-    reconcile_commodities, route_summary, service_parcels, tariff_rate, transit_coefs, transit_mu,
+    reconcile_commodities, route_summary, service_parcels, storage_rows, tariff_rate, transit_coefs, transit_mu,
     trip_cost, typed_values,
 )
 from hubnet.params import load_parameters
@@ -596,3 +596,32 @@ def test_read_inputs_converts_decimals_and_passes_runs():
     assert seen[INPUT_QUERIES["flows"]] == {}
     with pytest.raises(NetworkInputError, match="empty"):
         read_inputs(lambda sql, params: pd.DataFrame(), 116, 117, 191)
+
+
+# ---- Piece 8: rows for the model tables ----
+
+def test_storage_rows(values):
+    ni = build_inputs(_frames(), values, RENT)
+    rows = storage_rows(ni, {"fit-freight": 116, "fit-transit": 117, "forecast": 191}, RENT)
+    assert {t: len(r) for t, r in rows.items()} == {
+        "network_input": 1, "network_hub": 4, "network_lane": 4, "network_commodity": 3, "route_option": 6}
+    head = rows["network_input"][0]
+    assert (head["freight_run_id"], head["n_checks"], head["failed_checks"]) == (116, 14, None)
+    assert head["m0_cost"] == pytest.approx(ni.summary["m0_cost"])
+    direct = [r for r in rows["route_option"] if r["route"] == "direct"]
+    via = [r for r in rows["route_option"] if r["route"] != "direct"]
+    assert len(direct) == 3 and all(r["hub_id"] is None and r["km_od"] is None and r["tau_days"] == 0 for r in direct)
+    assert all(r["route"] == r["hub_id"] and r["tau_days"] > 0 and r["in_range"] for r in via)
+    assert sorted(r["parcel_cost"] for r in direct) == pytest.approx(sorted(ni.commodities["c_dir"]))
+    sizes = {(h["hub_id"], h["size"]): h["fixed_cost"] for h in rows["network_hub"]}
+    assert sizes[("H_SP", "S")] == pytest.approx(ni.costs.hub("S").fixed_cost)
+
+
+def test_storage_rows_lists_failed_checks(values):
+    import dataclasses
+    ni = build_inputs(_frames(), values, RENT)
+    bad = dataclasses.replace(ni, checks={**ni.checks, "recon_base_shipments": False})
+    head = storage_rows(bad, {"fit-freight": 1, "fit-transit": 2, "forecast": 3}, RENT)["network_input"][0]
+    assert head["failed_checks"] == "recon_base_shipments" and not bad.passed
+    with pytest.raises(NetworkInputError, match="stores D"):
+        storage_rows(dataclasses.replace(ni, settings={**ni.settings, "d_values": (5, 7)}), {}, RENT)
