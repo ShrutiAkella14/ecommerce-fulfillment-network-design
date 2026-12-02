@@ -14,10 +14,16 @@ Conventions (fixed before any result):
     given, on the grid 0.05, 0.10, ..., 0.95; ties go to the smaller value (a first, then b).
   * `forecast` fits on exactly the series it receives, so a caller that passes only the
     training months cannot leak later data into the parameters.
+  * evaluation (piece 2): rolling origin; every method refitted at every origin on the months
+    up to the origin; within a horizon all methods share the same (origin, target) pairs.
+    MASE scales each absolute error by the in-sample naive MAE of that origin's training
+    months (Hyndman & Koehler 2006). Central method = lowest mean MASE across horizons if
+    below 1, otherwise naive.
 """
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 METHODS = ("naive", "ma3", "ses", "holt")
 GRID = tuple(round(0.05 * k, 2) for k in range(1, 20))
@@ -113,3 +119,79 @@ def forecast(method: str, y, h: int) -> tuple[np.ndarray, dict]:
         alpha, beta = fit_holt(y)
         return holt(y, h, alpha, beta), {"alpha": alpha, "beta": beta}
     raise ValueError(f"unknown method {method!r}; expected one of {METHODS}")
+
+
+# --- Piece 2: rolling-origin evaluation, metrics and the selection rule (spec Sec. 9) --------
+
+HORIZONS = (1, 2, 3)
+
+
+def _monthly(y) -> pd.Series:
+    if not isinstance(y, pd.Series):
+        raise ValueError("rolling_origin needs a pandas Series indexed by month 'YYYY-MM'")
+    idx = pd.PeriodIndex(y.index.astype(str), freq="M")
+    steps = [b.ordinal - a.ordinal for a, b in zip(idx[:-1], idx[1:])]
+    if len(idx) == 0 or any(step != 1 for step in steps):
+        raise ValueError("months must be consecutive and in order (the mart is zero-filled)")
+    return pd.Series(_series(y.to_numpy()), index=idx)
+
+
+def naive_scale(train) -> float:
+    """In-sample one-step naive MAE of a training series: the MASE denominator."""
+    arr = _series(train, 2)
+    scale = float(np.abs(np.diff(arr)).mean())
+    if scale == 0:
+        raise ValueError("training series is constant: MASE is undefined")
+    return scale
+
+
+def rolling_origin(y: pd.Series, first_origin: str, last_target: str, horizons=HORIZONS,
+                   methods=METHODS) -> pd.DataFrame:
+    """One row per (method, origin, horizon) whose target month is <= last_target.
+
+    At each origin every method is refitted on the months up to and including the origin only,
+    and every method forecasts every horizon, so within a horizon all methods are scored on
+    the identical (origin, target) pairs. error = forecast - actual (course convention).
+    """
+    s = _monthly(y)
+    first, last = pd.Period(first_origin, "M"), pd.Period(last_target, "M")
+    if first not in s.index or last not in s.index or first >= last:
+        raise ValueError(f"origin {first_origin} and last target {last_target} must lie in the series, in order")
+    rows = []
+    for origin in s.index[(s.index >= first) & (s.index < last)]:
+        train = s[s.index <= origin]
+        steps = [h for h in horizons if origin + h <= last]
+        scale = naive_scale(train.to_numpy())
+        for method in methods:
+            pred, params = forecast(method, train.to_numpy(), max(steps))
+            for h in steps:
+                actual, value = float(s[origin + h]), float(pred[h - 1])
+                rows.append({"method": method, "origin": str(origin), "target": str(origin + h), "h": h,
+                             "train_last": str(train.index.max()), "actual": actual, "forecast": value,
+                             "error": value - actual, "scale": scale,
+                             "alpha": params.get("alpha"), "beta": params.get("beta")})
+    return pd.DataFrame(rows)
+
+
+def metrics(evaluation: pd.DataFrame) -> pd.DataFrame:
+    """Per method and horizon: pairs, MAE, RMSE, MAPE (%), bias (mean of F - D) and MASE."""
+    e = evaluation.assign(
+        abs_err=evaluation["error"].abs(),
+        sq_err=evaluation["error"] ** 2,
+        ape_pct=100 * evaluation["error"].abs() / evaluation["actual"].where(evaluation["actual"] != 0),
+        scaled=evaluation["error"].abs() / evaluation["scale"])
+    out = e.groupby(["method", "h"], sort=False).agg(
+        n_pairs=("error", "size"), mae=("abs_err", "mean"), mse=("sq_err", "mean"),
+        mape_pct=("ape_pct", "mean"), bias=("error", "mean"), mase=("scaled", "mean")).reset_index()
+    out["rmse"] = np.sqrt(out.pop("mse"))
+    return out[["method", "h", "n_pairs", "mae", "rmse", "mape_pct", "bias", "mase"]]
+
+
+def select_method(metric_table: pd.DataFrame) -> tuple[str, dict]:
+    """Central method = lowest mean MASE across horizons if that is below 1, else naive.
+
+    Ties go to the earlier method in METHODS. Returns (method, mean MASE by method).
+    """
+    mean_mase = {m: float(v) for m, v in metric_table.groupby("method")["mase"].mean().items()}
+    best = min((m for m in METHODS if m in mean_mase), key=lambda m: (mean_mase[m], METHODS.index(m)))
+    return (best if mean_mase[best] < 1 else "naive"), mean_mase

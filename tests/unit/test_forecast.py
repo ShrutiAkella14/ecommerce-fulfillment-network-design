@@ -72,3 +72,63 @@ def test_forecast_returns_parameters_and_rejects_bad_input():
         fc.naive([1.0, np.nan], 1)
     with pytest.raises(ValueError):
         fc.naive(Y, 0)
+
+
+# --- piece 2: rolling origin, metrics, selection ------------------------------------------
+
+import pandas as pd  # noqa: E402
+
+MONTHS = pd.period_range("2017-01", "2018-07", freq="M").astype(str)      # 19 months (CN-67)
+
+
+def _series19(seed=0):
+    rng = np.random.default_rng(seed)
+    return pd.Series(1000 + 40 * np.arange(19) + rng.normal(0, 60, 19), index=MONTHS)
+
+
+def test_matched_windows_give_7_6_5_pairs_identical_across_methods():
+    ev = fc.rolling_origin(_series19(), "2017-12", "2018-07")
+    assert ev.groupby("h")["origin"].nunique().to_dict() == {1: 7, 2: 6, 3: 5}
+    pairs = {(m, h): set(zip(d["origin"], d["target"])) for (m, h), d in ev.groupby(["method", "h"])}
+    for h in (1, 2, 3):
+        assert len({frozenset(pairs[(m, h)]) for m in fc.METHODS}) == 1
+    assert ev["target"].max() == "2018-07" and ev["origin"].min() == "2017-12"
+
+
+def test_no_leakage_train_before_target_and_later_data_ignored():
+    y = _series19()
+    ev = fc.rolling_origin(y, "2017-12", "2018-07")
+    assert (pd.PeriodIndex(ev["train_last"], freq="M") < pd.PeriodIndex(ev["target"], freq="M")).all()
+    assert (ev["train_last"] == ev["origin"]).all()
+    changed = y.copy()
+    changed.loc["2018-03":] = changed.loc["2018-03":] * 5                # change only later months
+    ev2 = fc.rolling_origin(changed, "2017-12", "2018-07")
+    early = ev["origin"] <= "2018-02"
+    assert ev.loc[early, "forecast"].tolist() == pytest.approx(ev2.loc[early, "forecast"].tolist())
+
+
+def test_mase_and_metrics_known():
+    assert fc.naive_scale([10.0, 12.0, 14.0, 13.0]) == pytest.approx(5 / 3)
+    ev = pd.DataFrame({"method": "naive", "h": 1, "actual": [16.0, 10.0], "forecast": [13.0, 12.0],
+                       "error": [-3.0, 2.0], "scale": [5 / 3, 2.0]})
+    m = fc.metrics(ev).iloc[0]
+    assert m["n_pairs"] == 2 and m["mae"] == pytest.approx(2.5) and m["bias"] == pytest.approx(-0.5)
+    assert m["rmse"] == pytest.approx(np.sqrt(6.5))
+    assert m["mape_pct"] == pytest.approx(100 * (3 / 16 + 2 / 10) / 2)
+    assert m["mase"] == pytest.approx((3 / (5 / 3) + 2 / 2.0) / 2)       # (1.8 + 1.0) / 2 = 1.4
+
+
+def test_selection_rule_and_naive_fallback():
+    def table(values):
+        return pd.DataFrame([{"method": m, "h": h, "mase": v} for m, v in values.items() for h in (1, 2, 3)])
+    assert fc.select_method(table({"naive": 1.0, "ma3": 0.9, "ses": 0.8, "holt": 0.95}))[0] == "ses"
+    assert fc.select_method(table({"naive": 1.0, "ma3": 1.2, "ses": 1.1, "holt": 1.05}))[0] == "naive"
+    assert fc.select_method(table({"naive": 1.0, "ma3": 0.7, "ses": 0.7, "holt": 0.9}))[0] == "ma3"   # tie
+
+
+def test_rolling_origin_rejects_gaps_and_bad_windows():
+    y = _series19().drop("2018-02")
+    with pytest.raises(ValueError):
+        fc.rolling_origin(y, "2017-12", "2018-07")
+    with pytest.raises(ValueError):
+        fc.rolling_origin(_series19(), "2018-07", "2018-07")
