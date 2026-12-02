@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import psycopg
@@ -17,6 +18,9 @@ from psycopg import sql
 
 from hubnet import __version__, db
 from hubnet.dq import git_commit
+
+if TYPE_CHECKING:
+    from hubnet.freight_run import FreightRunResult
 
 MODEL_DDL = Path("sql") / "70_model" / "70_model_tables.sql"
 RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight_fit_range")
@@ -87,3 +91,17 @@ def latest_pass_run(conn: psycopg.Connection, command: str) -> int | None:
         "SELECT max(run_id) FROM model.run WHERE command = %s AND status = 'PASS'", (command,)
     ).fetchone()
     return row[0]
+
+
+def save_freight_run(conn: psycopg.Connection, result: FreightRunResult, root: Path) -> int:
+    """Store one freight run: model.run, its four result tables, then PASS or FAIL (CN-61).
+
+    Results are stored whether or not the gates passed; the caller commits once.
+    """
+    run_id = start_run(conn, "fit-freight", root)
+    write_rows(conn, "freight_fit", run_id, [result.fit])
+    write_rows(conn, "freight_fit_coef", run_id, result.coef)
+    write_rows(conn, "freight_fit_eval", run_id, result.eval)
+    write_rows(conn, "freight_fit_range", run_id, result.range)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id

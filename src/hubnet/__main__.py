@@ -2,7 +2,7 @@
 
 The command line is the presentation layer: it prints results for the user.
 Library modules log; they never print.
-Run order: hubnet load -> hubnet build-sql -> hubnet check.
+Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight.
 """
 
 import argparse
@@ -16,13 +16,14 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check.",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight.",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
     commands.add_parser("load", help="verify the 9 raw CSVs (R03), load them into the raw schema (R02, R01) and log the checks")
     commands.add_parser("build-sql", help="rebuild the stg, ref, core, mart, bi and dq layers from sql/ (run after load)")
     commands.add_parser("check", help="run all data-quality checks (S01-S13, G2-G7) and log them to dq.check_result (run after build-sql)")
+    commands.add_parser("fit-freight", help="validate and fit the freight model, check gates (a)-(c), store the run in the model tables (run after check)")
     return parser
 
 
@@ -109,6 +110,53 @@ def _cmd_check() -> int:
     return 0
 
 
+def freight_summary(result) -> list[str]:
+    """Lines printed by fit-freight: the three gates, the final fit and the distance elasticities."""
+    ev = {(e["model"], e["group_key"]): e for e in result.eval if e["group_key"] == "all"}
+    b0, fm1 = ev[("B0", "all")], ev[("FM1", "all")]
+    groups = [e for e in result.eval if e["group_key"] != "all"]
+    failing = [f"{e['group_key']}={e['group_value']} ({e['total_error_pct']:+.1f}%)" for e in groups if not e["passes"]]
+    mark = {True: "PASS", False: "FAIL"}
+    f = result.fit
+    coef = {c["term"]: c["estimate"] for c in result.coef}
+    slope, edges, parts = coef["ln_km"], [0, *f["distance_knots_km"]], []
+    for i, low in enumerate(edges):
+        if i > 0:
+            slope += coef[f"ln_km_over_{low}"]
+        high = edges[i + 1] if i + 1 < len(edges) else None
+        parts.append(f"{low}-{high} km {slope:.3f}" if high else f"{low}+ km {slope:.3f}")
+    return [
+        f"Gate (a) FM1 MAE below B0 MAE      {mark[result.gates['a']]}  R$ {fm1['mae']:.2f} vs R$ {b0['mae']:.2f}",
+        f"Gate (b) FM1 total error within 5% {mark[result.gates['b']]}  {fm1['total_error_pct']:+.1f}%",
+        f"Gate (c) no gated group beyond 10% {mark[result.gates['c']]}  "
+        f"{sum(e['gated'] for e in groups)} gated groups" + (f"; failing: {', '.join(failing)}" if failing else ""),
+        f"Final fit {f['fit_first_month']} to {f['fit_last_month']}: {f['n_parcels']:,} parcels, "
+        f"R2(log) {f['r2_log']:.3f}, design level {f['design_level_factor']:.4f}",
+        f"Elasticities: weight {coef['ln_kg']:.3f}; items {coef['ln_items']:.3f}; distance " + ", ".join(parts),
+    ]
+
+
+def _cmd_fit_freight() -> int:
+    from hubnet import db
+    from hubnet.config import project_root
+    from hubnet.freight_run import run_freight
+    from hubnet.model_store import save_freight_run
+
+    raw = db.read_sql("SELECT * FROM mart.shipment_model_frame WHERE include_in_freight_fit")
+    if raw.empty:
+        print("fit-freight could not start: no freight-fit rows in mart.shipment_model_frame; run: hubnet build-sql")
+        return 1
+    result = run_freight(raw)
+    with db.connect() as conn:
+        run_id = save_freight_run(conn, result, project_root())
+        conn.commit()
+    for line in freight_summary(result):
+        print(line)
+    status = "PASS" if result.passed else "FAIL"
+    print(f"\nmodel run {run_id} ({status}): {result.note}.")
+    return 0 if result.passed else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run the chosen command. Returns the process exit code."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -120,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_build_sql()
     if args.command == "check":
         return _cmd_check()
+    if args.command == "fit-freight":
+        return _cmd_fit_freight()
     parser.print_help()
     return 0
 

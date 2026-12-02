@@ -92,3 +92,26 @@ def test_bad_requests_are_refused_before_touching_the_database(conn):
         ms.finish_run(conn, run_id, "OK")
     with pytest.raises(ms.ModelStoreError, match="no run_id"):
         ms.finish_run(conn, -1, "PASS")
+
+
+def test_save_freight_run_stores_every_table_and_marks_a_failed_gate(conn):
+    from hubnet.freight_run import FreightRunResult
+    result = FreightRunResult(
+        fit=_fit_row(),
+        coef=[{"term": "ln_kg", "estimate": 0.2, "std_error": 0.01, "t_value": 20.0, "p_value": 0.0}],
+        eval=[{"model": "FM1", "group_key": "km_band", "group_value": "2000+", "n_parcels": 50,
+               "share_of_spend_pct": 9.5, "mae": 12.0, "total_error_pct": -14.0, "gated": True,
+               "passes": False}],
+        range=[{"same_state": True, "n_parcels": 10, "min_km": 5.0, "max_km": 900.0},
+               {"same_state": False, "n_parcels": 20, "min_km": 5.0, "max_km": 3400.0}],
+        gates={"a": True, "b": True, "c": False}, note="failed gate(s): (c)")
+    run_id = ms.save_freight_run(conn, result, project_root())
+    counts = conn.execute(
+        """SELECT (SELECT count(*) FROM model.freight_fit WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.freight_fit_coef WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.freight_fit_eval WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.freight_fit_range WHERE run_id = %(r)s)""",
+        {"r": run_id}).fetchone()
+    assert counts == (1, 1, 1, 2)
+    assert conn.execute("SELECT status, note FROM model.run WHERE run_id = %s",
+                        (run_id,)).fetchone() == ("FAIL", "failed gate(s): (c)")
