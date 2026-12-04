@@ -95,3 +95,33 @@ def test_model_data_errors():
         solve_hub_network(h, adoption=1.5)
     with pytest.raises(ModelDataError, match="D = 5"):
         solve_hub_network(h, service_floor=(5, 0.5))
+
+
+def test_fixed_design_holds_every_hub_decision():
+    # spec Sec. 12 forced scenarios: listed (hub, size) pairs open, every other hub closed, flows re-optimised
+    held = solve_hub_network(fixture_h(), fixed_design=(("H", "S"),))
+    assert held.is_optimal and held.objective == pytest.approx(920.0)
+    assert held.settings["fixed_design"] == (("H", "S"),)
+    shut = solve_hub_network(fixture_h(), fixed_design=())
+    assert shut.objective == pytest.approx(1300.0) and shut.hubs.empty
+
+
+def test_fixed_design_pays_for_a_hub_the_optimum_would_not_open():
+    # fixed cost 1,000: M1 stays direct (1,300); held open, k1 still uses it: 400 + 300 + 60 + 60 + 1,000 = 1,820
+    hubs = pd.DataFrame({"hub_id": ["H"], "size": ["S"], "fixed_cost": [1000.0], "capacity_parcels": [100.0]})
+    data = dataclasses.replace(fixture_h(), hubs=hubs)
+    assert solve_hub_network(data).objective == pytest.approx(1300.0)
+    held = solve_hub_network(data, fixed_design=(("H", "S"),))
+    assert held.objective == pytest.approx(1820.0) and _share(held, "k1", "H") == pytest.approx(1.0)
+    assert _share(held, "k2", "direct") == pytest.approx(1.0)
+
+
+def test_fixed_design_errors():
+    with pytest.raises(ModelDataError, match="unknown hub sizes"):
+        solve_hub_network(fixture_h(), fixed_design=(("H", "L"),))
+    with pytest.raises(ModelDataError, match="forced closed and fixed open"):
+        solve_hub_network(fixture_h(), forced_closed=("H",), fixed_design=(("H", "S"),))
+    two = pd.DataFrame({"hub_id": ["H", "H"], "size": ["S", "L"], "fixed_cost": [100.0, 200.0],
+                        "capacity_parcels": [100.0, 300.0]})
+    with pytest.raises(ModelDataError, match="two sizes"):
+        solve_hub_network(dataclasses.replace(fixture_h(), hubs=two), fixed_design=(("H", "S"), ("H", "L")))

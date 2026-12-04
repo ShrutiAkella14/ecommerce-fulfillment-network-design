@@ -1,0 +1,20 @@
+# config/sensitivity.yaml
+# One-way sweeps and the decision map of spec Sec. 15, validated by hubnet.config.load_sensitivity.
+# Rules: M1 unless stated; every sweep except SW1 and DM1 runs at the scaled volume level; every grid
+# point keeps its row with its status; non-Optimal points carry no metrics; switch points are read
+# from the stored table. Grids are generated with 6-decimal rounding. A parameter sweep may go beyond
+# the parameter's documented low-high range in parameters.yaml: it tests robustness, not plausibility.
+
+schema_version: 1
+
+sweeps:
+  SW1: {kind: volume, grid: [1, 2, 3, 5, 10, 20, 30, 50, 75, 100], purpose: "Break-even volume (Q2)"}
+  SW2: {kind: multiplier, target: hub_fixed_cost, grid: {start: 0.25, stop: 3.0, step: 0.25}, volume_level: scaled, purpose: "Rent uncertainty"}
+  SW3: {kind: multiplier, target: trip_cost, grid: {start: 0.5, stop: 2.0, step: 0.25}, volume_level: scaled, purpose: "ANTT floor vs market rate"}
+  SW4: {kind: parameter, parameter: linehaul.load_factor, grid: {start: 0.4, stop: 0.9, step: 0.1}, volume_level: scaled, purpose: "Cube utilization unknown"}
+  SW5: {kind: multiplier, target: parcel_freight, grid: {start: 0.6, stop: 1.4, step: 0.1}, volume_level: scaled, purpose: "Freight paid is not carrier cost (Sec. 10)"}
+  SW6: {kind: parameter, parameter: network.departures_per_week, grid: [1, 2, 3, 5, 6], volume_level: scaled, purpose: "Cost vs consolidation wait"}
+  SW7: {kind: multiplier, target: parcel_cost, grid: {start: 0.5, stop: 2.0, step: 0.25}, volume_level: scaled, purpose: "Hub handling and first-mile cost per parcel unknown (combined, Sec. 20)"}
+  SW8: {kind: parameter, parameter: linehaul.circuity, grid: {start: 1.1, stop: 1.5, step: 0.1}, volume_level: scaled, purpose: "Road vs great-circle distance"}
+  SW9: {kind: service_target, d_values: all, step: 0.01, volume_level: scaled, purpose: "Cost-to-serve frontier (Q5): status-quo share up to the infeasible boundary"}
+  DM1: {kind: decision_map, grid: SW1, target: hub_fixed_cost, grid_2: [0.5, 1, 2], purpose: "Decision map: hubs opened by volume and hub fixed cost"}

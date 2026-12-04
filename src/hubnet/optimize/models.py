@@ -133,8 +133,14 @@ def _status(problem: pulp.LpProblem) -> str:
 
 def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tuple[str, ...] = (),
                       service_floor: tuple[int, float] | None = None,
-                      settings: SolverSettings = SolverSettings()) -> SolveResult:
-    """M1 (service_floor None) or M2 (service_floor = (D, alpha)): build, solve, read back."""
+                      settings: SolverSettings = SolverSettings(),
+                      fixed_design: tuple[tuple[str, str], ...] | None = None) -> SolveResult:
+    """M1 (service_floor None) or M2 (service_floor = (D, alpha)): build, solve, read back.
+
+    fixed_design fixes every y_hs (spec Sec. 12, forced scenarios): the listed (hub, size) pairs are open,
+    every other hub is closed, and only flows and trips are re-optimised (S06: the S01 design minus the
+    busiest hub).
+    """
     if not 0 <= adoption <= 1:
         raise ModelDataError(f"adoption must be in [0, 1], got {adoption}")
     model = "M1" if service_floor is None else "M2"
@@ -145,6 +151,17 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
     unknown = set(forced_closed) - set(hubs["hub_id"])
     if unknown:
         raise ModelDataError(f"forced closure of unknown hubs: {', '.join(sorted(unknown))}")
+    if fixed_design is not None:
+        fixed_design = tuple(sorted({(str(h), str(s)) for h, s in fixed_design}))
+        known = set(zip(hubs["hub_id"], hubs["size"]))
+        bad = [f"{h}:{s}" for h, s in fixed_design if (h, s) not in known]
+        if bad:
+            raise ModelDataError(f"fixed design names unknown hub sizes: {', '.join(bad)}")
+        if len({h for h, _ in fixed_design}) != len(fixed_design):
+            raise ModelDataError("fixed design opens a hub at two sizes")
+        clash = {h for h, _ in fixed_design} & set(forced_closed)
+        if clash:
+            raise ModelDataError(f"hubs both forced closed and fixed open: {', '.join(sorted(clash))}")
 
     prob = pulp.LpProblem(model, pulp.LpMinimize)
     x0 = {f: pulp.LpVariable(f"x0_{i}", lowBound=0, upBound=1) for i, f in enumerate(k.index)}
@@ -182,6 +199,9 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
                  <= pulp.lpSum(cap[(h, s)] * y[(h, s)] for s in sizes_of[h])), f"C4_{h}"
         if h in forced_closed:
             prob += open_h[h] == 0, f"closed_{h}"
+    if fixed_design is not None:                                            # forced scenarios: every y fixed
+        for i, key in enumerate(y):
+            prob += y[key] == (1 if key in fixed_design else 0), f"fixed_{i}"
     for i, key in enumerate(keys):                                          # C5 valid inequality
         prob += xh[key] <= open_h[key[1]], f"C5_{i}"
     kg_from = data.commodities.groupby("origin_state")["w"].sum().to_dict()
@@ -205,7 +225,8 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
     seconds = time.perf_counter() - start
     status = _status(prob)
     run_settings = {"adoption": adoption, "forced_closed": tuple(forced_closed), "service_floor": service_floor,
-                    "time_limit_s": settings.time_limit_s, "gap_rel": settings.gap_rel, "seed": settings.seed}
+                    "time_limit_s": settings.time_limit_s, "gap_rel": settings.gap_rel, "seed": settings.seed,
+                    "fixed_design": fixed_design}
     if status not in ("Optimal", "Feasible"):
         return SolveResult(model=model, status=status, sol_status=prob.sol_status, seconds=seconds, settings=run_settings)
 

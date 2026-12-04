@@ -1,0 +1,22 @@
+# config/base.yaml
+# Run configuration that is not a model parameter (spec Sec. 18; decision D10), validated by
+# hubnet.config.load_base. Model inputs live in parameters.yaml; sweep grids in sensitivity.yaml.
+
+schema_version: 1
+
+solver:                          # D10: CBC, one thread, fixed seed; only a proven optimum is Optimal
+  time_limit_s: 600
+  gap_rel: 0.0001
+  threads: 1
+  seed: 42
+
+service:
+  d_values: [5, 7, 10, 14, 21]   # delivery horizons D (days) with a stored P(lead time <= D)
+
+volume_levels:                   # spec Sec. 14: every scenario runs at both levels
+  observed:
+    volume: 1
+    rationale: "Design-year volume (base year x central forecast growth); reported first (A1)"
+  scaled:
+    volume: 100
+    rationale: "V_scale = 2 x 50, the smallest SW1 grid value at which M1 opens a hub (H_MG, H_RJ) under CN-77; fixed Dec 3, 2026 before any stress scenario (Phase 9 step 16f). Scenario (SCN) rows only, never reported as observed Olist results"

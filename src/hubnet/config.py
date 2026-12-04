@@ -40,3 +40,203 @@ def load_raw_manifest(root: Path) -> list[RawFile]:
     if len({f.table for f in files}) != len(files):
         raise ConfigError(f"Duplicate table names in {path}")
     return files
+
+
+# ---- Phase 9: run configuration (spec Sec. 14, 15, 18; decision D10) ----
+# base.yaml holds what is not a model parameter: solver settings, the service horizons D and the two
+# volume levels (V_scale is fixed from SW1 before any stress scenario and kept with its rationale).
+# sensitivity.yaml holds the one-way sweep grids of spec Sec. 15. Both are validated here and returned
+# as frozen records; a broken file stops the run with a message naming the entry.
+
+BASE_FILE = Path("config") / "base.yaml"
+SENSITIVITY_FILE = Path("config") / "sensitivity.yaml"
+STORED_D = (5, 7, 10, 14, 21)               # the p_<D> columns stored in model.route_option
+SWEEP_IDS = ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "DM1")
+SWEEP_KINDS = ("volume", "parameter", "multiplier", "service_target", "decision_map")
+MULTIPLIER_TARGETS = ("hub_fixed_cost", "trip_cost", "parcel_freight", "parcel_cost")
+GRID_DECIMALS = 6
+
+
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader that rejects duplicate keys instead of silently keeping the last one."""
+
+
+def _unique_mapping(loader: _UniqueKeyLoader, node: yaml.MappingNode) -> dict:
+    seen = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node)
+        if key in seen:
+            raise ConfigError(f"duplicate key {key!r}")
+        seen.add(key)
+    return yaml.SafeLoader.construct_mapping(loader, node, deep=True)
+
+
+_UniqueKeyLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _unique_mapping)
+
+
+def _read(root: Path | None, rel: Path) -> dict:
+    path = (root or project_root()) / rel
+    if not path.exists():
+        raise ConfigError(f"{path} not found")
+    data = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader) or {}
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        raise ConfigError(f"{rel.as_posix()}: schema_version must be 1")
+    return data
+
+
+def _num(where: str, raw, positive: bool = True) -> float:
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ConfigError(f"{where} must be a number, got {raw!r}")
+    if positive and not raw > 0:
+        raise ConfigError(f"{where} must be > 0, got {raw!r}")
+    return float(raw)
+
+
+@dataclass(frozen=True)
+class VolumeLevel:
+    name: str          # 'observed' or 'scaled'
+    volume: float      # volume multiplier V
+    rationale: str
+
+
+@dataclass(frozen=True)
+class BaseConfig:
+    time_limit_s: float
+    gap_rel: float
+    threads: int
+    seed: int
+    d_values: tuple[int, ...]
+    volume_levels: tuple[VolumeLevel, ...]     # 'observed' first, then 'scaled' unless dropped (spec Sec. 14)
+
+    def level(self, name: str) -> VolumeLevel:
+        for lv in self.volume_levels:
+            if lv.name == name:
+                return lv
+        raise ConfigError(f"no volume level {name!r} in base.yaml")
+
+
+def load_base(root: Path | None = None) -> BaseConfig:
+    """Read and validate config/base.yaml (solver settings, D values, volume levels)."""
+    data = _read(root, BASE_FILE)
+    solver = data.get("solver") or {}
+    for key in ("threads", "seed"):
+        if isinstance(solver.get(key), bool) or not isinstance(solver.get(key), int):
+            raise ConfigError(f"solver.{key} must be an integer, got {solver.get(key)!r}")
+    if solver["threads"] < 1 or solver["seed"] < 0:
+        raise ConfigError("solver.threads must be >= 1 and solver.seed >= 0")
+    gap = _num("solver.gap_rel", solver.get("gap_rel"))
+    if gap >= 0.01:
+        raise ConfigError(f"solver.gap_rel must be < 0.01, got {gap}")
+    d = (data.get("service") or {}).get("d_values")
+    if (not isinstance(d, list) or not d or any(isinstance(x, bool) or not isinstance(x, int) for x in d)
+            or d != sorted(set(d)) or not set(d) <= set(STORED_D)):
+        raise ConfigError(f"service.d_values must be increasing integers from {STORED_D}, got {d!r}")
+    levels = data.get("volume_levels") or {}
+    if not isinstance(levels, dict) or set(levels) - {"observed", "scaled"} or "observed" not in levels:
+        raise ConfigError("volume_levels must hold 'observed' and optionally 'scaled'")
+    out = []
+    for name in ("observed", "scaled"):
+        if name not in levels:
+            continue
+        lv = levels[name] or {}
+        why = str(lv.get("rationale") or "").strip()
+        if not why:
+            raise ConfigError(f"volume_levels.{name} needs a rationale")
+        out.append(VolumeLevel(name, _num(f"volume_levels.{name}.volume", lv.get("volume")), why))
+    if out[0].volume != 1:
+        raise ConfigError(f"the observed volume must be 1, got {out[0].volume:g}")
+    if len(out) == 2 and not out[1].volume > 1:
+        raise ConfigError(f"the scaled volume must be > 1, got {out[1].volume:g}")
+    return BaseConfig(_num("solver.time_limit_s", solver.get("time_limit_s")), gap, solver["threads"],
+                      solver["seed"], tuple(d), tuple(out))
+
+
+@dataclass(frozen=True)
+class SweepSpec:
+    sweep_id: str
+    kind: str                       # one of SWEEP_KINDS
+    parameter: str                  # parameters.yaml key, '<target>_multiplier', 'volume' or 'alpha'
+    values: tuple[float, ...]       # grid, strictly increasing (empty for SW9: built from the data)
+    volume_level: str | None        # level the sweep runs at; None when the sweep varies V itself
+    target: str | None = None       # multiplier target (MULTIPLIER_TARGETS)
+    values_2: tuple[float, ...] = ()    # DM1 second axis
+    d_values: tuple[int, ...] = ()      # SW9 horizons D
+    step: float | None = None           # SW9 alpha step
+    purpose: str = ""
+
+
+def _grid(where: str, raw) -> tuple[float, ...]:
+    """A list of numbers, or {start, stop, step} generated with fixed rounding; strictly increasing, > 0."""
+    if isinstance(raw, dict):
+        start, stop, step = (_num(f"{where}.{k}", raw.get(k), positive=False) for k in ("start", "stop", "step"))
+        if step <= 0 or stop < start:
+            raise ConfigError(f"{where}: need step > 0 and stop >= start")
+        n = (stop - start) / step
+        if abs(n - round(n)) > 1e-9:
+            raise ConfigError(f"{where}: (stop - start) must be a multiple of step")
+        values = [round(start + i * step, GRID_DECIMALS) for i in range(int(round(n)) + 1)]
+    elif isinstance(raw, list):
+        values = [round(_num(f"{where}[{i}]", x, positive=False), GRID_DECIMALS) for i, x in enumerate(raw)]
+    else:
+        raise ConfigError(f"{where} must be a list or {{start, stop, step}}, got {raw!r}")
+    if not values or any(b <= a for a, b in zip(values, values[1:])):
+        raise ConfigError(f"{where} must be non-empty and strictly increasing")
+    if values[0] <= 0:
+        raise ConfigError(f"{where} values must be > 0")
+    return tuple(values)
+
+
+def load_sensitivity(root: Path | None = None, base: BaseConfig | None = None, params=None) -> dict[str, SweepSpec]:
+    """Read and validate config/sensitivity.yaml against base.yaml and parameters.yaml (spec Sec. 15)."""
+    data = _read(root, SENSITIVITY_FILE)
+    base = base or load_base(root)
+    if params is None:
+        from hubnet.params import load_parameters      # local import: hubnet.params imports this module
+        params = load_parameters(root)
+    raw = data.get("sweeps") or {}
+    if not isinstance(raw, dict) or set(raw) != set(SWEEP_IDS):
+        missing = sorted(set(SWEEP_IDS) - set(raw)) if isinstance(raw, dict) else list(SWEEP_IDS)
+        unknown = sorted(set(raw) - set(SWEEP_IDS)) if isinstance(raw, dict) else []
+        raise ConfigError(f"sweeps must be exactly {', '.join(SWEEP_IDS)}; missing {missing}, unknown {unknown}")
+    level_names = {lv.name for lv in base.volume_levels}
+    out: dict[str, SweepSpec] = {}
+    for sid in SWEEP_IDS:
+        s = raw[sid] or {}
+        kind, level, purpose = s.get("kind"), s.get("volume_level"), str(s.get("purpose") or "")
+        if kind not in SWEEP_KINDS:
+            raise ConfigError(f"{sid}: kind must be one of {SWEEP_KINDS}, got {kind!r}")
+        if kind in ("volume", "decision_map"):
+            if level is not None:
+                raise ConfigError(f"{sid}: a {kind} sweep varies the volume itself; remove volume_level")
+        elif level not in level_names:
+            raise ConfigError(f"{sid}: volume_level must be one of {sorted(level_names)}, got {level!r}")
+        where = f"{sid}.grid"
+        if kind == "volume":
+            out[sid] = SweepSpec(sid, kind, "volume", _grid(where, s.get("grid")), None, purpose=purpose)
+        elif kind == "parameter":
+            key = s.get("parameter")
+            if key not in params or params[key].is_pointer:
+                raise ConfigError(f"{sid}: parameter must be a typed key of parameters.yaml, got {key!r}")
+            out[sid] = SweepSpec(sid, kind, key, _grid(where, s.get("grid")), level, purpose=purpose)
+        elif kind == "multiplier":
+            target = s.get("target")
+            if target not in MULTIPLIER_TARGETS:
+                raise ConfigError(f"{sid}: target must be one of {MULTIPLIER_TARGETS}, got {target!r}")
+            out[sid] = SweepSpec(sid, kind, f"{target}_multiplier", _grid(where, s.get("grid")), level,
+                                 target=target, purpose=purpose)
+        elif kind == "service_target":
+            d = base.d_values if s.get("d_values") == "all" else s.get("d_values")
+            if not isinstance(d, (list, tuple)) or not d or not set(d) <= set(base.d_values):
+                raise ConfigError(f"{sid}: d_values must be 'all' or a subset of {base.d_values}, got {d!r}")
+            step = _num(f"{sid}.step", s.get("step"))
+            if step > 0.1:
+                raise ConfigError(f"{sid}: step must be <= 0.1, got {step}")
+            out[sid] = SweepSpec(sid, kind, "alpha", (), level, d_values=tuple(sorted(d)), step=step, purpose=purpose)
+        else:
+            target = s.get("target")
+            if target not in MULTIPLIER_TARGETS:
+                raise ConfigError(f"{sid}: target must be one of {MULTIPLIER_TARGETS}, got {target!r}")
+            volumes = out["SW1"].values if s.get("grid") == "SW1" else _grid(where, s.get("grid"))
+            out[sid] = SweepSpec(sid, kind, "volume", volumes, None, target=target,
+                                 values_2=_grid(f"{sid}.grid_2", s.get("grid_2")), purpose=purpose)
+    return out
