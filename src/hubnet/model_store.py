@@ -152,3 +152,18 @@ def save_network_inputs(conn: psycopg.Connection, rows: Mapping[str, Sequence[Ma
         write_rows(conn, table, run_id, rows[table])
     finish_run(conn, run_id, "PASS" if passed else "FAIL", note)
     return run_id
+
+
+SENSITIVITY_TABLES = ("param_snapshot", "sensitivity_point", "solution_check", "switch_point")
+
+
+def save_sensitivity_run(conn: psycopg.Connection, result, root: Path) -> int:
+    """Store one sensitivity run (spec Sec. 15): model.run, the parameter snapshot, every grid point, the
+    identity checks and the switch points, then PASS or FAIL. The caller commits once (CN-61 pattern)."""
+    run_id = start_run(conn, "sensitivity", root)
+    for table, rows in (("param_snapshot", result.snapshot), ("sensitivity_point", result.points),
+                        ("solution_check", result.checks), ("switch_point", result.switches)):
+        if rows:
+            write_rows(conn, table, run_id, rows)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
