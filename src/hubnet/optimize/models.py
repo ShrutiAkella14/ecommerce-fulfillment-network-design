@@ -9,11 +9,13 @@ charged per parcel; hub capacity K_s in parcels/yr; trip cost T_oh per truck tri
 """
 from __future__ import annotations
 
+import subprocess
 import time
 from dataclasses import dataclass, field, replace
 
 import pandas as pd
 import pulp
+from pulp.apis import coin_api
 
 from hubnet.optimize.results import SolveResult
 
@@ -28,17 +30,69 @@ class ModelDataError(ValueError):
     """Model data that is incomplete or inconsistent."""
 
 
+class _SubprocessShim:
+    """The subprocess module with Popen replaced (used only while one CBC call runs)."""
+
+    def __init__(self, popen):
+        self.Popen = popen
+
+    def __getattr__(self, name):
+        return getattr(subprocess, name)
+
+
+class TimedCBC(pulp.PULP_CBC_CMD):
+    """PuLP's bundled CBC with a wall-clock stop (Phase 9, step 17e).
+
+    CBC checks its own -sec limit only in some phases: on the S08 service-floor model it ran far past
+    the limit inside its root heuristics. If CBC is still running wall_limit_s after it started, it is
+    stopped and the solve is reported NotSolved (stopped = True), never as a cost.
+    """
+
+    def __init__(self, *args, wall_limit_s: float | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.wall_limit_s = wall_limit_s
+        self.stopped = False
+
+    def solve_CBC(self, lp, use_mps=True):
+        if self.wall_limit_s is None or not hasattr(coin_api, "subprocess"):
+            return super().solve_CBC(lp, use_mps)
+        owner = self
+
+        class Popen(subprocess.Popen):
+            def wait(self, timeout=None):
+                if timeout is not None:
+                    return super().wait(timeout)
+                try:
+                    return super().wait(owner.wall_limit_s)
+                except subprocess.TimeoutExpired:
+                    owner.stopped = True
+                    self.kill()
+                    return super().wait()
+
+        saved = coin_api.subprocess
+        coin_api.subprocess = _SubprocessShim(Popen)
+        try:
+            return super().solve_CBC(lp, use_mps)
+        finally:
+            coin_api.subprocess = saved
+
+
 @dataclass(frozen=True)
 class SolverSettings:
-    """D10: CBC, one thread, relative gap 1e-4, time limit 600 s, fixed seed."""
+    """D10: CBC, one thread, relative gap 1e-4, time limit 600 s, fixed seed.
+
+    hard_stop_grace_s: wall-clock seconds CBC may run past its own limit before it is stopped (step 17e).
+    """
     time_limit_s: float = 600.0
     gap_rel: float = 1e-4
     threads: int = 1
     seed: int = 42
+    hard_stop_grace_s: float = 60.0
 
-    def solver(self) -> pulp.LpSolver:
-        return pulp.PULP_CBC_CMD(msg=False, threads=self.threads, gapRel=self.gap_rel,
-                                 timeLimit=self.time_limit_s, options=[f"randomCbcSeed {self.seed}"])
+    def solver(self, warm_start: bool = False) -> pulp.LpSolver:
+        return TimedCBC(msg=False, threads=self.threads, gapRel=self.gap_rel, timeLimit=self.time_limit_s,
+                        options=[f"randomCbcSeed {self.seed}"], warmStart=warm_start,
+                        wall_limit_s=self.time_limit_s + self.hard_stop_grace_s)
 
 
 @dataclass(frozen=True)
@@ -138,6 +192,46 @@ def evaluate_status_quo(data: ModelData) -> SolveResult:
                        flows=flows, hubs=pd.DataFrame(columns=["hub_id", "size"]),
                        lanes=pd.DataFrame(columns=["origin_state", "hub_id", "trips", "active"]), seconds=0.0,
                        max_binary_deviation=0.0)
+
+
+def fastest_plan(data: ModelData, d: int, adoption: float = 1.0, forced_closed: tuple[str, ...] = (),
+                 fixed_design: tuple[tuple[str, str], ...] | None = None) -> dict | None:
+    """A feasible M1/M2 plan that maximises the share within D days (step 17e: the M2 warm start).
+
+    Each commodity takes the open-able route with the highest p_D (direct on ties), sending the adoption
+    share via that hub; each used hub gets its cheapest size whose capacity holds the throughput (the fixed
+    size under fixed_design, where every listed hub is open); each used lane gets max(F_min, kg / kg per
+    trip) trips. Returns None if a hub's throughput exceeds every size it may take.
+    """
+    k = data.commodities.set_index("flow_id")
+    hubs = data.hubs
+    if fixed_design is not None:
+        allowed = {h: [s] for h, s in fixed_design}
+    else:
+        allowed = {h: list(g["size"]) for h, g in hubs.groupby("hub_id") if h not in set(forced_closed)}
+    r = data.route_frame()
+    r = r[r["hub_id"].isin(list(allowed))]
+    best = r.sort_values([f"p_{d}", "hub_id"], ascending=[False, True]).drop_duplicates("flow_id")
+    best = best[best[f"p_{d}"].to_numpy() > k.loc[best["flow_id"], f"p_{d}"].to_numpy() + 1e-12]
+    share = float(adoption)
+    hub_share = pd.Series(share, index=pd.MultiIndex.from_arrays([best["flow_id"], best["hub_id"]],
+                                                                  names=["flow_id", "hub_id"]), dtype=float)
+    direct = pd.Series(1.0, index=k.index)
+    direct.loc[best["flow_id"]] = 1.0 - share
+    through = (best["n"] * share).groupby(best["hub_id"]).sum()
+    cap = dict(zip(zip(hubs["hub_id"], hubs["size"]), hubs["capacity_parcels"]))
+    fixed = dict(zip(zip(hubs["hub_id"], hubs["size"]), hubs["fixed_cost"]))
+    opened = {}
+    for h in sorted(set(through.index) | ({h for h, _ in fixed_design} if fixed_design is not None else set())):
+        need = float(through.get(h, 0.0))
+        fits = [s for s in allowed[h] if cap[(h, s)] >= need * (1 + 1e-9)]
+        if not fits:
+            return None
+        opened[h] = min(fits, key=lambda s: (fixed[(h, s)], s))
+    kg = (best["w"] * share).groupby([best["origin_state"], best["hub_id"]]).sum()
+    lanes = {(o, h): max(data.min_trips, float(w) / data.kg_per_trip) for (o, h), w in kg.items() if w > 0}
+    return {"direct": direct, "hub": hub_share, "hubs": opened, "lanes": lanes,
+            "service": _service(data, direct, hub_share)[d]}
 
 
 def _status(problem: pulp.LpProblem) -> str:
@@ -241,15 +335,38 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
                  + pulp.lpSum(n_of[key] * p_h[key] * xh[key] for key in xh)
                  >= alpha * float(k["n"].sum())), "C10_service"
 
+    plan = None                                                             # M2 warm start (step 17e)
+    if service_floor is not None:
+        plan = fastest_plan(data, service_floor[0], adoption, forced_closed, fixed_design)
+        if plan is not None and plan["service"] >= service_floor[1]:
+            hub_plan = plan["hub"].to_dict()
+            for f, var in x0.items():
+                var.setInitialValue(float(plan["direct"][f]))
+            for key, var in xh.items():
+                var.setInitialValue(float(hub_plan.get(key, 0.0)))
+            for (h, s), var in y.items():
+                var.setInitialValue(1 if plan["hubs"].get(h) == s else 0)
+            for key in t:
+                v[key].setInitialValue(1 if key in plan["lanes"] else 0)
+                t[key].setInitialValue(plan["lanes"].get(key, 0.0))
+        else:
+            plan = None
+    solver = settings.solver(warm_start=plan is not None)
     start = time.perf_counter()
-    prob.solve(settings.solver())
+    try:
+        prob.solve(solver)
+    except pulp.PulpSolverError:
+        if not getattr(solver, "stopped", False):
+            raise
     seconds = time.perf_counter() - start
-    status = _status(prob)
+    stopped = bool(getattr(solver, "stopped", False))
+    status = "NotSolved" if stopped else _status(prob)
     run_settings = {"adoption": adoption, "forced_closed": tuple(forced_closed), "service_floor": service_floor,
                     "time_limit_s": settings.time_limit_s, "gap_rel": settings.gap_rel, "seed": settings.seed,
-                    "fixed_design": fixed_design}
+                    "fixed_design": fixed_design, "warm_start": plan is not None, "hard_stop": stopped}
     if status not in ("Optimal", "Feasible"):
-        return SolveResult(model=model, status=status, sol_status=prob.sol_status, seconds=seconds, settings=run_settings)
+        return SolveResult(model=model, status=status, sol_status=None if stopped else prob.sol_status, seconds=seconds,
+                           settings=run_settings)
 
     share0 = pd.Series({f: x0[f].value() or 0.0 for f in x0})
     shareh = pd.Series({key: xh[key].value() or 0.0 for key in xh}, dtype=float)

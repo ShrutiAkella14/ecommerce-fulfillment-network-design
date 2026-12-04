@@ -166,6 +166,8 @@ class _Sweep:
             if not self.identity_done:
                 self.identity(built.data)
             result = solve_hub_network(data, service_floor=floor, settings=self.settings)
+            if result.settings.get("hard_stop"):
+                note = f"solver stopped at the wall-clock limit ({self.settings.time_limit_s + self.settings.hard_stop_grace_s:g} s)"
         k = compute_kpis(data, result) if data is not None else {c: None for c in POINT_METRICS}
         checks_ok = None
         if result.has_solution:

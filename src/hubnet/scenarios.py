@@ -178,6 +178,9 @@ class _Level:
             self.not_applicable(spec, data, note)
             log.info("%s: NotApplicable (%s)", case_id, note)
             return
+        if result.settings.get("hard_stop"):
+            cap = self.settings.time_limit_s + self.settings.hard_stop_grace_s
+            note = (f"{note}; " if note else "") + f"solver stopped at the wall-clock limit ({cap:g} s)"
         kpis = compute_kpis(data, result)
         checks_ok = None
         if result.has_solution:
