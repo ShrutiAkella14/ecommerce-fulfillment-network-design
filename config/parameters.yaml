@@ -44,8 +44,8 @@ parameters:
 
   # ---- D10: network ----
   network.departures_per_week: {value: 3, low: 1, high: 6, unit: departures/week, class: ASM, source: "Minimum departures on an active lane; SW6 grid"}
-  network.l_max_km: {value: 600, low: 600, high: 900, unit: km, class: ASM, source: "Spec 13: max hub-to-customer distance; pruning check at 900"}
-  network.rho: {value: 1.3, low: 1.3, high: 1.6, unit: ratio, class: ASM, source: "Spec 13: max detour ratio via hub; pruning check at 1.6"}
+  network.l_max_km: {value: 1200, low: 600, high: 1500, unit: km, class: ASM, source: "Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value"}
+  network.rho: {value: 1.9, low: 1.3, high: 2.2, unit: ratio, class: ASM, source: "Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value"}
   network.candidate_threshold_share: {value: 0.005, low: 0.0, high: 0.005, unit: share of national kg, class: ASM, source: "Spec 13: candidate states >= 0.5% of base-year kg; check at 0%"}
 
 rules:
