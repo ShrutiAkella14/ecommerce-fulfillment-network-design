@@ -240,3 +240,123 @@ def load_sensitivity(root: Path | None = None, base: BaseConfig | None = None, p
             out[sid] = SweepSpec(sid, kind, "volume", volumes, None, target=target,
                                  values_2=_grid(f"{sid}.grid_2", s.get("grid_2")), purpose=purpose)
     return out
+
+
+# ---- Phase 9: one-factor scenarios (spec Sec. 14) ----
+
+SCENARIOS_FILE = Path("config") / "scenarios.yaml"
+SCENARIO_IDS = ("S00_status_quo", "S01_base", "S02_demand_low", "S03_demand_high", "S04_parcel_rate_up_20",
+                "S05_linehaul_rate_up_20", "S06_busiest_hub_down", "S07_partial_adoption_50", "S08_service_target",
+                "S09_frequency_daily")
+BASE_FACTORS = {"hubs_allowed": True, "growth_case": "central",
+                **{f"{t}_multiplier": 1.0 for t in MULTIPLIER_TARGETS},
+                "close_busiest_hub": False, "adoption": 1.0, "service_target": None}
+
+
+@dataclass(frozen=True)
+class ScenarioSpec:
+    scenario_id: str
+    model: str                      # 'M0', 'M1' or 'M2'
+    comparator: str | None          # None only for the status quo
+    change_key: str | None          # the one factor changed against the comparator
+    change_value: object            # its value (service_target: (d_days, delta))
+    question: str
+
+    @property
+    def change_label(self) -> str | None:
+        """change_value as stored in scenario_summary.change_value."""
+        if self.change_key is None:
+            return None
+        if self.change_key == "service_target":
+            d, delta = self.change_value
+            return f"D = {d} days, S01 share + {delta:g}"
+        return str(self.change_value).lower() if isinstance(self.change_value, bool) else f"{self.change_value}"
+
+
+def scenario_factors(specs: dict, scenario_id: str) -> dict:
+    """Every factor of a scenario: its comparator's factors with its one change applied (S00: no hubs)."""
+    s = specs[scenario_id]
+    if s.comparator is None:
+        return {**BASE_FACTORS, "hubs_allowed": False}
+    return {**scenario_factors(specs, s.comparator), s.change_key: s.change_value}
+
+
+def _change(sid: str, raw, base: BaseConfig, params) -> tuple[str, object]:
+    if not isinstance(raw, dict) or len(raw) != 1:
+        raise ConfigError(f"{sid}: change must hold exactly one factor, got {raw!r}")
+    (key, value), = raw.items()
+    if key == "hubs_allowed":
+        if value is not True:
+            raise ConfigError(f"{sid}: hubs_allowed can only be changed to true")
+    elif key == "growth_case":
+        if value not in ("low", "high"):
+            raise ConfigError(f"{sid}: growth_case must be low or high, got {value!r}")
+    elif key.endswith("_multiplier") and key[: -len("_multiplier")] in MULTIPLIER_TARGETS:
+        value = _num(f"{sid}.{key}", value)
+        if value == 1:
+            raise ConfigError(f"{sid}: a multiplier of 1 changes nothing")
+    elif key == "close_busiest_hub":
+        if value is not True:
+            raise ConfigError(f"{sid}: close_busiest_hub can only be true")
+    elif key == "adoption":
+        value = _num(f"{sid}.adoption", value)
+        if not value < 1:
+            raise ConfigError(f"{sid}: adoption must be in (0, 1), got {value:g}")
+    elif key == "service_target":
+        if not isinstance(value, dict) or set(value) != {"d_days", "delta"}:
+            raise ConfigError(f"{sid}: service_target needs d_days and delta")
+        if value["d_days"] not in base.d_values:
+            raise ConfigError(f"{sid}: service_target d_days must be one of {base.d_values}, got {value['d_days']!r}")
+        delta = _num(f"{sid}.delta", value["delta"])
+        if delta > 0.5:
+            raise ConfigError(f"{sid}: service_target delta must be <= 0.5, got {delta:g}")
+        value = (int(value["d_days"]), delta)
+    else:
+        if key not in params or params[key].is_pointer:
+            raise ConfigError(f"{sid}: unknown factor {key!r} (not a scenario factor or a typed parameter)")
+        value = _num(f"{sid}.{key}", value)
+        if value == params[key].value:
+            raise ConfigError(f"{sid}: {key} = {value:g} is the current value; nothing changes")
+    return key, value
+
+
+def load_scenarios(root: Path | None = None, base: BaseConfig | None = None, params=None) -> dict[str, ScenarioSpec]:
+    """Read and validate config/scenarios.yaml (spec Sec. 14): the ten scenarios, each with one change."""
+    data = _read(root, SCENARIOS_FILE)
+    base = base or load_base(root)
+    if params is None:
+        from hubnet.params import load_parameters      # local import: hubnet.params imports this module
+        params = load_parameters(root)
+    raw = data.get("scenarios") or {}
+    if not isinstance(raw, dict) or set(raw) != set(SCENARIO_IDS):
+        missing = sorted(set(SCENARIO_IDS) - set(raw)) if isinstance(raw, dict) else list(SCENARIO_IDS)
+        unknown = sorted(set(raw) - set(SCENARIO_IDS)) if isinstance(raw, dict) else []
+        raise ConfigError(f"scenarios must be exactly {', '.join(SCENARIO_IDS)}; missing {missing}, unknown {unknown}")
+    out: dict[str, ScenarioSpec] = {}
+    for sid in SCENARIO_IDS:
+        s = raw[sid] or {}
+        model, comp, question = s.get("model"), s.get("comparator"), str(s.get("question") or "").strip()
+        if not question:
+            raise ConfigError(f"{sid}: needs a question")
+        if comp is None:
+            if model != "M0" or "change" in s:
+                raise ConfigError(f"{sid}: only the status quo (M0, no change) has no comparator")
+            out[sid] = ScenarioSpec(sid, "M0", None, None, None, question)
+            continue
+        if comp not in raw or comp == sid:
+            raise ConfigError(f"{sid}: comparator must be another scenario, got {comp!r}")
+        key, value = _change(sid, s.get("change"), base, params)
+        expected = "M2" if key == "service_target" else "M1"
+        if model != expected:
+            raise ConfigError(f"{sid}: a {key} change runs {expected}, got model {model!r}")
+        if key == "hubs_allowed" and (raw[comp] or {}).get("model") != "M0":
+            raise ConfigError(f"{sid}: hubs_allowed compares against the status quo (M0)")
+        out[sid] = ScenarioSpec(sid, model, comp, key, value, question)
+    for sid in out:                                   # comparator chains must end at the status quo
+        seen, cur = set(), sid
+        while out[cur].comparator is not None:
+            if cur in seen:
+                raise ConfigError(f"{sid}: comparator chain loops")
+            seen.add(cur)
+            cur = out[cur].comparator
+    return out

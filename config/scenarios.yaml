@@ -1,0 +1,21 @@
+# config/scenarios.yaml
+# One-factor scenarios of spec Sec. 14, validated by hubnet.config.load_scenarios. Each scenario names
+# its comparator and changes exactly ONE factor against it (a test diffs the resolved factors). Every
+# scenario runs at both volume levels of base.yaml (observed V = 1 and scaled V_scale); scaled rows are
+# always Scenario (SCN) values, never observed Olist results (A1). Decisions recorded in the Phase 9
+# Setup Log (Dec 3, 2026): S08 D = 10 days and delta = +5 points, from the observed promise and lead-time
+# distributions; S09 = 5 departures a week (labor.workdays_per_month = 22, about 5.1 a week).
+
+schema_version: 1
+
+scenarios:
+  S00_status_quo: {model: M0, question: "Today's modeled cost and service; reconciliation to observed"}
+  S01_base: {model: M1, comparator: S00_status_quo, change: {hubs_allowed: true}, question: "Q1/Q3: do hubs pay off, and which ones?"}
+  S02_demand_low: {model: M1, comparator: S01_base, change: {growth_case: low}, question: "Q4: low end of the forecast band"}
+  S03_demand_high: {model: M1, comparator: S01_base, change: {growth_case: high}, question: "Q4: high end of the forecast band"}
+  S04_parcel_rate_up_20: {model: M1, comparator: S01_base, change: {parcel_freight_multiplier: 1.2}, question: "Q4: parcel tariff shock (C_dir and C_last x 1.20)"}
+  S05_linehaul_rate_up_20: {model: M1, comparator: S01_base, change: {trip_cost_multiplier: 1.2}, question: "Q4: diesel / truck tariff shock (T_oh x 1.20)"}
+  S06_busiest_hub_down: {model: M1, comparator: S01_base, change: {close_busiest_hub: true}, question: "Q4: hub failure; the S01 hub with the highest throughput closed, other S01 hubs held, flows re-route"}
+  S07_partial_adoption_50: {model: M1, comparator: S01_base, change: {adoption: 0.5}, question: "Q4: only half of each flow may use hubs"}
+  S08_service_target: {model: M2, comparator: S01_base, change: {service_target: {d_days: 10, delta: 0.05}}, question: "Q5: cost of delivering 5 points more shipments within 10 days than S01"}
+  S09_frequency_daily: {model: M1, comparator: S01_base, change: {network.departures_per_week: 5}, question: "Cost vs speed of consolidation: a departure every working day"}
