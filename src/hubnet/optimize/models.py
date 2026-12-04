@@ -10,7 +10,7 @@ charged per parcel; hub capacity K_s in parcels/yr; trip cost T_oh per truck tri
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pandas as pd
 import pulp
@@ -21,6 +21,7 @@ COMMODITY_COLUMNS = ("flow_id", "origin_state", "n", "w", "c_dir")
 ROUTE_COLUMNS = ("flow_id", "hub_id", "c_last")
 LANE_COLUMNS = ("origin_state", "hub_id", "trip_cost")
 HUB_COLUMNS = ("hub_id", "size", "fixed_cost", "capacity_parcels")
+SCALE_TARGETS = ("hub_fixed_cost", "trip_cost", "parcel_freight", "parcel_cost")   # ModelData.scaled levers
 
 
 class ModelDataError(ValueError):
@@ -91,6 +92,26 @@ class ModelData:
                    lanes=ni.lanes.loc[:, ["origin_state", "hub_id", "trip_cost"]],
                    hubs=hubs, parcel_cost=ni.costs.parcel_cost, kg_per_trip=ni.costs.kg_per_trip,
                    min_trips=ni.costs.min_trips_per_year, d_values=tuple(ni.settings["d_values"]))
+
+    def scaled(self, target: str, multiplier: float) -> "ModelData":
+        """A copy with one cost lever multiplied (spec Sec. 14-15: S04, S05, SW2, SW3, SW5, SW7).
+
+        hub_fixed_cost scales F_s; trip_cost scales T_oh; parcel_freight scales C_dir and C_last together;
+        parcel_cost scales c_fm + c_hd per parcel. The original data is not changed.
+        """
+        m = float(multiplier)
+        if not m > 0:
+            raise ModelDataError(f"multiplier must be > 0, got {multiplier!r}")
+        if target == "hub_fixed_cost":
+            return replace(self, hubs=self.hubs.assign(fixed_cost=self.hubs["fixed_cost"] * m))
+        if target == "trip_cost":
+            return replace(self, lanes=self.lanes.assign(trip_cost=self.lanes["trip_cost"] * m))
+        if target == "parcel_freight":
+            return replace(self, commodities=self.commodities.assign(c_dir=self.commodities["c_dir"] * m),
+                           routes=self.routes.assign(c_last=self.routes["c_last"] * m))
+        if target == "parcel_cost":
+            return replace(self, parcel_cost=self.parcel_cost * m)
+        raise ModelDataError(f"unknown scale target {target!r}; expected one of {SCALE_TARGETS}")
 
 
 def _service(data: ModelData, direct_share: pd.Series, hub_share: pd.Series) -> dict[int, float]:
