@@ -3,7 +3,8 @@
 The command line is the presentation layer: it prints results for the user.
 Library modules log; they never print.
 Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit
-           -> hubnet forecast -> hubnet inputs -> hubnet sensitivity --sweep SW1 (then the other sweeps).
+           -> hubnet forecast -> hubnet inputs -> hubnet sensitivity --sweep SW1 (then the other sweeps)
+           -> hubnet scenarios.
 """
 
 import argparse
@@ -17,7 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity.",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios.",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -32,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
                                "transit and forecast runs, check every solve, store points and switch points (run after inputs)")
     sens.add_argument("--sweep", nargs="+", required=True, metavar="ID",
                       help="sweep ids (SW1 ... SW9, DM1) or 'all'; SW1 first, it fixes V_scale")
+    commands.add_parser("scenarios", help="run scenarios S00-S09 of config/scenarios.yaml at both volume levels and the "
+                        "Sec. 13 robustness checks, check every solve, store the results (run after sensitivity SW1)")
     return parser
 
 
@@ -349,6 +352,44 @@ def _cmd_sensitivity(sweep_ids: list[str]) -> int:
     return 0 if result.passed else 1
 
 
+def _cmd_scenarios() -> int:
+    from hubnet import db
+    from hubnet.config import ConfigError, load_base, load_scenarios, project_root
+    from hubnet.model_store import latest_pass_run, save_scenario_run
+    from hubnet.network_inputs import read_inputs, typed_values
+    from hubnet.params import load_parameters, resolve_pointer
+    from hubnet.scenarios import network_builder, robustness_cases, run_scenarios, scenario_summary
+    from hubnet.sensitivity import snapshot_rows
+
+    root = project_root()
+    try:
+        params = load_parameters(root)
+        base = load_base(root)
+        specs = load_scenarios(root, base, params)
+    except ConfigError as exc:
+        print(f"scenarios could not start: {exc}")
+        return 1
+    with db.connect() as conn:
+        runs = {c: latest_pass_run(conn, c) for c in ("fit-freight", "fit-transit", "forecast")}
+        missing = [c for c, r in runs.items() if r is None]
+        if missing:
+            print(f"scenarios could not start: no PASS run of {', '.join(missing)}; run those commands first")
+            return 1
+        rent = float(resolve_pointer(conn, params["hub.rent"], "value"))
+    frames = read_inputs(db.read_sql, runs["fit-freight"], runs["fit-transit"], runs["forecast"])
+    build = network_builder(frames, typed_values(params), rent)
+    result = run_scenarios(specs, build, base, snapshot_rows(params, {"hub.rent": rent}, base, runs),
+                           robustness=robustness_cases(params))
+    with db.connect() as conn:
+        run_id = save_scenario_run(conn, result, root)
+        conn.commit()
+    for line in scenario_summary(result):
+        print(line)
+    status = "PASS" if result.passed else "FAIL"
+    print(f"\nmodel run {run_id} ({status}): {result.note}.")
+    return 0 if result.passed else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run the chosen command. Returns the process exit code."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -370,6 +411,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_inputs()
     if args.command == "sensitivity":
         return _cmd_sensitivity(args.sweep)
+    if args.command == "scenarios":
+        return _cmd_scenarios()
     parser.print_help()
     return 0
 

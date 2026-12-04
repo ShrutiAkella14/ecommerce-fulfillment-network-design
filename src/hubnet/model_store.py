@@ -167,3 +167,17 @@ def save_sensitivity_run(conn: psycopg.Connection, result, root: Path) -> int:
             write_rows(conn, table, run_id, rows)
     finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
     return run_id
+
+
+def save_scenario_run(conn: psycopg.Connection, result, root: Path) -> int:
+    """Store one scenario run (spec Sec. 14): model.run, the parameter snapshot, one summary row per scenario
+    and volume level, its hub, flow and linehaul rows, the identity and robustness checks, then PASS or FAIL.
+    The caller commits once (CN-61 pattern)."""
+    run_id = start_run(conn, "scenarios", root)
+    for table, rows in (("param_snapshot", result.snapshot), ("scenario_summary", result.summary),
+                        ("scenario_hub", result.hubs), ("scenario_flow", result.flows),
+                        ("scenario_linehaul", result.linehaul), ("solution_check", result.checks)):
+        if rows:
+            write_rows(conn, table, run_id, rows)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
