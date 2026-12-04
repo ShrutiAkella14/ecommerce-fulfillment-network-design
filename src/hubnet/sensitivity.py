@@ -67,8 +67,9 @@ class SensitivityResult:
 
 
 def solver_settings(base: BaseConfig) -> SolverSettings:
-    """CBC settings from config/base.yaml (decision D10)."""
-    return SolverSettings(time_limit_s=base.time_limit_s, gap_rel=base.gap_rel, threads=base.threads, seed=base.seed)
+    """Solver settings from config/base.yaml (decision D10, CN-80)."""
+    return SolverSettings(time_limit_s=base.time_limit_s, gap_rel=base.gap_rel, threads=base.threads, seed=base.seed,
+                          name=base.solver)
 
 
 def snapshot_rows(params: Mapping, resolved: Mapping[str, float], base: BaseConfig,

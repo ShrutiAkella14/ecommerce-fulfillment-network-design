@@ -9,6 +9,7 @@ charged per parcel; hub capacity K_s in parcels/yr; trip cost T_oh per truck tri
 """
 from __future__ import annotations
 
+import math
 import subprocess
 import time
 from dataclasses import dataclass, field, replace
@@ -79,20 +80,27 @@ class TimedCBC(pulp.PULP_CBC_CMD):
 
 @dataclass(frozen=True)
 class SolverSettings:
-    """D10: CBC, one thread, relative gap 1e-4, time limit 600 s, fixed seed.
+    """D10 / CN-80: one thread, relative gap 1e-4, time limit 600 s, fixed seed; HiGHS by default.
 
-    hard_stop_grace_s: wall-clock seconds CBC may run past its own limit before it is stopped (step 17e).
+    name 'highs' (CN-80) or 'cbc' (the original D10 solver, kept as a cross-check). For CBC only:
+    hard_stop_grace_s is the wall-clock time it may run past its own limit before it is stopped (step 17e).
     """
     time_limit_s: float = 600.0
     gap_rel: float = 1e-4
     threads: int = 1
     seed: int = 42
     hard_stop_grace_s: float = 60.0
+    name: str = "highs"
 
     def solver(self, warm_start: bool = False) -> pulp.LpSolver:
-        return TimedCBC(msg=False, threads=self.threads, gapRel=self.gap_rel, timeLimit=self.time_limit_s,
-                        options=[f"randomCbcSeed {self.seed}"], warmStart=warm_start,
-                        wall_limit_s=self.time_limit_s + self.hard_stop_grace_s)
+        if self.name == "highs":
+            return pulp.HiGHS(msg=False, timeLimit=self.time_limit_s, gapRel=self.gap_rel, threads=self.threads,
+                              random_seed=self.seed)
+        if self.name == "cbc":
+            return TimedCBC(msg=False, threads=self.threads, gapRel=self.gap_rel, timeLimit=self.time_limit_s,
+                            options=[f"randomCbcSeed {self.seed}"], warmStart=warm_start,
+                            wall_limit_s=self.time_limit_s + self.hard_stop_grace_s)
+        raise ModelDataError(f"unknown solver {self.name!r}; expected 'highs' or 'cbc'")
 
 
 @dataclass(frozen=True)
@@ -335,8 +343,8 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
                  + pulp.lpSum(n_of[key] * p_h[key] * xh[key] for key in xh)
                  >= alpha * float(k["n"].sum())), "C10_service"
 
-    plan = None                                                             # M2 warm start (step 17e)
-    if service_floor is not None:
+    plan = None                                                             # CBC M2 warm start (step 17e)
+    if service_floor is not None and settings.name == "cbc":
         plan = fastest_plan(data, service_floor[0], adoption, forced_closed, fixed_design)
         if plan is not None and plan["service"] >= service_floor[1]:
             hub_plan = plan["hub"].to_dict()
@@ -361,9 +369,14 @@ def solve_hub_network(data: ModelData, adoption: float = 1.0, forced_closed: tup
     seconds = time.perf_counter() - start
     stopped = bool(getattr(solver, "stopped", False))
     status = "NotSolved" if stopped else _status(prob)
+    gap = None
+    if settings.name == "highs" and status in ("Optimal", "Feasible") and getattr(prob, "solverModel", None) is not None:
+        g = float(prob.solverModel.getInfo().mip_gap)
+        gap = g if math.isfinite(g) and g >= 0 else None
     run_settings = {"adoption": adoption, "forced_closed": tuple(forced_closed), "service_floor": service_floor,
                     "time_limit_s": settings.time_limit_s, "gap_rel": settings.gap_rel, "seed": settings.seed,
-                    "fixed_design": fixed_design, "warm_start": plan is not None, "hard_stop": stopped}
+                    "fixed_design": fixed_design, "warm_start": plan is not None, "hard_stop": stopped,
+                    "solver": settings.name, "mip_gap": gap}
     if status not in ("Optimal", "Feasible"):
         return SolveResult(model=model, status=status, sol_status=None if stopped else prob.sol_status, seconds=seconds,
                            settings=run_settings)

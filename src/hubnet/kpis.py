@@ -40,8 +40,8 @@ def hub_vector(hubs: pd.DataFrame | None) -> str:
 
 
 def status_fields(result: SolveResult) -> dict:
-    """Status columns of a scenario or sweep row. The MIP gap is not exposed by PuLP (open item)."""
-    return {"status": result.status, "sol_status": result.sol_status, "mip_gap": None,
+    """Status columns of a scenario or sweep row. The MIP gap comes from HiGHS (CN-80); CBC via PuLP gives none."""
+    return {"status": result.status, "sol_status": result.sol_status, "mip_gap": result.settings.get("mip_gap"),
             "solve_seconds": result.seconds}
 
 

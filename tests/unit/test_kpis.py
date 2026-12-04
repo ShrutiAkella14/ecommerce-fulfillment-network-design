@@ -33,7 +33,9 @@ def test_kpis_of_the_hand_solution():
     assert k["hub_share_shipments"] == pytest.approx(60 / 90) and k["hub_share_kg"] == pytest.approx(600 / 900)
     assert k["service_7"] == pytest.approx((60 * 0.9 + 30 * 0.8) / 90) and k["service_5"] is None
     assert set(SUMMARY_METRICS) <= set(k) and set(POINT_METRICS) < set(SUMMARY_METRICS)
-    assert status_fields(m1) == {"status": "Optimal", "sol_status": 1, "mip_gap": None, "solve_seconds": m1.seconds}
+    assert status_fields(m1) == {"status": "Optimal", "sol_status": 1, "mip_gap": m1.settings["mip_gap"],
+                                 "solve_seconds": m1.seconds}
+    assert 0 <= m1.settings["mip_gap"] <= 1e-4                                  # HiGHS gap (CN-80)
 
 
 def test_child_rows_add_up_to_the_total():

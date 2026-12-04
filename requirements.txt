@@ -5,6 +5,7 @@ statsmodels==0.14.4
 SQLAlchemy==2.0.36
 psycopg[binary]==3.2.3
 PuLP==2.9.0
+highspy==1.16.1
 PyYAML==6.0.2
 python-dotenv==1.0.1
 matplotlib==3.9.2

@@ -55,6 +55,7 @@ SWEEP_IDS = ("SW1", "SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9", "DM1
 SWEEP_KINDS = ("volume", "parameter", "multiplier", "service_target", "decision_map")
 MULTIPLIER_TARGETS = ("hub_fixed_cost", "trip_cost", "parcel_freight", "parcel_cost")
 GRID_DECIMALS = 6
+SOLVERS = ("highs", "cbc")                  # CN-80: HiGHS for every solve, CBC as a cross-check
 
 
 class _UniqueKeyLoader(yaml.SafeLoader):
@@ -107,6 +108,7 @@ class BaseConfig:
     seed: int
     d_values: tuple[int, ...]
     volume_levels: tuple[VolumeLevel, ...]     # 'observed' first, then 'scaled' unless dropped (spec Sec. 14)
+    solver: str = "highs"                       # CN-80
 
     def level(self, name: str) -> VolumeLevel:
         for lv in self.volume_levels:
@@ -119,6 +121,8 @@ def load_base(root: Path | None = None) -> BaseConfig:
     """Read and validate config/base.yaml (solver settings, D values, volume levels)."""
     data = _read(root, BASE_FILE)
     solver = data.get("solver") or {}
+    if solver.get("name") not in SOLVERS:
+        raise ConfigError(f"solver.name must be one of {SOLVERS}, got {solver.get('name')!r}")
     for key in ("threads", "seed"):
         if isinstance(solver.get(key), bool) or not isinstance(solver.get(key), int):
             raise ConfigError(f"solver.{key} must be an integer, got {solver.get(key)!r}")
@@ -148,7 +152,7 @@ def load_base(root: Path | None = None) -> BaseConfig:
     if len(out) == 2 and not out[1].volume > 1:
         raise ConfigError(f"the scaled volume must be > 1, got {out[1].volume:g}")
     return BaseConfig(_num("solver.time_limit_s", solver.get("time_limit_s")), gap, solver["threads"],
-                      solver["seed"], tuple(d), tuple(out))
+                      solver["seed"], tuple(d), tuple(out), solver["name"])
 
 
 @dataclass(frozen=True)

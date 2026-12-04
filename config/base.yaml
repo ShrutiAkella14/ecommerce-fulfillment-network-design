@@ -4,7 +4,8 @@
 
 schema_version: 1
 
-solver:                          # D10: CBC, one thread, fixed seed; only a proven optimum is Optimal
+solver:                          # D10 / CN-80: one thread, fixed seed; only a proven optimum is Optimal
+  name: highs                    # highs | cbc. CN-80: CBC froze on the M2 service-floor model; CBC stays as a cross-check
   time_limit_s: 600
   gap_rel: 0.0001
   threads: 1
