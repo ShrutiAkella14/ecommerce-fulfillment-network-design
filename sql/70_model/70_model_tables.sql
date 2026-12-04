@@ -20,6 +20,11 @@
 --   model.network_input     one row per inputs run: source runs, settings, derived costs, checks (CN-75)
 --   model.network_hub / network_lane / network_commodity  hubs x size, lanes, commodities per inputs run
 --   model.route_option      direct and hub routes per commodity: cost, tau, P(lead <= D) (spec Sec. 5)
+--   model.param_snapshot    every parameter value a run used: parameters.yaml + run configuration (spec Sec. 20)
+--   model.scenario_summary  one row per scenario x volume level: status, cost parts, KPIs, delta (spec Sec. 14)
+--   model.scenario_hub / scenario_flow / scenario_linehaul  opened hubs, routing, active lanes per scenario row
+--   model.solution_check    identity checks 1-7 and Sec. 13 robustness checks per solved case
+--   model.sensitivity_point one row per sweep grid point (spec Sec. 15); model.switch_point  decision changes
 
 CREATE TABLE IF NOT EXISTS model.run (
     run_id          bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -34,7 +39,7 @@ CREATE TABLE IF NOT EXISTS model.run (
 
 -- Commands are listed in a named constraint so a new command is one edit here (idempotent).
 ALTER TABLE model.run DROP CONSTRAINT IF EXISTS run_command_check;
-ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs'));
+ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs', 'scenarios', 'sensitivity'));
 
 CREATE TABLE IF NOT EXISTS model.freight_fit (
     run_id               bigint         PRIMARY KEY REFERENCES model.run (run_id),
@@ -368,3 +373,204 @@ COMMENT ON TABLE model.network_hub IS 'Candidate hubs per inputs run and size: k
 COMMENT ON TABLE model.network_lane IS 'Linehaul lanes origin -> candidate hub per inputs run: great-circle and road km, ANTT trip cost T_oh';
 COMMENT ON TABLE model.network_commodity IS 'Commodities (seller state x customer CEP3) per inputs run: base-year and design-year volumes, growth g, CN-73/74 flags';
 COMMENT ON TABLE model.route_option IS 'Route options per inputs run (spec Sec. 5): direct and each allowed hub; parcel cost (C_dir or C_last), extra days tau, P(lead time <= D), range flag';
+
+-- ---- Phase 9: scenarios and sensitivity (spec Sec. 5, 14, 15), written by `hubnet scenarios` / `hubnet sensitivity` ----
+-- Status rule in the database (version-1 guard): cost, KPI and hub columns are NULL unless the solve is
+-- Optimal or Feasible, so a cost for an Infeasible / NotSolved / Error / NotApplicable row cannot be stored.
+-- The total cost must equal the sum of its five parts (identity 1).
+
+CREATE TABLE IF NOT EXISTS model.param_snapshot (
+    run_id      bigint            NOT NULL REFERENCES model.run (run_id),
+    param_key   text              NOT NULL,
+    value       double precision,
+    low         double precision,
+    high        double precision,
+    unit        text              NOT NULL,
+    class       text              NOT NULL CHECK (class IN ('ASM', 'EXT', 'CFG')),
+    source      text              NOT NULL,
+    is_pointer  boolean           NOT NULL,
+    CHECK (is_pointer OR value IS NOT NULL),
+    CHECK (value IS NULL OR low IS NULL OR high IS NULL OR (low <= value AND value <= high)),
+    PRIMARY KEY (run_id, param_key)
+);
+
+CREATE TABLE IF NOT EXISTS model.scenario_summary (
+    run_id                    bigint            NOT NULL REFERENCES model.run (run_id),
+    scenario_id               text              NOT NULL,
+    volume_level              text              NOT NULL CHECK (volume_level IN ('observed', 'scaled')),
+    volume                    double precision  NOT NULL CHECK (volume > 0),
+    model                     text              NOT NULL CHECK (model IN ('M0', 'M1', 'M2')),
+    comparator_id             text,
+    change_key                text,
+    change_value              text,
+    value_class               text              NOT NULL CHECK (value_class IN ('Modeled', 'Scenario')),
+    status                    text              NOT NULL
+        CHECK (status IN ('Optimal', 'Feasible', 'Infeasible', 'NotSolved', 'Error', 'NotApplicable')),
+    sol_status                integer,
+    mip_gap                   double precision  CHECK (mip_gap >= 0),
+    solve_seconds             double precision  CHECK (solve_seconds >= 0),
+    total_cost                double precision  CHECK (total_cost >= 0),
+    direct_cost               double precision  CHECK (direct_cost >= 0),
+    last_leg_cost             double precision  CHECK (last_leg_cost >= 0),
+    first_mile_handling_cost  double precision  CHECK (first_mile_handling_cost >= 0),
+    linehaul_cost             double precision  CHECK (linehaul_cost >= 0),
+    fixed_cost                double precision  CHECK (fixed_cost >= 0),
+    shipments                 double precision  CHECK (shipments > 0),
+    billable_kg               double precision  CHECK (billable_kg > 0),
+    cost_per_shipment         double precision  CHECK (cost_per_shipment >= 0),
+    cost_per_kg               double precision  CHECK (cost_per_kg >= 0),
+    n_hubs_s                  integer           CHECK (n_hubs_s >= 0),
+    n_hubs_l                  integer           CHECK (n_hubs_l >= 0),
+    hub_vector                text,
+    hub_share_shipments       double precision  CHECK (hub_share_shipments BETWEEN 0 AND 1),
+    hub_share_kg              double precision  CHECK (hub_share_kg BETWEEN 0 AND 1),
+    service_5                 double precision  CHECK (service_5 BETWEEN 0 AND 1),
+    service_7                 double precision  CHECK (service_7 BETWEEN 0 AND 1),
+    service_10                double precision  CHECK (service_10 BETWEEN 0 AND 1),
+    service_14                double precision  CHECK (service_14 BETWEEN 0 AND 1),
+    service_21                double precision  CHECK (service_21 BETWEEN 0 AND 1),
+    delta_cost                double precision,
+    delta_cost_pct            double precision,
+    checks_passed             boolean,
+    note                      text,
+    PRIMARY KEY (run_id, scenario_id, volume_level),
+    CHECK (status IN ('Optimal', 'Feasible') OR num_nonnulls(
+        total_cost, direct_cost, last_leg_cost, first_mile_handling_cost, linehaul_cost, fixed_cost,
+        cost_per_shipment, cost_per_kg, n_hubs_s, n_hubs_l, hub_vector, hub_share_shipments, hub_share_kg,
+        service_5, service_7, service_10, service_14, service_21, delta_cost, delta_cost_pct, checks_passed) = 0),
+    CHECK (status NOT IN ('Optimal', 'Feasible') OR num_nulls(
+        total_cost, direct_cost, last_leg_cost, first_mile_handling_cost, linehaul_cost, fixed_cost,
+        shipments, billable_kg, cost_per_shipment, cost_per_kg, n_hubs_s, n_hubs_l, hub_vector,
+        hub_share_shipments, hub_share_kg, checks_passed) = 0),
+    CHECK (total_cost IS NULL OR abs(total_cost - (direct_cost + last_leg_cost + first_mile_handling_cost
+        + linehaul_cost + fixed_cost)) <= 1e-6 * greatest(1, total_cost)),
+    CHECK (status <> 'NotApplicable' OR note IS NOT NULL),
+    CHECK ((comparator_id IS NULL) = (change_key IS NULL))
+);
+
+CREATE TABLE IF NOT EXISTS model.scenario_hub (
+    run_id              bigint            NOT NULL,
+    scenario_id         text              NOT NULL,
+    volume_level        text              NOT NULL,
+    hub_id              text              NOT NULL,
+    size                text              NOT NULL CHECK (size IN ('S', 'L')),
+    fixed_cost          double precision  NOT NULL CHECK (fixed_cost > 0),
+    capacity_parcels    double precision  NOT NULL CHECK (capacity_parcels > 0),
+    throughput_parcels  double precision  NOT NULL CHECK (throughput_parcels >= 0),
+    throughput_kg       double precision  NOT NULL CHECK (throughput_kg >= 0),
+    utilization         double precision  NOT NULL CHECK (utilization >= 0 AND utilization <= 1.000001),
+    PRIMARY KEY (run_id, scenario_id, volume_level, hub_id),
+    FOREIGN KEY (run_id, scenario_id, volume_level) REFERENCES model.scenario_summary (run_id, scenario_id, volume_level)
+);
+
+CREATE TABLE IF NOT EXISTS model.scenario_flow (
+    run_id        bigint            NOT NULL,
+    scenario_id   text              NOT NULL,
+    volume_level  text              NOT NULL,
+    flow_id       text              NOT NULL,
+    route         text              NOT NULL,
+    hub_id        text,
+    share         double precision  NOT NULL CHECK (share > 0 AND share <= 1.000001),
+    shipments     double precision  NOT NULL CHECK (shipments >= 0),
+    billable_kg   double precision  NOT NULL CHECK (billable_kg >= 0),
+    parcel_cost   double precision  NOT NULL CHECK (parcel_cost >= 0),
+    CHECK ((route = 'direct') = (hub_id IS NULL)),
+    CHECK (route = 'direct' OR route = hub_id),
+    PRIMARY KEY (run_id, scenario_id, volume_level, flow_id, route),
+    FOREIGN KEY (run_id, scenario_id, volume_level) REFERENCES model.scenario_summary (run_id, scenario_id, volume_level)
+);
+
+CREATE TABLE IF NOT EXISTS model.scenario_linehaul (
+    run_id        bigint            NOT NULL,
+    scenario_id   text              NOT NULL,
+    volume_level  text              NOT NULL,
+    origin_state  character(2)      NOT NULL,
+    hub_id        text              NOT NULL,
+    trips         double precision  NOT NULL CHECK (trips > 0),
+    billable_kg   double precision  NOT NULL CHECK (billable_kg >= 0),
+    truck_fill    double precision  NOT NULL CHECK (truck_fill >= 0 AND truck_fill <= 1.000001),
+    trip_cost     double precision  NOT NULL CHECK (trip_cost >= 0),
+    lane_cost     double precision  NOT NULL CHECK (lane_cost >= 0),
+    PRIMARY KEY (run_id, scenario_id, volume_level, origin_state, hub_id),
+    FOREIGN KEY (run_id, scenario_id, volume_level) REFERENCES model.scenario_summary (run_id, scenario_id, volume_level)
+);
+
+CREATE TABLE IF NOT EXISTS model.solution_check (
+    run_id      bigint   NOT NULL REFERENCES model.run (run_id),
+    case_kind   text     NOT NULL CHECK (case_kind IN ('scenario', 'sweep', 'identity', 'robustness')),
+    case_id     text     NOT NULL,
+    check_name  text     NOT NULL,
+    passed      boolean  NOT NULL,
+    detail      text,
+    PRIMARY KEY (run_id, case_id, check_name)
+);
+
+CREATE TABLE IF NOT EXISTS model.sensitivity_point (
+    run_id                    bigint            NOT NULL REFERENCES model.run (run_id),
+    sweep_id                  text              NOT NULL CHECK (sweep_id IN ('SW1', 'SW2', 'SW3', 'SW4', 'SW5', 'SW6', 'SW7', 'SW8', 'SW9', 'DM1')),
+    point_no                  integer           NOT NULL CHECK (point_no >= 1),
+    parameter                 text              NOT NULL,
+    value                     double precision  NOT NULL,
+    value_2                   double precision,
+    volume                    double precision  NOT NULL CHECK (volume > 0),
+    model                     text              NOT NULL CHECK (model IN ('M1', 'M2')),
+    d_days                    integer           CHECK (d_days IN (5, 7, 10, 14, 21)),
+    status                    text              NOT NULL
+        CHECK (status IN ('Optimal', 'Feasible', 'Infeasible', 'NotSolved', 'Error')),
+    sol_status                integer,
+    mip_gap                   double precision  CHECK (mip_gap >= 0),
+    solve_seconds             double precision  CHECK (solve_seconds >= 0),
+    total_cost                double precision  CHECK (total_cost >= 0),
+    direct_cost               double precision  CHECK (direct_cost >= 0),
+    last_leg_cost             double precision  CHECK (last_leg_cost >= 0),
+    first_mile_handling_cost  double precision  CHECK (first_mile_handling_cost >= 0),
+    linehaul_cost             double precision  CHECK (linehaul_cost >= 0),
+    fixed_cost                double precision  CHECK (fixed_cost >= 0),
+    n_hubs_s                  integer           CHECK (n_hubs_s >= 0),
+    n_hubs_l                  integer           CHECK (n_hubs_l >= 0),
+    hub_vector                text,
+    hub_share_shipments       double precision  CHECK (hub_share_shipments BETWEEN 0 AND 1),
+    hub_share_kg              double precision  CHECK (hub_share_kg BETWEEN 0 AND 1),
+    service_5                 double precision  CHECK (service_5 BETWEEN 0 AND 1),
+    service_7                 double precision  CHECK (service_7 BETWEEN 0 AND 1),
+    service_10                double precision  CHECK (service_10 BETWEEN 0 AND 1),
+    service_14                double precision  CHECK (service_14 BETWEEN 0 AND 1),
+    service_21                double precision  CHECK (service_21 BETWEEN 0 AND 1),
+    checks_passed             boolean,
+    note                      text,
+    PRIMARY KEY (run_id, sweep_id, point_no),
+    UNIQUE NULLS NOT DISTINCT (run_id, sweep_id, value, value_2, d_days),
+    CHECK ((model = 'M2') = (d_days IS NOT NULL)),
+    CHECK (status IN ('Optimal', 'Feasible') OR num_nonnulls(
+        total_cost, direct_cost, last_leg_cost, first_mile_handling_cost, linehaul_cost, fixed_cost,
+        n_hubs_s, n_hubs_l, hub_vector, hub_share_shipments, hub_share_kg,
+        service_5, service_7, service_10, service_14, service_21, checks_passed) = 0),
+    CHECK (status NOT IN ('Optimal', 'Feasible') OR num_nulls(
+        total_cost, direct_cost, last_leg_cost, first_mile_handling_cost, linehaul_cost, fixed_cost,
+        n_hubs_s, n_hubs_l, hub_vector, hub_share_shipments, hub_share_kg, checks_passed) = 0),
+    CHECK (total_cost IS NULL OR abs(total_cost - (direct_cost + last_leg_cost + first_mile_handling_cost
+        + linehaul_cost + fixed_cost)) <= 1e-6 * greatest(1, total_cost))
+);
+
+CREATE TABLE IF NOT EXISTS model.switch_point (
+    run_id      bigint            NOT NULL REFERENCES model.run (run_id),
+    sweep_id    text              NOT NULL,
+    seq         integer           NOT NULL CHECK (seq >= 1),
+    value_2     double precision,
+    from_value  double precision  NOT NULL,
+    to_value    double precision  NOT NULL,
+    from_hubs   text              NOT NULL,
+    to_hubs     text              NOT NULL,
+    CHECK (from_value < to_value),
+    CHECK (from_hubs <> to_hubs),
+    PRIMARY KEY (run_id, sweep_id, seq)
+);
+
+COMMENT ON TABLE model.param_snapshot IS 'Every parameter value a run used (spec Sec. 20 ledger): parameters.yaml entries (ASM / EXT, pointers resolved where scalar) and run configuration (CFG: solver settings, volume levels)';
+COMMENT ON TABLE model.scenario_summary IS 'One row per scenario and volume level (spec Sec. 14): status, cost and its five parts, K22-K25 and K28 KPIs, delta vs comparator; cost columns NULL unless Optimal / Feasible';
+COMMENT ON TABLE model.scenario_hub IS 'Opened hubs per scenario row: size, F_s, K_s, throughput and utilization (K24, K26)';
+COMMENT ON TABLE model.scenario_flow IS 'Routing per scenario row: share of each commodity on each route used (share > 0), shipments, kg and parcel-leg cost (K25)';
+COMMENT ON TABLE model.scenario_linehaul IS 'Active linehaul lanes per scenario row: trips, kg, truck fill = kg / (trips x Q) (K27), trip and lane cost';
+COMMENT ON TABLE model.solution_check IS 'Identity checks 1-7 and the Sec. 13 robustness checks per solved case: pass / fail with detail';
+COMMENT ON TABLE model.sensitivity_point IS 'One row per sweep grid point (spec Sec. 15): status, cost parts, hub vector, service; metrics NULL unless Optimal / Feasible';
+COMMENT ON TABLE model.switch_point IS 'Where a sweep''s opened-hub vector changes between consecutive solved grid points (read by find_switch_points, never eyeballed)';

@@ -222,3 +222,128 @@ def test_save_network_inputs_stores_five_tables_in_order(conn):
     bad = {**rows, "route_option": [{**rows["route_option"][1], "route": "H_RJ"}]}
     with pytest.raises(psycopg.errors.CheckViolation):
         ms.save_network_inputs(conn, bad, True, "x", root)       # route must equal its hub
+
+
+# ---- Phase 9 tables (step 16h): scenario / sensitivity storage and the database status rule ----
+
+_METRICS = ("total_cost", "direct_cost", "last_leg_cost", "first_mile_handling_cost", "linehaul_cost", "fixed_cost",
+            "cost_per_shipment", "cost_per_kg", "n_hubs_s", "n_hubs_l", "hub_vector", "hub_share_shipments",
+            "hub_share_kg", "service_5", "service_7", "service_10", "service_14", "service_21", "delta_cost",
+            "delta_cost_pct", "checks_passed")
+
+
+def _summary(**kw):
+    row = {"scenario_id": "S01_base", "volume_level": "scaled", "volume": 100.0, "model": "M1",
+           "comparator_id": "S00_status_quo", "change_key": "hubs_allowed", "change_value": "true",
+           "value_class": "Scenario", "status": "Optimal", "sol_status": 1, "mip_gap": None, "solve_seconds": 44.0,
+           "total_cost": 920.0, "direct_cost": 400.0, "last_leg_cost": 300.0, "first_mile_handling_cost": 60.0,
+           "linehaul_cost": 60.0, "fixed_cost": 100.0, "shipments": 90.0, "billable_kg": 900.0,
+           "cost_per_shipment": 920.0 / 90, "cost_per_kg": 920.0 / 900, "n_hubs_s": 1, "n_hubs_l": 0,
+           "hub_vector": "H:S", "hub_share_shipments": 60 / 90, "hub_share_kg": 600 / 900,
+           "service_5": 0.5, "service_7": 0.6, "service_10": 0.7, "service_14": 0.8, "service_21": 0.9,
+           "delta_cost": -380.0, "delta_cost_pct": -380 / 1300, "checks_passed": True, "note": None}
+    row.update(kw)
+    return row
+
+
+def _unsolved(status, **kw):
+    row = _summary(status=status, sol_status=None, **{c: None for c in _METRICS})
+    row.update(kw)
+    return row
+
+
+def _point(**kw):
+    row = {"sweep_id": "SW2", "point_no": 1, "parameter": "hub_fixed_cost_multiplier", "value": 0.25,
+           "value_2": None, "volume": 100.0, "model": "M1", "d_days": None, "status": "Optimal", "sol_status": 1,
+           "mip_gap": None, "solve_seconds": 40.0, "total_cost": 920.0, "direct_cost": 400.0, "last_leg_cost": 300.0,
+           "first_mile_handling_cost": 60.0, "linehaul_cost": 60.0, "fixed_cost": 100.0, "n_hubs_s": 1,
+           "n_hubs_l": 0, "hub_vector": "H:S", "hub_share_shipments": 0.6, "hub_share_kg": 0.6, "service_5": 0.5,
+           "service_7": 0.6, "service_10": 0.7, "service_14": 0.8, "service_21": 0.9, "checks_passed": True,
+           "note": None}
+    row.update(kw)
+    return row
+
+
+def _refused(conn, table, run_id, row):
+    """The database refuses the row; the savepoint keeps the test's transaction usable."""
+    with pytest.raises(psycopg.errors.CheckViolation):
+        with conn.transaction():
+            ms.write_rows(conn, table, run_id, [row])
+
+
+def test_phase9_commands_are_allowed(conn):
+    root = project_root()
+    for command in ("scenarios", "sensitivity"):
+        run_id = ms.start_run(conn, command, root)
+        assert conn.execute("SELECT command FROM model.run WHERE run_id = %s", (run_id,)).fetchone() == (command,)
+
+
+def test_scenario_tables_store_a_solved_row_with_its_children(conn):
+    run_id = ms.start_run(conn, "scenarios", project_root())
+    key = {"scenario_id": "S01_base", "volume_level": "scaled"}
+    assert ms.write_rows(conn, "scenario_summary", run_id, [_summary()]) == 1
+    ms.write_rows(conn, "scenario_hub", run_id, [{**key, "hub_id": "H", "size": "S", "fixed_cost": 100.0,
+                                                 "capacity_parcels": 100.0, "throughput_parcels": 60.0,
+                                                 "throughput_kg": 600.0, "utilization": 0.6}])
+    ms.write_rows(conn, "scenario_flow", run_id, [
+        {**key, "flow_id": "k1", "route": "H", "hub_id": "H", "share": 1.0, "shipments": 60.0,
+         "billable_kg": 600.0, "parcel_cost": 360.0},
+        {**key, "flow_id": "k2", "route": "direct", "hub_id": None, "share": 1.0, "shipments": 30.0,
+         "billable_kg": 300.0, "parcel_cost": 400.0}])
+    ms.write_rows(conn, "scenario_linehaul", run_id, [{**key, "origin_state": "SP", "hub_id": "H", "trips": 1.2,
+                                                      "billable_kg": 600.0, "truck_fill": 0.7, "trip_cost": 50.0,
+                                                      "lane_cost": 60.0}])
+    ms.write_rows(conn, "solution_check", run_id, [
+        {"case_kind": "scenario", "case_id": "S01_base@scaled", "check_name": "1_objective_equals_cost_parts",
+         "passed": True, "detail": None},
+        {"case_kind": "robustness", "case_id": "pruning@scaled", "check_name": "same_hubs_cost_within_0.5pct",
+         "passed": True, "detail": "-0.404%"}])
+    ms.write_rows(conn, "param_snapshot", run_id, [
+        {"param_key": "linehaul.load_factor", "value": 0.7, "low": 0.5, "high": 0.9, "unit": "share",
+         "class": "ASM", "source": "x", "is_pointer": False},
+        {"param_key": "linehaul.tariff", "value": None, "low": None, "high": None, "unit": "R$/km/axle",
+         "class": "EXT", "source": "ANTT", "is_pointer": True},
+        {"param_key": "solver.time_limit_s", "value": 600.0, "low": None, "high": None, "unit": "s",
+         "class": "CFG", "source": "config/base.yaml", "is_pointer": False}])
+    counts = conn.execute(
+        """SELECT (SELECT count(*) FROM model.scenario_summary WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.scenario_hub WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.scenario_flow WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.scenario_linehaul WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.solution_check WHERE run_id = %(r)s),
+                  (SELECT count(*) FROM model.param_snapshot WHERE run_id = %(r)s)""", {"r": run_id}).fetchone()
+    assert counts == (1, 1, 2, 1, 2, 3)
+
+
+def test_database_refuses_costs_on_unsolved_rows(conn):
+    run_id = ms.start_run(conn, "scenarios", project_root())
+    ms.write_rows(conn, "scenario_summary", run_id, [_unsolved("Infeasible", scenario_id="S08_service_target",
+                                                               model="M2")])
+    _refused(conn, "scenario_summary", run_id, _unsolved("Infeasible", scenario_id="S10", total_cost=1.0))
+    _refused(conn, "scenario_summary", run_id, _unsolved("NotSolved", scenario_id="S11", hub_vector=""))
+    _refused(conn, "scenario_summary", run_id, _unsolved("NotApplicable", scenario_id="S06_busiest_hub_down",
+                                                         volume_level="observed"))       # needs a note
+    ms.write_rows(conn, "scenario_summary", run_id, [_unsolved(
+        "NotApplicable", scenario_id="S06_busiest_hub_down", volume_level="observed",
+        note="S01 opens no hub at the observed volume")])
+    _refused(conn, "scenario_summary", run_id, _summary(scenario_id="S12", total_cost=921.0))   # parts sum to 920
+    _refused(conn, "scenario_summary", run_id, _summary(scenario_id="S13", hub_vector=None))   # solved needs a vector
+    assert conn.execute("SELECT count(*) FROM model.scenario_summary WHERE run_id = %s", (run_id,)).fetchone() == (2,)
+
+
+def test_sensitivity_and_switch_points_follow_the_same_rules(conn):
+    run_id = ms.start_run(conn, "sensitivity", project_root())
+    ms.write_rows(conn, "sensitivity_point", run_id, [_point()])
+    blank = {c: None for c in _METRICS if c not in ("cost_per_shipment", "cost_per_kg", "delta_cost", "delta_cost_pct")}
+    ms.write_rows(conn, "sensitivity_point", run_id, [_point(point_no=2, value=0.5, status="Infeasible",
+                                                             sol_status=-1, **blank)])
+    _refused(conn, "sensitivity_point", run_id, _point(point_no=3, value=0.75, status="Infeasible", sol_status=-1,
+                                                       **{**blank, "hub_vector": "H:S"}))
+    _refused(conn, "sensitivity_point", run_id, _point(point_no=4, value=1.0, model="M2"))     # M2 needs d_days
+    ms.write_rows(conn, "switch_point", run_id, [{"sweep_id": "SW2", "seq": 1, "value_2": None, "from_value": 0.25,
+                                                  "to_value": 0.5, "from_hubs": "H:S", "to_hubs": ""}])
+    _refused(conn, "switch_point", run_id, {"sweep_id": "SW2", "seq": 2, "value_2": None, "from_value": 0.5,
+                                            "to_value": 0.75, "from_hubs": "H:S", "to_hubs": "H:S"})
+    _refused(conn, "param_snapshot", run_id, {"param_key": "linehaul.load_factor", "value": 0.95, "low": 0.5,
+                                              "high": 0.9, "unit": "share", "class": "ASM", "source": "x",
+                                              "is_pointer": False})

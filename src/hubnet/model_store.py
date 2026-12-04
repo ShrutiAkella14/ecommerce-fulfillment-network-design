@@ -1,4 +1,4 @@
-"""Model results store: model.run and the freight / transit / forecast / network-input tables (CN-60, CN-61, CN-66, CN-71, CN-75).
+"""Model results store: model.run and the freight / transit / forecast / network-input / scenario / sensitivity tables (CN-60, CN-61, CN-66, CN-71, CN-75; spec Sec. 5).
 
 The same pattern as hubnet.dq: one row in model.run per command run, with the git commit
 (from dq.git_commit, '-dirty' if there are uncommitted changes) and the package version;
@@ -29,8 +29,11 @@ RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight
                  "transit_fit", "transit_fit_coef", "transit_fit_eval", "transit_calibration",
                  "transit_resid", "transit_fit_range",
                  "forecast_eval", "forecast_metric", "forecast_design_year", "forecast_summary",
-                 "network_input", "network_hub", "network_lane", "network_commodity", "route_option")
+                 "network_input", "network_hub", "network_lane", "network_commodity", "route_option",
+                 "param_snapshot", "scenario_summary", "scenario_hub", "scenario_flow", "scenario_linehaul",
+                 "solution_check", "sensitivity_point", "switch_point")
 NETWORK_TABLES = ("network_input", "network_hub", "network_lane", "network_commodity", "route_option")  # FK order
+SCENARIO_TABLES = ("scenario_summary", "scenario_hub", "scenario_flow", "scenario_linehaul")  # FK order
 STATUSES = ("PASS", "FAIL")
 
 
