@@ -236,12 +236,12 @@ def run_sweeps(specs: Sequence[SweepSpec], build: Builder, base: BaseConfig, sna
     return out
 
 
-def network_builder(frames, values: Mapping[str, float], rent: float) -> Builder:
-    """The real builder: step-13 inputs at a volume with parameter overrides, then ModelData."""
+def network_builder(frames, values: Mapping[str, float], rent: float, transit_phi: float | None = None) -> Builder:
+    """The real builder: step-13 inputs at a volume with parameter overrides, then ModelData (transit_phi: CN-83)."""
     from hubnet.network_inputs import build_inputs
 
     def build(volume: float, overrides: Mapping[str, float]) -> Built:
-        ni = build_inputs(frames, {**values, **overrides}, rent, volume=volume)
+        ni = build_inputs(frames, {**values, **overrides}, rent, volume=volume, transit_phi=transit_phi)
         failed = [name for name, ok in ni.checks.items() if not ok]
         note = ("inputs failed: " + ", ".join(failed)) if failed else None
         return Built(ModelData.from_network_inputs(ni), not failed, note)

@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS model.run (
 
 -- Commands are listed in a named constraint so a new command is one edit here (idempotent).
 ALTER TABLE model.run DROP CONSTRAINT IF EXISTS run_command_check;
-ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs', 'scenarios', 'sensitivity'));
+ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs', 'scenarios', 'sensitivity', 'no-speedup'));
 
 CREATE TABLE IF NOT EXISTS model.freight_fit (
     run_id               bigint         PRIMARY KEY REFERENCES model.run (run_id),
@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS model.transit_fit_range (
     PRIMARY KEY (run_id, same_state)
 );
 
-COMMENT ON TABLE model.run IS 'One row per model command run (fit-freight, fit-transit, forecast, inputs), with git commit and PASS/FAIL; never wiped by build-sql';
+COMMENT ON TABLE model.run IS 'One row per model command run (fit-freight, fit-transit, forecast, inputs, sensitivity, scenarios, no-speedup), with git commit and PASS/FAIL; never wiped by build-sql';
 COMMENT ON TABLE model.freight_fit IS 'FM1 freight model per run: fit window, settings, gates (a, b, c) and design-year price level (CN-56)';
 COMMENT ON TABLE model.freight_fit_coef IS 'FM1 coefficients per run: log-scale estimate, standard error, t and p for every term';
 COMMENT ON TABLE model.freight_fit_eval IS 'Freight validation per run: one-month-ahead metrics for B0 and FM1, overall and by region / distance band';

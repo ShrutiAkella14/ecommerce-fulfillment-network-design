@@ -552,6 +552,10 @@ def last_leg_costs(c: FreightCoefs, parcels: pd.DataFrame, comm: pd.DataFrame, r
 # same_state flag and the hub's region. Handoff stays as observed (sellers do not change).
 # CN-74: p_kr is the parcel-weighted mean over k's priced base-year parcels that have a handoff;
 # a commodity with none uses its origin state's median base-year handoff (flagged).
+# CN-83: design_phi re-derives the design shift from the stored month effects,
+#   shift = effect(last fit month) + phi x (effect(last) - effect(month before)),
+# after proving that the stored phi gives back the stored design_shift; phi = 0 holds transit at the
+# July 2018 level ("no further speed-up"). None (the default) uses the stored shift unchanged.
 
 
 @dataclass(frozen=True)
@@ -564,8 +568,46 @@ class TransitCoefs:
     range_km: dict[bool, tuple[float, float]]
 
 
-def transit_coefs(fit_row: Mapping, coef: pd.DataFrame, ranges: pd.DataFrame, resid) -> TransitCoefs:
-    """Validated TM1 coefficients, design shift and residual distribution from one stored run."""
+def _month(value) -> pd.Period:
+    return pd.Period(str(value)[:7], "M")
+
+
+def design_shift_at(fit_row: Mapping, params: Mapping[str, float], phi: float) -> float:
+    """CN-83: the design shift at trend phi, from the stored month effects of the fit window.
+
+    The stored phi must reproduce the stored design_shift, so the month effects are known to be the ones
+    the shift was built from. Months are relative to the fit's base month (effect 0).
+    """
+    for key in ("trend_phi", "fit_last_month", "base_month", "design_shift"):
+        if key not in fit_row:
+            raise NetworkInputError(f"transit fit row lacks {key}: cannot re-derive the design shift")
+    if not 0.0 <= float(phi) <= 1.0:
+        raise NetworkInputError(f"design phi must be in [0, 1], got {phi}")
+    base = _month(fit_row["base_month"])
+
+    def effect(month: pd.Period) -> float:
+        if month == base:
+            return 0.0
+        term = f"C(month)[T.{month.strftime('%Y-%m')}]"
+        if term not in params:
+            raise NetworkInputError(f"transit coefficients lack the month effect {term}")
+        return params[term]
+
+    last = _month(fit_row["fit_last_month"])
+    g1, g2 = effect(last), effect(last - 1)
+    stored = g1 + float(fit_row["trend_phi"]) * (g1 - g2)
+    if abs(stored - float(fit_row["design_shift"])) > 1e-9:
+        raise NetworkInputError(f"stored design_shift {float(fit_row['design_shift']):.12f} is not "
+                                f"{g1:.12f} + {float(fit_row['trend_phi'])} x ({g1:.12f} - {g2:.12f})")
+    return g1 + float(phi) * (g1 - g2)
+
+
+def transit_coefs(fit_row: Mapping, coef: pd.DataFrame, ranges: pd.DataFrame, resid,
+                  design_phi: float | None = None) -> TransitCoefs:
+    """Validated TM1 coefficients, design shift and residual distribution from one stored run.
+
+    design_phi (CN-83): None keeps the stored design shift; a number re-derives it at that trend phi.
+    """
     params = {str(t): float(e) for t, e in zip(coef["term"], coef["estimate"])}
     missing = [t for t in ("Intercept", "ln_km", "same_state") if t not in params]
     if missing:
@@ -580,9 +622,10 @@ def transit_coefs(fit_row: Mapping, coef: pd.DataFrame, ranges: pd.DataFrame, re
            zip(ranges["same_state"], ranges["min_km"], ranges["max_km"])}
     if set(rng) != {False, True}:
         raise NetworkInputError("transit range needs rows for same_state true and false")
+    shift = float(fit_row["design_shift"]) if design_phi is None else design_shift_at(fit_row, params, design_phi)
     return TransitCoefs(params, _positive("distance_floor_km", float(fit_row["distance_floor_km"])),
                         _positive("min_transit_days", float(fit_row["min_transit_days"])),
-                        float(fit_row["design_shift"]), tuple(r.tolist()), rng)
+                        shift, tuple(r.tolist()), rng)
 
 
 def transit_mu(c: TransitCoefs, legs: pd.DataFrame) -> pd.DataFrame:
@@ -697,8 +740,8 @@ INPUT_QUERIES = {
                    "FROM model.freight_fit WHERE run_id = :freight_run",
     "freight_coef": "SELECT term, estimate FROM model.freight_fit_coef WHERE run_id = :freight_run",
     "freight_range": "SELECT same_state, min_km, max_km FROM model.freight_fit_range WHERE run_id = :freight_run",
-    "transit_fit": "SELECT distance_floor_km, min_transit_days, design_shift, n_resid "
-                   "FROM model.transit_fit WHERE run_id = :transit_run",
+    "transit_fit": "SELECT distance_floor_km, min_transit_days, design_shift, n_resid, trend_phi, fit_last_month, "
+                   "base_month FROM model.transit_fit WHERE run_id = :transit_run",
     "transit_coef": "SELECT term, estimate FROM model.transit_fit_coef WHERE run_id = :transit_run",
     "transit_range": "SELECT same_state, min_km, max_km FROM model.transit_fit_range WHERE run_id = :transit_run",
     "transit_resid": "SELECT resid FROM model.transit_resid WHERE run_id = :transit_run ORDER BY rank",
@@ -748,8 +791,12 @@ class NetworkInputs:
 
 def build_inputs(frames: Mapping[str, pd.DataFrame], values: Mapping[str, float], rent_brl_m2_month: float,
                  volume: float = 1.0, growth_case: str = "central", threshold_share: float | None = None,
-                 l_max_km: float | None = None, rho: float | None = None, d_values=D_VALUES) -> NetworkInputs:
-    """Run pieces 1-6 on the input tables; return NetworkInputs with gate checks and a summary."""
+                 l_max_km: float | None = None, rho: float | None = None, d_values=D_VALUES,
+                 transit_phi: float | None = None) -> NetworkInputs:
+    """Run pieces 1-6 on the input tables; return NetworkInputs with gate checks and a summary.
+
+    transit_phi (CN-83): None uses the stored design shift; a number re-derives it at that trend phi.
+    """
     threshold_share = values["network.candidate_threshold_share"] if threshold_share is None else threshold_share
     l_max_km = values["network.l_max_km"] if l_max_km is None else l_max_km
     rho = values["network.rho"] if rho is None else rho
@@ -766,7 +813,8 @@ def build_inputs(frames: Mapping[str, pd.DataFrame], values: Mapping[str, float]
     fc = freight_coefs(f["freight_fit"].iloc[0], f["freight_coef"], f["freight_range"])
     regions = dict(zip(f["origin_gateway"]["origin_state"], f["origin_gateway"]["region_code"]))
     pp = pricing_parcels(f["parcels"], comm, f["dist_origin_cep3"], regions)
-    tc = transit_coefs(f["transit_fit"].iloc[0], f["transit_coef"], f["transit_range"], f["transit_resid"]["resid"])
+    tc = transit_coefs(f["transit_fit"].iloc[0], f["transit_coef"], f["transit_range"], f["transit_resid"]["resid"],
+                       design_phi=transit_phi)
     sp = service_parcels(pp)
 
     p_cols = [f"p_{d}" for d in d_values]

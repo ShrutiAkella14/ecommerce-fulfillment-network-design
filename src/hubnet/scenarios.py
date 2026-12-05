@@ -252,12 +252,13 @@ def run_scenarios(specs: Mapping[str, ScenarioSpec], build: Builder, base: BaseC
     return out
 
 
-def network_builder(frames, values: Mapping[str, float], rent: float) -> Builder:
-    """The real builder: step-13 inputs at a volume and growth case with parameter overrides."""
+def network_builder(frames, values: Mapping[str, float], rent: float, transit_phi: float | None = None) -> Builder:
+    """The real builder: step-13 inputs at a volume and growth case with parameter overrides (transit_phi: CN-83)."""
     from hubnet.network_inputs import build_inputs
 
     def build(volume: float, growth_case: str, overrides: Mapping[str, float]) -> Case:
-        ni = build_inputs(frames, {**values, **overrides}, rent, volume=volume, growth_case=growth_case)
+        ni = build_inputs(frames, {**values, **overrides}, rent, volume=volume, growth_case=growth_case,
+                          transit_phi=transit_phi)
         failed = [name for name, ok in ni.checks.items() if not ok]
         note = ("inputs failed: " + ", ".join(failed)) if failed else None
         return Case(ModelData.from_network_inputs(ni), not failed, note, ni.costs.truck_payload_kg)

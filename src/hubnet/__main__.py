@@ -4,7 +4,7 @@ The command line is the presentation layer: it prints results for the user.
 Library modules log; they never print.
 Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit
            -> hubnet forecast -> hubnet inputs -> hubnet sensitivity --sweep SW1 (then the other sweeps)
-           -> hubnet scenarios.
+           -> hubnet scenarios -> hubnet no-speedup (CN-83 transit variant).
 hubnet run-all --database NAME runs that whole chain in order (Phase 10, CN-81 part B) and stops at the
 first stage that fails; --until STAGE stops early.
 """
@@ -19,14 +19,14 @@ from hubnet import __version__
 
 # The run order of the pipeline; `hubnet run-all` runs these stages in this order.
 STAGES = ("load", "build-sql", "check", "fit-freight", "fit-transit", "forecast", "inputs", "sensitivity",
-          "scenarios")
+          "scenarios", "no-speedup")
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios (or all of them: run-all).",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios -> no-speedup (or all of them: run-all).",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -43,7 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
                       help="sweep ids (SW1 ... SW9, DM1) or 'all'; SW1 first, it fixes V_scale")
     commands.add_parser("scenarios", help="run scenarios S00-S09 of config/scenarios.yaml at both volume levels and the "
                         "Sec. 13 robustness checks, check every solve, store the results (run after sensitivity SW1)")
-    run_all = commands.add_parser("run-all", help="run the whole chain load -> scenarios (sensitivity: all sweeps) on "
+    commands.add_parser("no-speedup", help="CN-83 transit variant: S00, S01, S08 and the SW9 frontier with the design "
+                        "transit step held at the July 2018 level (phi 0), compared with the latest PASS scenarios and "
+                        "sensitivity runs; S00 / S01 cost must not change (run after scenarios)")
+    run_all = commands.add_parser("run-all", help="run the whole chain load -> no-speedup (sensitivity: all sweeps) on "
                                   "the named database, stopping at the first stage that fails")
     run_all.add_argument("--database", required=True, metavar="NAME",
                          help="database to build into (sets PGDATABASE for this run), e.g. olist_network_test")
@@ -410,6 +413,77 @@ def _cmd_scenarios() -> int:
     return 0 if result.passed else 1
 
 
+def _read_rows(read, sql: str, run_id: int) -> list[dict]:
+    """Rows of one stored run as dicts: numeric as float, SQL NULL as None (never NaN)."""
+    from hubnet.network_inputs import _decimals_to_float
+
+    frame = _decimals_to_float(read(sql, {"run": int(run_id)}))
+    return frame.astype(object).where(frame.notna(), None).to_dict("records")
+
+
+def _cmd_no_speedup() -> int:
+    from hubnet import db
+    from hubnet import no_speedup as ns
+    from hubnet.config import ConfigError, load_base, load_scenarios, load_sensitivity, project_root
+    from hubnet.model_store import latest_pass_run, latest_pass_sweep_run, save_no_speedup_run
+    from hubnet.network_inputs import NetworkInputError, design_shift_at, read_inputs, typed_values
+    from hubnet.params import load_parameters, resolve_pointer
+    from hubnet.scenarios import network_builder as scenario_builder
+    from hubnet.sensitivity import network_builder as sweep_builder
+    from hubnet.sensitivity import snapshot_rows
+
+    root = project_root()
+    try:
+        params = load_parameters(root)
+        base = load_base(root)
+        specs = ns.select_scenarios(load_scenarios(root, base, params))
+        sweep = ns.check_sweep(load_sensitivity(root, base, params)[ns.SWEEP_ID])
+    except (ConfigError, ns.NoSpeedupError) as exc:
+        print(f"no-speedup could not start: {exc}")
+        return 1
+    with db.connect() as conn:
+        runs = {c: latest_pass_run(conn, c) for c in ("fit-freight", "fit-transit", "forecast")}
+        base_runs = {"scenarios": latest_pass_run(conn, "scenarios"), "sensitivity": latest_pass_sweep_run(conn, ns.SWEEP_ID)}
+        missing = [c for c, r in {**runs, **base_runs}.items() if r is None]
+        if missing:
+            print(f"no-speedup could not start: no PASS run of {', '.join(missing)} (sensitivity: one with SW9); "
+                  "run those commands first")
+            return 1
+        rent = float(resolve_pointer(conn, params["hub.rent"], "value"))
+    base_summary = _read_rows(db.read_sql, "SELECT * FROM model.scenario_summary WHERE run_id = :run", base_runs["scenarios"])
+    base_points = _read_rows(db.read_sql, "SELECT * FROM model.sensitivity_point WHERE run_id = :run AND sweep_id = 'SW9'",
+                             base_runs["sensitivity"])
+    snaps = {c: _read_rows(db.read_sql, "SELECT param_key, value FROM model.param_snapshot WHERE run_id = :run", r)
+             for c, r in base_runs.items()}
+    frames = read_inputs(db.read_sql, runs["fit-freight"], runs["fit-transit"], runs["forecast"])
+    fit_row = frames["transit_fit"].iloc[0]
+    coef = dict(zip(frames["transit_coef"]["term"], frames["transit_coef"]["estimate"].astype(float)))
+    try:
+        shifts = (float(fit_row["design_shift"]), design_shift_at(fit_row, coef, ns.VARIANT_PHI))
+        snapshot = ns.variant_snapshot(snapshot_rows(params, {"hub.rent": rent}, base, runs), *shifts, base_runs)
+    except (NetworkInputError, ns.NoSpeedupError) as exc:
+        print(f"no-speedup could not start: {exc}")
+        return 1
+    for command, rows in snaps.items():
+        bad = ns.snapshot_mismatches(rows, snapshot)
+        if bad:
+            print(f"no-speedup could not start: base {command} run {base_runs[command]} was made with other settings "
+                  f"({', '.join(bad[:8])}); re-run hubnet {command} first")
+            return 1
+    values = typed_values(params)
+    result = ns.run_variant(specs, sweep, scenario_builder(frames, values, rent, transit_phi=ns.VARIANT_PHI),
+                            sweep_builder(frames, values, rent, transit_phi=ns.VARIANT_PHI), base, snapshot,
+                            base_summary, shifts)
+    with db.connect() as conn:
+        run_id = save_no_speedup_run(conn, result, root)
+        conn.commit()
+    for line in ns.comparison_lines(result, base_summary, base_points, base_runs):
+        print(line)
+    status = "PASS" if result.passed else "FAIL"
+    print(f"\nmodel run {run_id} ({status}): {result.note}.")
+    return 0 if result.passed else 1
+
+
 def _cmd_compare(left: str, right: str, runs: list[str]) -> int:
     from hubnet.compare import CompareError, compare, parse_pairs, summary
 
@@ -431,6 +505,7 @@ def _cmd_run_all(database: str, until: str) -> int:
         "load": _cmd_load, "build-sql": _cmd_build_sql, "check": _cmd_check,
         "fit-freight": _cmd_fit_freight, "fit-transit": _cmd_fit_transit, "forecast": _cmd_forecast,
         "inputs": _cmd_inputs, "sensitivity": lambda: _cmd_sensitivity(["all"]), "scenarios": _cmd_scenarios,
+        "no-speedup": _cmd_no_speedup,
     }
     print(f"run-all on database {database}, stages {STAGES[0]} -> {until}")
     done: list[tuple[str, int, float]] = []
@@ -475,6 +550,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_sensitivity(args.sweep)
     if args.command == "scenarios":
         return _cmd_scenarios()
+    if args.command == "no-speedup":
+        return _cmd_no_speedup()
     if args.command == "run-all":
         return _cmd_run_all(args.database, args.until)
     if args.command == "compare":

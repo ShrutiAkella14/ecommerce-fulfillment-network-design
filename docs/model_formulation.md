@@ -223,6 +223,8 @@ Fixture H:
 
 M2 is swept over α for each chosen D to trace the cost–service frontier.
 
+**Transit variant (CN-83).** $p_{k0}$ and $p_{kh}$ use the design-year transit location, which carries the June-to-July 2018 speed-up one more month (trend φ = 1). `hubnet no-speedup` rebuilds them with φ = 0 (transit held at the July 2018 level, re-derived from the stored month effects) and re-runs M0 (S00), M1 (S01) and M2 (S08 and the SW9 frontier). The M1 objective and constraints contain no $p$, so S00 and S01 must keep their cost to the cent and their hubs; the run checks this and fails otherwise. Only the service shares, the S08 floor and the M2 results may move.
+
 ## 9. Solver, status and identity checks
 
 **Solver.** PuLP 2.9.0 with CBC (`pulp.PULP_CBC_CMD`), one thread, fixed seed, relative gap 1e-4, time limit from config. Every solve records the PuLP status, the solution status and the achieved gap.

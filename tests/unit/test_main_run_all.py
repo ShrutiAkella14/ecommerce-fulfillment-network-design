@@ -8,7 +8,7 @@ from hubnet.__main__ import STAGES, build_parser, main
 COMMANDS = {
     "load": "_cmd_load", "build-sql": "_cmd_build_sql", "check": "_cmd_check", "fit-freight": "_cmd_fit_freight",
     "fit-transit": "_cmd_fit_transit", "forecast": "_cmd_forecast", "inputs": "_cmd_inputs",
-    "sensitivity": "_cmd_sensitivity", "scenarios": "_cmd_scenarios",
+    "sensitivity": "_cmd_sensitivity", "scenarios": "_cmd_scenarios", "no-speedup": "_cmd_no_speedup",
 }
 
 
@@ -31,8 +31,8 @@ def calls(monkeypatch):
 
 def test_stages_are_the_documented_run_order():
     assert STAGES == tuple(COMMANDS)
-    assert "load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios" \
-        in build_parser().description
+    assert ("load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios "
+            "-> no-speedup") in build_parser().description
 
 
 def test_database_is_required_and_until_must_be_a_stage(capsys):
@@ -41,7 +41,7 @@ def test_database_is_required_and_until_must_be_a_stage(capsys):
     with pytest.raises(SystemExit):
         build_parser().parse_args(["run-all", "--database", "x_test", "--until", "optimize"])
     args = build_parser().parse_args(["run-all", "--database", "x_test"])
-    assert (args.command, args.database, args.until) == ("run-all", "x_test", "scenarios")
+    assert (args.command, args.database, args.until) == ("run-all", "x_test", "no-speedup")
 
 
 def test_runs_every_stage_in_order_on_the_named_database(calls, capsys):
@@ -51,7 +51,7 @@ def test_runs_every_stage_in_order_on_the_named_database(calls, capsys):
     assert {db for _, db, _ in log} == {"olist_network_test"}
     assert dict((stage, args) for stage, _, args in log)["sensitivity"] == (["all"],)
     out = capsys.readouterr().out
-    assert "run-all complete: 9 stages on olist_network_test." in out
+    assert "run-all complete: 10 stages on olist_network_test." in out
 
 
 def test_until_stops_after_that_stage(calls, capsys):

@@ -169,6 +169,32 @@ def save_sensitivity_run(conn: psycopg.Connection, result, root: Path) -> int:
     return run_id
 
 
+def latest_pass_sweep_run(conn: psycopg.Connection, sweep_id: str) -> int | None:
+    """The newest PASS sensitivity run that holds points of one sweep (e.g. SW9 for CN-83)."""
+    row = conn.execute(
+        "SELECT max(r.run_id) FROM model.run r WHERE r.command = 'sensitivity' AND r.status = 'PASS' "
+        "AND EXISTS (SELECT 1 FROM model.sensitivity_point p WHERE p.run_id = r.run_id AND p.sweep_id = %s)",
+        (sweep_id,),
+    ).fetchone()
+    return row[0]
+
+
+def save_no_speedup_run(conn: psycopg.Connection, result, root: Path) -> int:
+    """Store the CN-83 transit variant as one run (command no-speedup): the snapshot, the S00 / S01 / S08
+    scenario rows with their hub, flow and linehaul rows, the SW9 points and switch points, every check,
+    then PASS or FAIL. The caller commits once (CN-61 pattern)."""
+    run_id = start_run(conn, "no-speedup", root)
+    scen, sweep = result.scenarios, result.sweep
+    for table, rows in (("param_snapshot", result.snapshot), ("scenario_summary", scen.summary),
+                        ("scenario_hub", scen.hubs), ("scenario_flow", scen.flows),
+                        ("scenario_linehaul", scen.linehaul), ("sensitivity_point", sweep.points),
+                        ("switch_point", sweep.switches), ("solution_check", result.all_checks)):
+        if rows:
+            write_rows(conn, table, run_id, rows)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
+
+
 def save_scenario_run(conn: psycopg.Connection, result, root: Path) -> int:
     """Store one scenario run (spec Sec. 14): model.run, the parameter snapshot, one summary row per scenario
     and volume level, its hub, flow and linehaul rows, the identity and robustness checks, then PASS or FAIL.

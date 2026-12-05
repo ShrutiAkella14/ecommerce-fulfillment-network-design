@@ -2,6 +2,7 @@
 4 linehaul trip cost (D6 worked example); 5 parcel costs (run 116 coefficients);
 6 P(lead time <= D) (run 117 coefficients); 7 end-to-end build_inputs; 8 storage rows."""
 from dataclasses import FrozenInstanceError
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -12,7 +13,7 @@ from hubnet import freight_model as fm
 from hubnet import transit_model as tm
 from hubnet.network_inputs import (
     INPUT_QUERIES, REGIONS, NetworkInputError, allowed_routes, build_inputs, candidate_hubs, commodities,
-    derived_costs, read_inputs,
+    derived_costs, design_shift_at, read_inputs,
     direct_costs, direct_service, firstmile_rate, freight_coefs, growth_by_region, hub_service,
     hub_tau_days, lane_costs, last_leg_costs, price_legs, pricing_parcels, prob_within,
     reconcile_commodities, route_summary, service_parcels, storage_rows, tariff_rate, transit_coefs, transit_mu,
@@ -522,6 +523,43 @@ def test_transit_coef_errors():
         service_parcels(S_PP.drop(columns="handoff_days"))
 
 
+# CN-83: the design shift re-derived from the stored month effects at another trend phi
+
+FIT117_FULL = {**FIT117, "trend_phi": 1.0, "fit_last_month": date(2018, 7, 1), "base_month": date(2018, 5, 1)}
+
+
+def test_design_shift_at_phi_cn83():
+    jul, jun = RUN117["C(month)[T.2018-07]"], RUN117["C(month)[T.2018-06]"]
+    assert design_shift_at(FIT117_FULL, RUN117, 1.0) == pytest.approx(FIT117["design_shift"], abs=1e-15)
+    assert design_shift_at(FIT117_FULL, RUN117, 0.0) == jul                  # no further speed-up: July level
+    assert design_shift_at(FIT117_FULL, RUN117, 0.5) == pytest.approx(jul + 0.5 * (jul - jun))
+    as_text = {**FIT117_FULL, "fit_last_month": "2018-07-01", "base_month": "2018-05-01"}
+    assert design_shift_at(as_text, RUN117, 0.0) == jul                      # dates read back as text work too
+    # the fit's base month has effect 0: a window whose month before the last is the base month
+    one_back = {**FIT117_FULL, "fit_last_month": date(2018, 6, 1), "design_shift": 2 * jun}
+    assert design_shift_at(one_back, RUN117, 0.0) == jun
+
+
+def test_design_shift_at_errors_cn83():
+    with pytest.raises(NetworkInputError, match="is not"):
+        design_shift_at({**FIT117_FULL, "design_shift": -0.40}, RUN117, 0.0)       # not built from these effects
+    with pytest.raises(NetworkInputError, match="lacks trend_phi"):
+        design_shift_at({k: v for k, v in FIT117_FULL.items() if k != "trend_phi"}, RUN117, 0.0)
+    with pytest.raises(NetworkInputError, match=r"in \[0, 1\]"):
+        design_shift_at(FIT117_FULL, RUN117, 1.5)
+    with pytest.raises(NetworkInputError, match=r"month effect C\(month\)\[T.2018-06\]"):
+        design_shift_at(FIT117_FULL, {k: v for k, v in RUN117.items() if "2018-06" not in k}, 0.0)
+
+
+def test_transit_coefs_design_phi_cn83():
+    stored = pd.DataFrame({"term": list(RUN117), "estimate": list(RUN117.values())})
+    keep = transit_coefs(FIT117_FULL, stored, RANGE116, TOY_RESID)
+    held = transit_coefs(FIT117_FULL, stored, RANGE116, TOY_RESID, design_phi=0.0)
+    assert keep.design_shift == FIT117["design_shift"]
+    assert held.design_shift == RUN117["C(month)[T.2018-07]"]
+    assert (held.params, held.resid, held.range_km) == (keep.params, keep.resid, keep.range_km)
+
+
 # ---- Piece 7: read_inputs and build_inputs end to end on a small network ----
 
 def _frames():
@@ -578,6 +616,22 @@ def test_build_inputs_volume_and_threshold(values):
     assert big.summary["m0_cost"] == pytest.approx(10 * base.summary["m0_cost"])  # costs scale with V
     assert big.summary["candidate_hubs"] == 3 and big.passed
     assert big.settings["threshold_share"] == 0.0
+
+
+def test_build_inputs_transit_phi_changes_only_service_cn83(values):
+    frames = {**_frames(), "transit_fit": pd.DataFrame([{**FIT117_FULL, "n_resid": 5}])}
+    base = build_inputs(frames, values, RENT)
+    same = build_inputs(frames, values, RENT, transit_phi=1.0)               # the stored phi: identical inputs
+    held = build_inputs(frames, values, RENT, transit_phi=0.0)
+    p_cols = [f"p_{d}" for d in (5, 7, 10, 14, 21)]
+    assert base.passed and held.passed
+    pd.testing.assert_frame_equal(same.commodities, base.commodities)
+    pd.testing.assert_frame_equal(same.routes, base.routes)
+    for got, ref in ((held.commodities, base.commodities), (held.routes, base.routes)):
+        assert got.drop(columns=p_cols).equals(ref.drop(columns=p_cols))      # costs, volumes, routes unchanged
+        assert (got[p_cols].to_numpy() <= ref[p_cols].to_numpy() + 1e-12).all()  # slower transit: never more on time
+    assert held.summary["m0_cost"] == base.summary["m0_cost"]
+    assert held.summary["m0_service_10"] <= base.summary["m0_service_10"]
 
 
 def test_read_inputs_converts_decimals_and_passes_runs():
