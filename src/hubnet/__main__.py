@@ -5,20 +5,28 @@ Library modules log; they never print.
 Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit
            -> hubnet forecast -> hubnet inputs -> hubnet sensitivity --sweep SW1 (then the other sweeps)
            -> hubnet scenarios.
+hubnet run-all --database NAME runs that whole chain in order (Phase 10, CN-81 part B) and stops at the
+first stage that fails; --until STAGE stops early.
 """
 
 import argparse
 import logging
+import os
 import sys
+import time
 
 from hubnet import __version__
+
+# The run order of the pipeline; `hubnet run-all` runs these stages in this order.
+STAGES = ("load", "build-sql", "check", "fit-freight", "fit-transit", "forecast", "inputs", "sensitivity",
+          "scenarios")
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios.",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios (or all of them: run-all).",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -35,6 +43,12 @@ def build_parser() -> argparse.ArgumentParser:
                       help="sweep ids (SW1 ... SW9, DM1) or 'all'; SW1 first, it fixes V_scale")
     commands.add_parser("scenarios", help="run scenarios S00-S09 of config/scenarios.yaml at both volume levels and the "
                         "Sec. 13 robustness checks, check every solve, store the results (run after sensitivity SW1)")
+    run_all = commands.add_parser("run-all", help="run the whole chain load -> scenarios (sensitivity: all sweeps) on "
+                                  "the named database, stopping at the first stage that fails")
+    run_all.add_argument("--database", required=True, metavar="NAME",
+                         help="database to build into (sets PGDATABASE for this run), e.g. olist_network_test")
+    run_all.add_argument("--until", choices=STAGES, default=STAGES[-1], metavar="STAGE",
+                         help=f"last stage to run (default {STAGES[-1]}); one of: {', '.join(STAGES)}")
     return parser
 
 
@@ -390,6 +404,34 @@ def _cmd_scenarios() -> int:
     return 0 if result.passed else 1
 
 
+def _cmd_run_all(database: str, until: str) -> int:
+    """Run STAGES up to `until` on `database`; print one line per stage with its exit code and minutes."""
+    os.environ["PGDATABASE"] = database          # db.load_settings() never overrides an environment variable
+    runners = {
+        "load": _cmd_load, "build-sql": _cmd_build_sql, "check": _cmd_check,
+        "fit-freight": _cmd_fit_freight, "fit-transit": _cmd_fit_transit, "forecast": _cmd_forecast,
+        "inputs": _cmd_inputs, "sensitivity": lambda: _cmd_sensitivity(["all"]), "scenarios": _cmd_scenarios,
+    }
+    print(f"run-all on database {database}, stages {STAGES[0]} -> {until}")
+    done: list[tuple[str, int, float]] = []
+    for stage in STAGES[: STAGES.index(until) + 1]:
+        print(f"\n===== run-all: {stage} =====", flush=True)
+        start = time.perf_counter()
+        code = runners[stage]()
+        done.append((stage, code, (time.perf_counter() - start) / 60))
+        if code != 0:
+            break
+    print("\n===== run-all summary =====")
+    for stage, code, minutes in done:
+        print(f"{stage:<12} {'OK' if code == 0 else 'FAILED':<7} {minutes:7.1f} min")
+    failed = [stage for stage, code, _ in done if code != 0]
+    if failed:
+        print(f"run-all STOPPED at {failed[0]}; later stages were not run.")
+        return done[-1][1]
+    print(f"run-all complete: {len(done)} stages on {database}.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Parse arguments and run the chosen command. Returns the process exit code."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -413,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_sensitivity(args.sweep)
     if args.command == "scenarios":
         return _cmd_scenarios()
+    if args.command == "run-all":
+        return _cmd_run_all(args.database, args.until)
     parser.print_help()
     return 0
 

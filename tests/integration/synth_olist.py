@@ -315,7 +315,8 @@ def dirty_dataset() -> Dataset:
     return ds
 
 
-# (check_id, object) -> rows_failed(dirty) - rows_failed(clean). Every other check row must not move.
+# (check_id, object) -> (severity, rows_failed(dirty) - rows_failed(clean)). Every other check row must not move.
+# A negative change: the row reports |count - calibrated Olist count| and the planted row brings count closer.
 PLANTED = {
     ("S02", "raw.olist_order_reviews.duplicate_review_id_rows"): ("FLAG", 1),
     ("S02", "stg.order_reviews.orders_with_multiple_reviews"): ("FLAG", 1),
