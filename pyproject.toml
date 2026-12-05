@@ -18,3 +18,10 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "db: needs the PostgreSQL database (every test in tests/sql and tests/integration); offline suite: pytest -m 'not db'",
+]
+filterwarnings = [
+    # matplotlib calls pyparsing names that pyparsing 3.2+ deprecates: third-party and harmless (Phase 10 step 18d)
+    "ignore:'[A-Za-z]+' (argument is )?deprecated:DeprecationWarning",
+]
