@@ -31,6 +31,7 @@ from synth_olist import (
 )
 
 from hubnet import db
+from hubnet.compare import CompareError, compare, fingerprint
 from hubnet.config import project_root
 from hubnet.dq import DataQualityError, raw_check_rows, record_results, run_checks
 from hubnet.ingest import RawLoadError, load_raw
@@ -359,6 +360,33 @@ def test_every_check_row_has_a_planted_constraint_or_tampered_defect(pipe):
     constraint = {(d.check_id, d.object) for d in CONSTRAINT_DEFECTS}
     assert not (planted & tampered) and not (planted & constraint) and not (tampered & constraint)
     assert planted | tampered | constraint == rows
+
+
+# ---------------------------------------------------------------- hubnet compare (step 18g) ----
+
+def test_compare_finds_a_database_identical_to_itself(pipe):
+    pipe.ensure("clean")
+    diffs = compare(pipe.dbname, pipe.dbname, {})
+    assert len(diffs) > 40 and all(d.same for d in diffs)
+    with pytest.raises(CompareError, match="left database has no model run 999999"):
+        compare(pipe.dbname, pipe.dbname, {999999: 1})
+
+
+def test_fingerprint_moves_with_one_changed_value_and_ignores_run_ids(pipe):
+    pipe.ensure("clean")
+    with pipe.connect() as conn:
+        before = fingerprint(conn, "core", "fact_order")
+        conn.execute("UPDATE core.fact_order SET n_items = n_items + 1 WHERE order_id = 'O002'")
+        assert fingerprint(conn, "core", "fact_order") != before
+        a, b = (conn.execute("INSERT INTO model.run (command, hubnet_version, status) "
+                             "VALUES ('inputs', %s, 'PASS') RETURNING run_id", (v,)).fetchone()[0]
+                for v in ("x", "y"))
+        fa = fingerprint(conn, "model", "run", {a: "inputs#1"})
+        fb = fingerprint(conn, "model", "run", {b: "inputs#1"})
+        assert (fa.rows, fa.digest) == (fb.rows, fb.digest) == (1, fa.digest)   # version is excluded
+        conn.rollback()
+    with pipe.connect() as conn:
+        assert fingerprint(conn, "core", "fact_order") == before
 
 
 # ---------------------------------------------------------------- raw-file checks R01-R03 ----

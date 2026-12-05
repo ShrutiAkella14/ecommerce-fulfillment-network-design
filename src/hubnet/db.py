@@ -51,14 +51,15 @@ def load_settings() -> dict[str, str]:
     return {name: os.environ[name] for name in REQUIRED_SETTINGS}
 
 
-def connect() -> psycopg.Connection:
-    """Open a psycopg connection using the .env settings."""
+def connect(dbname: str | None = None) -> psycopg.Connection:
+    """Open a psycopg connection using the .env settings; `dbname` replaces PGDATABASE for this connection."""
     s = load_settings()
-    logger.info("Connecting to %s@%s:%s/%s", s["PGUSER"], s["PGHOST"], s["PGPORT"], s["PGDATABASE"])
+    dbname = dbname or s["PGDATABASE"]
+    logger.info("Connecting to %s@%s:%s/%s", s["PGUSER"], s["PGHOST"], s["PGPORT"], dbname)
     return psycopg.connect(
         host=s["PGHOST"],
         port=s["PGPORT"],
-        dbname=s["PGDATABASE"],
+        dbname=dbname,
         user=s["PGUSER"],
         password=s["PGPASSWORD"],
     )

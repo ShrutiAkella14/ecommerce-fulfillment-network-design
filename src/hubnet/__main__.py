@@ -49,6 +49,12 @@ def build_parser() -> argparse.ArgumentParser:
                          help="database to build into (sets PGDATABASE for this run), e.g. olist_network_test")
     run_all.add_argument("--until", choices=STAGES, default=STAGES[-1], metavar="STAGE",
                          help=f"last stage to run (default {STAGES[-1]}); one of: {', '.join(STAGES)}")
+    cmp = commands.add_parser("compare", help="compare two databases table by table (data layers) and, with --runs, "
+                              "the model results of paired runs; exit 1 if anything differs")
+    cmp.add_argument("--left", required=True, metavar="DB", help="first database, e.g. olist_network")
+    cmp.add_argument("--right", required=True, metavar="DB", help="second database, e.g. olist_network_test")
+    cmp.add_argument("--runs", nargs="*", default=[], metavar="LEFT=RIGHT",
+                     help="model run pairs to compare, e.g. 116=1 117=2 (left run id = right run id)")
     return parser
 
 
@@ -404,6 +410,20 @@ def _cmd_scenarios() -> int:
     return 0 if result.passed else 1
 
 
+def _cmd_compare(left: str, right: str, runs: list[str]) -> int:
+    from hubnet.compare import CompareError, compare, parse_pairs, summary
+
+    try:
+        diffs = compare(left, right, parse_pairs(runs))
+    except CompareError as exc:
+        print(f"compare could not run: {exc}")
+        return 1
+    print(f"compare {left} (left) with {right} (right)")
+    for line in summary(diffs):
+        print(line)
+    return 0 if all(d.same for d in diffs) else 1
+
+
 def _cmd_run_all(database: str, until: str) -> int:
     """Run STAGES up to `until` on `database`; print one line per stage with its exit code and minutes."""
     os.environ["PGDATABASE"] = database          # db.load_settings() never overrides an environment variable
@@ -457,6 +477,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_scenarios()
     if args.command == "run-all":
         return _cmd_run_all(args.database, args.until)
+    if args.command == "compare":
+        return _cmd_compare(args.left, args.right, args.runs)
     parser.print_help()
     return 0
 
