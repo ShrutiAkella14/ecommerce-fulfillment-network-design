@@ -574,3 +574,56 @@ COMMENT ON TABLE model.scenario_linehaul IS 'Active linehaul lanes per scenario 
 COMMENT ON TABLE model.solution_check IS 'Identity checks 1-7 and the Sec. 13 robustness checks per solved case: pass / fail with detail';
 COMMENT ON TABLE model.sensitivity_point IS 'One row per sweep grid point (spec Sec. 15): status, cost parts, hub vector, service; metrics NULL unless Optimal / Feasible';
 COMMENT ON TABLE model.switch_point IS 'Where a sweep''s opened-hub vector changes between consecutive solved grid points (read by find_switch_points, never eyeballed)';
+
+-- CN-82 (Phase 10, step 18i): status gate for child result rows. The CHECKs above keep costs off a
+-- scenario_summary / sensitivity_point row unless it is Optimal or Feasible; these triggers extend the rule
+-- to the child tables: a hub, flow or linehaul row needs an Optimal / Feasible parent, and a parent that has
+-- child rows cannot be moved to another status. Idempotent, so `hubnet build-sql` can re-run it.
+CREATE OR REPLACE FUNCTION model.fn_child_requires_solved_parent() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    parent_status text;
+BEGIN
+    SELECT s.status INTO parent_status
+    FROM model.scenario_summary s
+    WHERE s.run_id = NEW.run_id AND s.scenario_id = NEW.scenario_id AND s.volume_level = NEW.volume_level;
+    IF parent_status IS NULL OR parent_status NOT IN ('Optimal', 'Feasible') THEN
+        RAISE EXCEPTION 'status gate: model.% row for % at % (run %) needs an Optimal or Feasible scenario_summary row, found %',
+            TG_TABLE_NAME, NEW.scenario_id, NEW.volume_level, NEW.run_id, coalesce(parent_status, 'none')
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE FUNCTION model.fn_solved_parent_keeps_status() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.status NOT IN ('Optimal', 'Feasible') AND (
+           EXISTS (SELECT 1 FROM model.scenario_hub c WHERE (c.run_id, c.scenario_id, c.volume_level)
+                   = (OLD.run_id, OLD.scenario_id, OLD.volume_level))
+        OR EXISTS (SELECT 1 FROM model.scenario_flow c WHERE (c.run_id, c.scenario_id, c.volume_level)
+                   = (OLD.run_id, OLD.scenario_id, OLD.volume_level))
+        OR EXISTS (SELECT 1 FROM model.scenario_linehaul c WHERE (c.run_id, c.scenario_id, c.volume_level)
+                   = (OLD.run_id, OLD.scenario_id, OLD.volume_level))) THEN
+        RAISE EXCEPTION 'status gate: scenario_summary % at % (run %) has child rows, so its status cannot become %',
+            OLD.scenario_id, OLD.volume_level, OLD.run_id, NEW.status
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_status_gate ON model.scenario_hub;
+CREATE TRIGGER trg_status_gate BEFORE INSERT OR UPDATE ON model.scenario_hub
+    FOR EACH ROW EXECUTE FUNCTION model.fn_child_requires_solved_parent();
+DROP TRIGGER IF EXISTS trg_status_gate ON model.scenario_flow;
+CREATE TRIGGER trg_status_gate BEFORE INSERT OR UPDATE ON model.scenario_flow
+    FOR EACH ROW EXECUTE FUNCTION model.fn_child_requires_solved_parent();
+DROP TRIGGER IF EXISTS trg_status_gate ON model.scenario_linehaul;
+CREATE TRIGGER trg_status_gate BEFORE INSERT OR UPDATE ON model.scenario_linehaul
+    FOR EACH ROW EXECUTE FUNCTION model.fn_child_requires_solved_parent();
+DROP TRIGGER IF EXISTS trg_status_gate ON model.scenario_summary;
+CREATE TRIGGER trg_status_gate BEFORE UPDATE OF status ON model.scenario_summary
+    FOR EACH ROW EXECUTE FUNCTION model.fn_solved_parent_keeps_status();
+
+COMMENT ON FUNCTION model.fn_child_requires_solved_parent() IS 'CN-82 status gate: hub / flow / linehaul rows only under an Optimal or Feasible scenario_summary row';
+COMMENT ON FUNCTION model.fn_solved_parent_keeps_status() IS 'CN-82 status gate: a scenario_summary row with child rows cannot change to an unsolved status';

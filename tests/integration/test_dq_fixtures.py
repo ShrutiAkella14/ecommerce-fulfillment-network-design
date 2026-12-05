@@ -14,7 +14,6 @@ plus the raw-file checks R01-R03 of `hubnet load`, and `hubnet check` stopping o
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
 import psycopg
@@ -37,7 +36,6 @@ from hubnet.dq import DataQualityError, raw_check_rows, record_results, run_chec
 from hubnet.ingest import RawLoadError, load_raw
 from hubnet.sqlrun import build_all
 
-TEST_DB_ENV = "HUBNET_TEST_DATABASE"
 REPO = project_root(Path(__file__).parent)
 SCHEMAS = ("raw", "stg", "ref", "core", "mart", "model", "dq", "bi")
 DATASETS = {"clean": clean_dataset, "dirty": dirty_dataset}
@@ -90,24 +88,6 @@ class Pipeline:
     def counts(self, *tables: str) -> dict[str, int]:
         with self.connect() as conn:
             return {t: conn.execute(f"select count(*) from {t}").fetchone()[0] for t in tables}
-
-
-@pytest.fixture(scope="module")
-def test_db():
-    name = os.environ.get(TEST_DB_ENV, "olist_network_test")
-    if not name.endswith("_test"):
-        pytest.fail(f"{TEST_DB_ENV}={name!r}: these tests drop schemas, so the name must end in _test")
-    try:
-        db.load_settings()                            # read .env first, so the override below wins
-    except db.DatabaseConfigError as exc:
-        pytest.skip(str(exc))
-    with pytest.MonkeyPatch.context() as mp:
-        mp.setenv("PGDATABASE", name)
-        try:
-            db.connect().close()
-        except psycopg.OperationalError as exc:
-            pytest.skip(f"test database {name} not available: {exc}")
-        yield name
 
 
 @pytest.fixture(scope="module")
