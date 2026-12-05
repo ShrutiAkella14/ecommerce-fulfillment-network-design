@@ -8,8 +8,15 @@ Licence: CC BY-NC-SA 4.0 (attribution, non-commercial, share-alike). The raw fil
 
 ## Raw files
 
-Location: `data/raw/` (gitignored). Download the 9 CSVs from the Kaggle page above into `data/raw/`.
-A download script (`scripts/download_data.py`) is added in Phase 4.
+Location: `data/raw/` (gitignored). Two ways to get the 9 CSVs:
+
+- **Script:** `python scripts/download_data.py` downloads the archive with the Kaggle API (needs a Kaggle API token,
+  see https://github.com/Kaggle/kaggle-api), extracts the 9 files below into `data/raw/` and verifies them.
+  It never overwrites existing files unless `--force` is given.
+- **By hand:** download the archive from the Kaggle page above, put the 9 CSVs in `data/raw/`, then run
+  `python scripts/download_data.py --check` to verify them.
+
+Either way the script exits with 0 only when all 9 files match the table below.
 
 Data-quality check R03 recomputes each size and SHA-256 before loading and compares them with config/raw_files.yaml (same values as below); any mismatch stops the load.
 
