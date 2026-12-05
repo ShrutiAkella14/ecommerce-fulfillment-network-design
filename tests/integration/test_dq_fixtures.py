@@ -384,6 +384,14 @@ def test_fingerprint_moves_with_one_changed_value_and_ignores_run_ids(pipe):
         fa = fingerprint(conn, "model", "run", {a: "inputs#1"})
         fb = fingerprint(conn, "model", "run", {b: "inputs#1"})
         assert (fa.rows, fa.digest) == (fb.rows, fb.digest) == (1, fa.digest)   # version is excluded
+        for run, source in ((a, 116), (b, 3)):
+            conn.execute("INSERT INTO model.param_snapshot (run_id, param_key, value, unit, class, source, is_pointer) "
+                         "VALUES (%s, 'source_run.fit-freight', %s, 'run_id', 'CFG', 'latest PASS run', false)",
+                         (run, source))
+        pa = fingerprint(conn, "model", "param_snapshot", {a: "inputs#1", 116: "fit-freight#1"})
+        pb = fingerprint(conn, "model", "param_snapshot", {b: "inputs#1", 3: "fit-freight#1"})
+        assert (pa.rows, pa.digest) == (pb.rows, pb.digest)
+        assert fingerprint(conn, "model", "param_snapshot", {b: "inputs#1"}).digest != pa.digest
         conn.rollback()
     with pipe.connect() as conn:
         assert fingerprint(conn, "core", "fact_order") == before

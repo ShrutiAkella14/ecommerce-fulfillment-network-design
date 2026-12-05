@@ -4,8 +4,9 @@ Every base table of the data layers (raw, stg, ref, core, mart) is reduced to a 
 count and an order-independent hash of its rows (md5 of each row's text, sorted, hashed again). Model
 results are compared per run: the caller maps each left run id to a right run id, and every column that
 holds a run id (run_id, *_run_id) is replaced by that pairing's label, so two runs with different ids but
-the same content give the same fingerprint. Columns that legitimately differ between runs are left out:
-load and run timestamps, git commit and package version (EXCLUDED).
+the same content give the same fingerprint; so is a `value` whose `unit` is 'run_id' (the source runs that
+model.param_snapshot records). Columns that legitimately differ between runs are left out: load and run
+timestamps, git commit, package version and solver wall-clock seconds (EXCLUDED).
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from psycopg import sql as pgsql
 from hubnet import db
 
 DATA_SCHEMAS = ("raw", "stg", "ref", "core", "mart")
-EXCLUDED = {"_loaded_at", "started_at", "finished_at", "git_commit", "hubnet_version"}
+EXCLUDED = {"_loaded_at", "started_at", "finished_at", "git_commit", "hubnet_version", "solve_seconds"}
 
 
 class CompareError(RuntimeError):
@@ -61,18 +62,25 @@ def is_run_column(name: str) -> bool:
     return name == "run_id" or name.endswith("_run_id")
 
 
+def _label(expr: pgsql.Composable, labels: dict[int, str]) -> pgsql.Composable:
+    cases = pgsql.SQL(" ").join(
+        pgsql.SQL("WHEN {} THEN {}").format(pgsql.Literal(run), pgsql.Literal(label))
+        for run, label in sorted(labels.items()))
+    return pgsql.SQL("CASE {} {} ELSE 'unpaired:' || {}::text END").format(expr, cases, expr)
+
+
 def row_expression(columns: list[str], labels: dict[int, str] | None) -> pgsql.Composable:
-    """The text of one row: kept columns in table order; run-id columns replaced by their label."""
+    """The text of one row: kept columns in table order; run-id columns (and run-id values) replaced by labels."""
     parts = []
     for col in columns:
         if col in EXCLUDED:
             continue
         ident = pgsql.Identifier(col)
         if labels is not None and is_run_column(col):
-            cases = pgsql.SQL(" ").join(
-                pgsql.SQL("WHEN {} THEN {}").format(pgsql.Literal(run), pgsql.Literal(label))
-                for run, label in sorted(labels.items()))
-            parts.append(pgsql.SQL("CASE {} {} ELSE 'unpaired:' || {}::text END").format(ident, cases, ident))
+            parts.append(_label(ident, labels))
+        elif labels is not None and col == "value" and "unit" in columns:
+            parts.append(pgsql.SQL("CASE WHEN {} = 'run_id' THEN {} ELSE {}::text END").format(
+                pgsql.Identifier("unit"), _label(pgsql.SQL("{}::bigint").format(ident), labels), ident))
         else:
             parts.append(pgsql.SQL("{}::text").format(ident))
     return pgsql.SQL("ARRAY[{}]::text").format(pgsql.SQL(", ").join(parts))

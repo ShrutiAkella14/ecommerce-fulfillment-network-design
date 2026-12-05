@@ -21,7 +21,14 @@ def test_row_text_skips_volatile_columns_and_labels_run_ids():
     assert "WHEN 116 THEN 'fit-freight#1' WHEN 641 THEN 'inputs#2'" in text
     assert text.count("CASE") == 2                       # run_id and freight_run_id are both relabelled
     assert '"command"::text' in text and '"cost"::text' in text
-    assert {"_loaded_at", "started_at", "finished_at", "git_commit", "hubnet_version"} == EXCLUDED
+    assert {"_loaded_at", "started_at", "finished_at", "git_commit", "hubnet_version", "solve_seconds"} == EXCLUDED
+
+
+def test_a_run_id_held_as_a_parameter_value_is_relabelled_too():
+    text = row_expression(["run_id", "param_key", "value", "unit"], {116: "fit-freight#1"}).as_string(None)
+    assert "CASE WHEN \"unit\" = 'run_id' THEN CASE \"value\"::bigint WHEN 116 THEN 'fit-freight#1'" in text
+    assert "ELSE \"value\"::text END" in text
+    assert "CASE \"value\"" not in row_expression(["value", "unit"], None).as_string(None)
 
 
 def test_without_runs_every_kept_column_is_plain_text():
