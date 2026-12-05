@@ -21,6 +21,7 @@ from hubnet.config import project_root
 log = logging.getLogger(__name__)
 
 DQ_DDL = Path("sql") / "90_dq" / "90_dq_tables.sql"
+SCHEMAS_SQL = Path("sql") / "00_schemas.sql"   # idempotent; the dq schema may not exist yet on an empty database
 
 _INSERT_RESULT = """
     INSERT INTO dq.check_result
@@ -94,6 +95,7 @@ def git_commit(root: Path) -> str | None:
 
 
 def ensure_tables(conn: psycopg.Connection, root: Path) -> None:
+    db.execute_file(conn, root / SCHEMAS_SQL)
     db.execute_file(conn, root / DQ_DDL)
 
 

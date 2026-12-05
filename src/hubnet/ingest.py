@@ -22,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 LINEAGE_COLUMNS = ("_source_file", "_row_num", "_loaded_at")
 RAW_DDL = Path("sql") / "10_raw" / "10_raw_tables.sql"
+SCHEMAS_SQL = Path("sql") / "00_schemas.sql"   # idempotent; lets `load` run on an empty database
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,7 @@ def load_raw(root: Path | None = None) -> list[CheckResult]:
 
     with db.connect() as conn:
         conn.execute("SET client_encoding TO 'UTF8'")
+        db.execute_file(conn, root / SCHEMAS_SQL)
         db.execute_file(conn, root / RAW_DDL)
         for rf in files:
             path = raw_dir / rf.file
