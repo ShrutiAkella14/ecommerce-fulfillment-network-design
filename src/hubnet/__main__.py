@@ -14,6 +14,7 @@ import logging
 import os
 import sys
 import time
+from datetime import datetime, timezone
 
 from hubnet import __version__
 
@@ -92,6 +93,11 @@ def _log_raw_checks(results) -> None:
         print(f"WARNING: the checks could not be written to the dq log: {exc}")
     else:
         print(f"Logged as dq run {run_id} (PASS).")
+
+
+def _now() -> datetime:
+    """When a model command begins its work: stored as model.run.started_at (Phase 11, step 19b)."""
+    return datetime.now(timezone.utc)
 
 
 def _cmd_load() -> int:
@@ -176,13 +182,14 @@ def _cmd_fit_freight() -> int:
     from hubnet.freight_run import run_freight
     from hubnet.model_store import save_freight_run
 
+    started = _now()
     raw = db.read_sql("SELECT * FROM mart.shipment_model_frame WHERE include_in_freight_fit")
     if raw.empty:
         print("fit-freight could not start: no freight-fit rows in mart.shipment_model_frame; run: hubnet build-sql")
         return 1
     result = run_freight(raw)
     with db.connect() as conn:
-        run_id = save_freight_run(conn, result, project_root())
+        run_id = save_freight_run(conn, result, project_root(), started_at=started)
         conn.commit()
     for line in freight_summary(result):
         print(line)
@@ -221,13 +228,14 @@ def _cmd_fit_transit() -> int:
     from hubnet.model_store import save_transit_run
     from hubnet.transit_run import run_transit
 
+    started = _now()
     raw = db.read_sql("SELECT * FROM mart.shipment_model_frame WHERE include_in_transit_fit")
     if raw.empty:
         print("fit-transit could not start: no transit-fit rows in mart.shipment_model_frame; run: hubnet build-sql")
         return 1
     result = run_transit(raw)
     with db.connect() as conn:
-        run_id = save_transit_run(conn, result, project_root())
+        run_id = save_transit_run(conn, result, project_root(), started_at=started)
         conn.commit()
     for line in transit_summary(result):
         print(line)
@@ -255,6 +263,7 @@ def _cmd_forecast() -> int:
     from hubnet.forecast_run import run_forecast
     from hubnet.model_store import save_forecast_run
 
+    started = _now()
     demand = db.read_sql("SELECT month_start, region_code, shipments FROM mart.demand_monthly_region "
                          "ORDER BY month_start, region_code")
     base = db.read_sql("SELECT m.region_code, sum(m.shipments) AS shipments, sum(m.kg) AS kg "
@@ -267,7 +276,7 @@ def _cmd_forecast() -> int:
         return 1
     result = run_forecast(demand, base, str(last.loc[0, "m"]))
     with db.connect() as conn:
-        run_id = save_forecast_run(conn, result, project_root())
+        run_id = save_forecast_run(conn, result, project_root(), started_at=started)
         conn.commit()
     for line in forecast_summary(result):
         print(line)
@@ -304,13 +313,20 @@ def inputs_summary(ni, runs) -> list[str]:
 
 def _cmd_inputs() -> int:
     from hubnet import db
-    from hubnet.config import project_root
+    from hubnet.config import ConfigError, load_base, project_root
     from hubnet.model_store import latest_pass_run, save_network_inputs
     from hubnet.network_inputs import build_inputs, read_inputs, storage_rows, typed_values
     from hubnet.params import load_parameters, resolve_pointer
+    from hubnet.sensitivity import snapshot_rows
 
+    started = _now()
     root = project_root()
-    params = load_parameters(root)
+    try:
+        params = load_parameters(root)
+        base = load_base(root)
+    except ConfigError as exc:
+        print(f"inputs could not start: {exc}")
+        return 1
     with db.connect() as conn:
         runs = {c: latest_pass_run(conn, c) for c in ("fit-freight", "fit-transit", "forecast")}
         missing = [c for c, r in runs.items() if r is None]
@@ -323,7 +339,8 @@ def _cmd_inputs() -> int:
     failed = [name for name, ok in ni.checks.items() if not ok]
     note = "all checks pass" if not failed else "failed check(s): " + ", ".join(failed)
     with db.connect() as conn:
-        run_id = save_network_inputs(conn, storage_rows(ni, runs, rent), ni.passed, note, root)
+        run_id = save_network_inputs(conn, storage_rows(ni, runs, rent), ni.passed, note, root,
+                                     snapshot=snapshot_rows(params, {"hub.rent": rent}, base, runs), started_at=started)
         conn.commit()
     for line in inputs_summary(ni, runs):
         print(line)
@@ -340,6 +357,7 @@ def _cmd_sensitivity(sweep_ids: list[str]) -> int:
     from hubnet.params import load_parameters, resolve_pointer
     from hubnet.sensitivity import network_builder, run_sweeps, sensitivity_summary, snapshot_rows
 
+    started = _now()
     root = project_root()
     try:
         params = load_parameters(root)
@@ -366,7 +384,7 @@ def _cmd_sensitivity(sweep_ids: list[str]) -> int:
     build = network_builder(frames, typed_values(params), rent)
     result = run_sweeps([sweeps[s] for s in chosen], build, base, snapshot_rows(params, {"hub.rent": rent}, base, runs))
     with db.connect() as conn:
-        run_id = save_sensitivity_run(conn, result, root)
+        run_id = save_sensitivity_run(conn, result, root, started_at=started)
         conn.commit()
     for line in sensitivity_summary(result):
         print(line)
@@ -384,6 +402,7 @@ def _cmd_scenarios() -> int:
     from hubnet.scenarios import network_builder, robustness_cases, run_scenarios, scenario_summary
     from hubnet.sensitivity import snapshot_rows
 
+    started = _now()
     root = project_root()
     try:
         params = load_parameters(root)
@@ -404,7 +423,7 @@ def _cmd_scenarios() -> int:
     result = run_scenarios(specs, build, base, snapshot_rows(params, {"hub.rent": rent}, base, runs),
                            robustness=robustness_cases(params))
     with db.connect() as conn:
-        run_id = save_scenario_run(conn, result, root)
+        run_id = save_scenario_run(conn, result, root, started_at=started)
         conn.commit()
     for line in scenario_summary(result):
         print(line)
@@ -432,6 +451,7 @@ def _cmd_no_speedup() -> int:
     from hubnet.sensitivity import network_builder as sweep_builder
     from hubnet.sensitivity import snapshot_rows
 
+    started = _now()
     root = project_root()
     try:
         params = load_parameters(root)
@@ -475,7 +495,7 @@ def _cmd_no_speedup() -> int:
                             sweep_builder(frames, values, rent, transit_phi=ns.VARIANT_PHI), base, snapshot,
                             base_summary, shifts)
     with db.connect() as conn:
-        run_id = save_no_speedup_run(conn, result, root)
+        run_id = save_no_speedup_run(conn, result, root, started_at=started)
         conn.commit()
     for line in ns.comparison_lines(result, base_summary, base_points, base_runs):
         print(line)

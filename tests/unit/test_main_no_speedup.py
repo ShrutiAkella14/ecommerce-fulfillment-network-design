@@ -96,8 +96,8 @@ def test_command_end_to_end_on_a_small_network(monkeypatch, capsys):
     monkeypatch.setattr(store, "latest_pass_sweep_run", lambda conn, s: 616)
     monkeypatch.setattr(params_mod, "resolve_pointer", lambda conn, p, which: RENT)
 
-    def fake_save(conn, result, root):
-        stored["result"] = result
+    def fake_save(conn, result, root, started_at=None):
+        stored["result"], stored["started_at"] = result, started_at
         return 999
     monkeypatch.setattr(store, "save_no_speedup_run", fake_save)
 
@@ -105,6 +105,7 @@ def test_command_end_to_end_on_a_small_network(monkeypatch, capsys):
     out = capsys.readouterr().out
     result = stored["result"]
     assert stored["committed"] and "model run 999 (PASS): all cases checked." in out
+    assert stored["started_at"].tzinfo is not None                                   # step 19b: start of the work
     assert "Base runs: scenarios 615, sensitivity 616" in out and "SW9 frontier" in out
     assert [c["passed"] for c in result.checks] == [True] * 4                      # S00, S01 at both levels
     assert {(r["scenario_id"], r["volume_level"]) for r in result.scenarios.summary} == {
