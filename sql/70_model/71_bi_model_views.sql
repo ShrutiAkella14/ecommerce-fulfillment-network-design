@@ -97,3 +97,57 @@ JOIN model.final_run f ON f.run_id = r.run_id AND f.command IN ('scenarios', 'no
 JOIN commodity c ON c.flow_id = r.flow_id
 GROUP BY r.run_id, r.scenario_id, r.volume_level, c.dest_state, c.dest_region, r.route, r.hub_id;
 COMMENT ON VIEW bi.v_scenario_routing IS 'Phase 12: routing per solved scenario case by destination state and route (direct or a hub): shipments, kg and parcel-leg cost, summed over commodities';
+
+-- Phase 12, step 20c: part 2 (sensitivity). point_key = run_id|sweep_id|point_no identifies one sweep grid point.
+-- extra_cost_vs_s01 = total_cost - S01 total cost at the same volume (the frozen scenarios run); NULL for a point
+-- at another volume (SW1 / DM1 below 100x) or an unsolved point. first_infeasible_value is the lowest unsolved
+-- value of the same sweep line (run, sweep, value_2, D); is_ceiling flags a solved point within 1 point (0.01) of
+-- it: the Phase 10 rule that such a point is "about the maximum", not an ordinary cost.
+DROP VIEW IF EXISTS bi.v_sensitivity CASCADE;
+CREATE VIEW bi.v_sensitivity AS
+WITH base AS (
+    SELECT s.volume, s.total_cost
+    FROM model.scenario_summary s
+    JOIN model.final_run fb ON fb.run_id = s.run_id AND fb.command = 'scenarios'
+    WHERE s.scenario_id = 'S01_base' AND s.status IN ('Optimal', 'Feasible')
+),
+pts AS (
+    SELECT p.*, f.command,
+           min(p.value) FILTER (WHERE p.status NOT IN ('Optimal', 'Feasible'))
+               OVER (PARTITION BY p.run_id, p.sweep_id, p.value_2, p.d_days) AS first_infeasible_value
+    FROM model.sensitivity_point p
+    JOIN model.final_run f ON f.run_id = p.run_id AND f.command IN ('sensitivity', 'no-speedup')
+)
+SELECT p.run_id || '|' || p.sweep_id || '|' || p.point_no                AS point_key,
+       p.run_id, p.sweep_id, p.point_no, p.parameter, p.value, p.value_2, p.volume, p.model, p.d_days,
+       CASE p.command WHEN 'sensitivity' THEN 'calibrated' WHEN 'no-speedup' THEN 'no further speed-up' END
+                                                                         AS transit_case,
+       p.status,
+       p.status IN ('Optimal', 'Feasible')                               AS is_solved,
+       p.total_cost, p.direct_cost, p.last_leg_cost, p.first_mile_handling_cost, p.linehaul_cost, p.fixed_cost,
+       p.total_cost - b.total_cost                                       AS extra_cost_vs_s01,
+       p.n_hubs_s, p.n_hubs_l, p.n_hubs_s + p.n_hubs_l                   AS n_hubs,
+       p.hub_vector, p.hub_share_shipments, p.hub_share_kg,
+       p.service_5, p.service_7, p.service_10, p.service_14, p.service_21,
+       p.first_infeasible_value,
+       coalesce(p.status IN ('Optimal', 'Feasible')
+                AND p.first_infeasible_value - p.value <= 0.01 + 1e-9, false) AS is_ceiling,
+       p.checks_passed,
+       p.note
+FROM pts p
+LEFT JOIN base b ON b.volume = p.volume;
+COMMENT ON VIEW bi.v_sensitivity IS 'Phase 12: every grid point of the frozen sweeps (SW1-SW9, DM1; SW9 also under no further speed-up): status, cost parts, extra cost vs S01, hubs, service; first infeasible target and the ceiling flag';
+
+DROP VIEW IF EXISTS bi.v_switch_point CASCADE;
+CREATE VIEW bi.v_switch_point AS
+SELECT w.run_id || '|' || w.sweep_id || '|' || w.seq                    AS switch_key,
+       w.run_id, w.sweep_id, w.seq,
+       CASE f.command WHEN 'sensitivity' THEN 'calibrated' WHEN 'no-speedup' THEN 'no further speed-up' END
+                                                                         AS transit_case,
+       w.value_2, w.from_value, w.to_value,
+       w.from_hubs, w.to_hubs,
+       coalesce(array_length(string_to_array(nullif(w.from_hubs, ''), ','), 1), 0) AS from_n_hubs,
+       coalesce(array_length(string_to_array(nullif(w.to_hubs, ''), ','), 1), 0)   AS to_n_hubs
+FROM model.switch_point w
+JOIN model.final_run f ON f.run_id = w.run_id AND f.command IN ('sensitivity', 'no-speedup');
+COMMENT ON VIEW bi.v_switch_point IS 'Phase 12: where the opened-hub set changes between two solved neighbouring grid points of a frozen sweep (the switch lies between from_value and to_value)';

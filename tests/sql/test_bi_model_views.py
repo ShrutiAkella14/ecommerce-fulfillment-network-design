@@ -12,7 +12,7 @@ import pytest
 from hubnet import bi, db
 from hubnet.config import project_root
 from hubnet.export import load_final_runs
-from hubnet.figures import load_tables
+from hubnet.figures import frontier_points, load_tables
 
 ROOT = project_root()
 KEY = ["run_id", "scenario_id", "volume_level"]
@@ -25,17 +25,19 @@ def views():
     except (db.DatabaseConfigError, psycopg.OperationalError) as exc:
         pytest.skip(f"database not available: {exc}")
     with conn:
-        built = conn.execute("SELECT to_regclass('bi.v_scenario')").fetchone()[0] is not None
+        built = conn.execute("SELECT count(*) FROM information_schema.views WHERE table_schema = 'bi' "
+                             "AND table_name = ANY(%s)", (list(bi.MODEL_VIEWS),)).fetchone()[0] == len(bi.MODEL_VIEWS)
         frozen = built and conn.execute("SELECT count(*) FROM model.final_run").fetchone()[0] > 0
     if not frozen:
-        return None                               # before build-sql or before the first hubnet freeze
+        return None                               # before build-sql (re)creates every view, or before hubnet freeze
     return {name: bi.read_view(name) for name in bi.MODEL_VIEWS}
 
 
 @pytest.fixture(scope="module")
 def export():
     return load_tables(ROOT / "outputs", ["model_scenario_summary", "model_scenario_hub", "model_scenario_linehaul",
-                                          "model_scenario_flow", "model_scenario_kpi", "model_network_commodity"])
+                                          "model_scenario_flow", "model_scenario_kpi", "model_network_commodity",
+                                          "model_sensitivity_point", "model_switch_point", "model_run"])
 
 
 def _key(df: pd.DataFrame) -> pd.Series:
@@ -111,3 +113,50 @@ def test_routing_view_adds_up_to_each_case(views, export):
     assert _close(by_case["parcel_cost"], want_cost.loc[by_case.index])
     hub_share = r[r["route_type"] == "hub"].groupby("case_key")["shipments"].sum() / by_case["shipments"]
     assert _close(hub_share.reindex(by_case.index).fillna(0.0), s.loc[by_case.index, "hub_share_shipments"])
+
+
+def test_sensitivity_view_equals_the_export(views, export):
+    if views is None:
+        return
+    v = views["v_sensitivity"].set_index("point_key").sort_index()
+    p = export["model_sensitivity_point"]
+    p = p.assign(point_key=p["run_id"].astype(str) + "|" + p["sweep_id"] + "|" + p["point_no"].astype(str))
+    p = p.set_index("point_key").sort_index()
+    assert v.index.tolist() == p.index.tolist()                         # 158 points of runs 614, 616 and 858
+    assert (v["status"] == p["status"]).all()
+    for col in ("value", "total_cost", "linehaul_cost", "hub_share_shipments", "service_10"):
+        assert _close(v[col], p[col]), col
+    assert v.loc[~v["is_solved"], ["total_cost", "n_hubs", "extra_cost_vs_s01"]].isna().all().all()
+    s = export["model_scenario_summary"]
+    runs = export["model_run"]
+    scenarios_run = runs.loc[runs["command"] == "scenarios", "run_id"]
+    s01 = s[(s["scenario_id"] == "S01_base") & s["run_id"].isin(scenarios_run)].set_index("volume")["total_cost"]
+    want = p["total_cost"] - p["volume"].map(s01)                       # same volume only; NaN elsewhere
+    assert _close(v["extra_cost_vs_s01"], want)
+
+
+def test_ceiling_flag_matches_the_figure_rule(views, export):
+    """is_ceiling is the Phase 10 rule the figures use (frontier_points): solved, within 1 point of the first
+    infeasible target of the same run and D."""
+    if views is None:
+        return
+    v = views["v_sensitivity"]
+    pts = export["model_sensitivity_point"]
+    for run in sorted(pts.loc[pts["sweep_id"] == "SW9", "run_id"].unique()):
+        for d in (5, 7, 10, 14, 21):
+            ok, first_bad = frontier_points(pts, int(run), d)
+            got = v[(v["run_id"] == run) & (v["sweep_id"] == "SW9") & (v["d_days"] == d) & v["is_solved"]]
+            assert sorted(got.loc[got["is_ceiling"], "point_no"]) == sorted(ok.loc[ok["ceiling"], "point_no"])
+            assert _close(got["first_infeasible_value"].unique(), [first_bad])
+
+
+def test_switch_point_view_equals_the_export(views, export):
+    if views is None:
+        return
+    v = views["v_switch_point"].sort_values(["run_id", "sweep_id", "seq"]).reset_index(drop=True)
+    e = export["model_switch_point"].sort_values(["run_id", "sweep_id", "seq"]).reset_index(drop=True)
+    assert len(v) == len(e)
+    assert _close(v["from_value"], e["from_value"]) and _close(v["to_value"], e["to_value"])
+    count = lambda col: col.fillna("").map(lambda h: len([x for x in h.split(",") if x]))
+    assert v["from_n_hubs"].tolist() == count(e["from_hubs"]).tolist()
+    assert v["to_n_hubs"].tolist() == count(e["to_hubs"]).tolist()
