@@ -26,7 +26,9 @@ _LIST_VIEWS = (
 # Phase 12 (step 20b on): the views over the frozen model runs (sql/70_model/71_bi_model_views.sql). They exist
 # once `hubnet build-sql` has run with that file; until `hubnet freeze` they are empty.
 MODEL_VIEWS = ("v_final_run", "v_scenario", "v_scenario_hub", "v_scenario_linehaul", "v_scenario_routing",
-               "v_sensitivity", "v_switch_point")
+               "v_sensitivity", "v_switch_point", "v_forecast_line", "v_forecast_accuracy", "v_forecast_summary",
+               "v_freight_validation", "v_transit_validation", "v_transit_calibration", "v_solution_check_summary",
+               "v_assumption")
 
 
 class BiViewError(ValueError):

@@ -37,7 +37,11 @@ def views():
 def export():
     return load_tables(ROOT / "outputs", ["model_scenario_summary", "model_scenario_hub", "model_scenario_linehaul",
                                           "model_scenario_flow", "model_scenario_kpi", "model_network_commodity",
-                                          "model_sensitivity_point", "model_switch_point", "model_run"])
+                                          "model_sensitivity_point", "model_switch_point", "model_run",
+                                          "model_forecast_eval", "model_forecast_metric", "model_forecast_design_year",
+                                          "model_forecast_summary", "model_freight_fit_eval", "model_transit_fit_eval",
+                                          "model_transit_calibration", "model_solution_check", "model_param_snapshot",
+                                          "mart_demand_monthly_region"])
 
 
 def _key(df: pd.DataFrame) -> pd.Series:
@@ -160,3 +164,53 @@ def test_switch_point_view_equals_the_export(views, export):
     count = lambda col: col.fillna("").map(lambda h: len([x for x in h.split(",") if x]))
     assert v["from_n_hubs"].tolist() == count(e["from_hubs"]).tolist()
     assert v["to_n_hubs"].tolist() == count(e["to_hubs"]).tolist()
+
+
+def test_forecast_line_has_the_three_lines(views, export):
+    if views is None:
+        return
+    v = views["v_forecast_line"]
+    summary = export["model_forecast_summary"].set_index("series")
+    mart = export["mart_demand_monthly_region"]
+    lines = v.groupby("line").size().to_dict()
+    assert lines == {"actual": len(mart) + mart["month_start"].nunique(),         # regions plus ALL
+                     "backtest, 1 month ahead": int(export["model_forecast_eval"].merge(
+                         summary.reset_index()[["series", "method"]]).query("h == 1").shape[0]),
+                     "design-year forecast": int(export["model_forecast_design_year"]["selected"].sum())}
+    assert dict(zip(v["line"], v["value_class"])) == {"actual": "Observed", "backtest, 1 month ahead": "Modeled",
+                                                      "design-year forecast": "Forecast"}
+    design = v[v["line"] == "design-year forecast"].groupby("series")[["shipments", "shipments_low",
+                                                                       "shipments_high"]].sum()
+    for col, want in (("shipments", "annual_central"), ("shipments_low", "annual_low"),
+                      ("shipments_high", "annual_high")):
+        assert _close(design[col], summary.loc[design.index, want]), col   # the monthly band adds up to the annual one
+    actual_all = v[(v["line"] == "actual") & (v["series"] == "ALL")]["shipments"].sum()
+    assert actual_all == mart["shipments"].sum()
+
+
+@pytest.mark.parametrize("view, table, column", [
+    ("v_forecast_accuracy", "model_forecast_metric", "mase"),
+    ("v_forecast_summary", "model_forecast_summary", "g_central"),
+    ("v_freight_validation", "model_freight_fit_eval", "total_error_pct"),
+    ("v_transit_validation", "model_transit_fit_eval", "mae_days"),
+    ("v_transit_calibration", "model_transit_calibration", "diff_pp"),
+    ("v_assumption", "model_param_snapshot", "value"),
+])
+def test_straight_views_equal_the_export(views, export, view, table, column):
+    if views is None:
+        return
+    v, e = views[view], export[table]
+    if view == "v_assumption":                                          # the ledger of the frozen inputs run only
+        runs = export["model_run"]
+        e = e[e["run_id"].isin(runs.loc[runs["command"] == "inputs", "run_id"])]
+    assert len(v) == len(e)
+    assert _close(np.sort(v[column].astype(float).fillna(-1e18)), np.sort(e[column].astype(float).fillna(-1e18)))
+
+
+def test_solution_check_summary_counts_every_check(views, export):
+    if views is None:
+        return
+    v = views["v_solution_check_summary"].set_index(["run_id", "case_kind"]).sort_index()
+    e = export["model_solution_check"].groupby(["run_id", "case_kind"])["passed"].agg(["size", "sum"]).sort_index()
+    assert v.index.tolist() == e.index.tolist()
+    assert v["n_checks"].tolist() == e["size"].tolist() and v["n_passed"].tolist() == e["sum"].tolist()

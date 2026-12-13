@@ -151,3 +151,101 @@ SELECT w.run_id || '|' || w.sweep_id || '|' || w.seq                    AS switc
 FROM model.switch_point w
 JOIN model.final_run f ON f.run_id = w.run_id AND f.command IN ('sensitivity', 'no-speedup');
 COMMENT ON VIEW bi.v_switch_point IS 'Phase 12: where the opened-hub set changes between two solved neighbouring grid points of a frozen sweep (the switch lies between from_value and to_value)';
+
+-- Phase 12, step 20d: part 3 (demand forecast, model validation, solution checks, assumptions).
+-- value_class follows the spec tags: Observed (the data), Modeled (a fitted model scored on held-out data),
+-- Forecast (the design-year path). The design-year band is the selected method's 3-month-ahead MAPE applied
+-- to each month, the same +/- band_mape_pct that gives annual_low / annual_high in model.forecast_summary.
+DROP VIEW IF EXISTS bi.v_forecast_line CASCADE;
+CREATE VIEW bi.v_forecast_line AS
+WITH sel AS (
+    SELECT sm.run_id, sm.series, sm.method, sm.band_mape_pct
+    FROM model.forecast_summary sm
+    JOIN model.final_run fs ON fs.run_id = sm.run_id AND fs.command = 'forecast'
+),
+actual AS (
+    SELECT month_start AS month, region_code AS series, shipments::double precision AS shipments
+    FROM mart.demand_monthly_region
+    UNION ALL
+    SELECT month_start, 'ALL', sum(shipments)::double precision
+    FROM mart.demand_monthly_region
+    GROUP BY month_start
+)
+SELECT a.series, a.month, 'actual' AS line, 'Observed' AS value_class, NULL::text AS method,
+       a.shipments, NULL::double precision AS shipments_low, NULL::double precision AS shipments_high
+FROM actual a
+UNION ALL
+SELECT e.series, e.target_month, 'backtest, 1 month ahead', 'Modeled', e.method, e.forecast, NULL, NULL
+FROM model.forecast_eval e
+JOIN model.final_run f ON f.run_id = e.run_id AND f.command = 'forecast'
+JOIN sel s ON (s.run_id, s.series, s.method) = (e.run_id, e.series, e.method)
+WHERE e.h = 1
+UNION ALL
+SELECT d.series, d.month, 'design-year forecast', 'Forecast', d.method, d.forecast,
+       d.forecast * (1 - s.band_mape_pct / 100), d.forecast * (1 + s.band_mape_pct / 100)
+FROM model.forecast_design_year d
+JOIN model.final_run f ON f.run_id = d.run_id AND f.command = 'forecast'
+JOIN sel s ON (s.run_id, s.series, s.method) = (d.run_id, d.series, d.method);
+COMMENT ON VIEW bi.v_forecast_line IS 'Phase 12: monthly shipments per region and ALL: actual (observed), the selected method''s 1-month-ahead backtest (modeled) and the design-year forecast with its band (forecast)';
+
+DROP VIEW IF EXISTS bi.v_forecast_accuracy CASCADE;
+CREATE VIEW bi.v_forecast_accuracy AS
+SELECT m.run_id, m.series, m.method, m.h, m.n_pairs, m.mae, m.rmse, m.mape_pct, m.bias, m.mase,
+       m.selected, m.method = 'naive' AS is_naive_baseline
+FROM model.forecast_metric m
+JOIN model.final_run f ON f.run_id = m.run_id AND f.command = 'forecast';
+COMMENT ON VIEW bi.v_forecast_accuracy IS 'Phase 12: rolling-origin accuracy of every method per region and horizon (MASE < 1 beats the naive scale); selected = the method the rule picked';
+
+DROP VIEW IF EXISTS bi.v_forecast_summary CASCADE;
+CREATE VIEW bi.v_forecast_summary AS
+SELECT sm.run_id, sm.series, sm.method, sm.mean_mase, sm.band_mape_pct, sm.first_month, sm.last_month,
+       sm.annual_low, sm.annual_central, sm.annual_high, sm.base_year_shipments,
+       sm.g_low, sm.g_central, sm.g_high, sm.design_kg_low, sm.design_kg_central, sm.design_kg_high
+FROM model.forecast_summary sm
+JOIN model.final_run f ON f.run_id = sm.run_id AND f.command = 'forecast';
+COMMENT ON VIEW bi.v_forecast_summary IS 'Phase 12: per region and ALL, the selected method, the design-year demand band and the growth multipliers g used by the network model';
+
+DROP VIEW IF EXISTS bi.v_freight_validation CASCADE;
+CREATE VIEW bi.v_freight_validation AS
+SELECT v.run_id, v.model, v.model = 'B0' AS is_baseline, v.group_key, v.group_value, v.n_parcels,
+       v.share_of_spend_pct, v.mae AS mae_brl, v.total_error_pct, v.gated, v.passes
+FROM model.freight_fit_eval v
+JOIN model.final_run f ON f.run_id = v.run_id AND f.command = 'fit-freight';
+COMMENT ON VIEW bi.v_freight_validation IS 'Phase 12: freight-paid model FM1 vs the baseline B0 on the holdout months: MAE (R$ per parcel) and total error, overall and by region / distance band; gated groups must pass';
+
+DROP VIEW IF EXISTS bi.v_transit_validation CASCADE;
+CREATE VIEW bi.v_transit_validation AS
+SELECT v.run_id, v.model, v.model = 'T0' AS is_baseline, v.group_key, v.group_value, v.n_parcels, v.mae_days
+FROM model.transit_fit_eval v
+JOIN model.final_run f ON f.run_id = v.run_id AND f.command = 'fit-transit';
+COMMENT ON VIEW bi.v_transit_validation IS 'Phase 12: transit-time model TM1 vs the baseline T0 on the holdout months: MAE in days, overall and by destination region';
+
+DROP VIEW IF EXISTS bi.v_transit_calibration CASCADE;
+CREATE VIEW bi.v_transit_calibration AS
+SELECT c.run_id, c.group_key, c.group_value, c.d_days, c.n_parcels, c.share_pct,
+       c.predicted_pct, c.observed_pct, c.diff_pp, c.gated, c.passes
+FROM model.transit_calibration c
+JOIN model.final_run f ON f.run_id = c.run_id AND f.command = 'fit-transit';
+COMMENT ON VIEW bi.v_transit_calibration IS 'Phase 12: predicted vs observed share delivered within D days on the holdout months (percentage points), overall and by region';
+
+DROP VIEW IF EXISTS bi.v_solution_check_summary CASCADE;
+CREATE VIEW bi.v_solution_check_summary AS
+SELECT c.run_id, f.command, c.case_kind,
+       count(*)                                  AS n_checks,
+       count(*) FILTER (WHERE c.passed)          AS n_passed,
+       count(*) FILTER (WHERE NOT c.passed)      AS n_failed
+FROM model.solution_check c
+JOIN model.final_run f ON f.run_id = c.run_id
+GROUP BY c.run_id, f.command, c.case_kind;
+COMMENT ON VIEW bi.v_solution_check_summary IS 'Phase 12: identity, scenario, sweep and robustness checks of the frozen runs: how many ran and how many passed';
+
+DROP VIEW IF EXISTS bi.v_assumption CASCADE;
+CREATE VIEW bi.v_assumption AS
+SELECT p.run_id, p.param_key, split_part(p.param_key, '.', 1) AS param_group, p.value, p.low, p.high, p.unit,
+       p.class,
+       CASE p.class WHEN 'ASM' THEN 'assumption' WHEN 'EXT' THEN 'external source' WHEN 'CFG' THEN 'run setting' END
+                                                 AS class_name,
+       p.source, p.is_pointer
+FROM model.param_snapshot p
+JOIN model.final_run f ON f.run_id = p.run_id AND f.command = 'inputs';
+COMMENT ON VIEW bi.v_assumption IS 'Phase 12: the assumption ledger of the frozen inputs run: every parameter with its value, range, unit, class (ASM assumption / EXT external / CFG run setting) and source';
