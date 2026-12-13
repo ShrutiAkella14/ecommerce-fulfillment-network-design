@@ -32,7 +32,7 @@ RESULT_TABLES = ("freight_fit", "freight_fit_coef", "freight_fit_eval", "freight
                  "forecast_eval", "forecast_metric", "forecast_design_year", "forecast_summary",
                  "network_input", "network_hub", "network_lane", "network_commodity", "route_option",
                  "param_snapshot", "scenario_summary", "scenario_hub", "scenario_flow", "scenario_linehaul",
-                 "solution_check", "sensitivity_point", "switch_point")
+                 "solution_check", "sensitivity_point", "switch_point", "scenario_kpi")
 NETWORK_TABLES = ("network_input", "network_hub", "network_lane", "network_commodity", "route_option")  # FK order
 SCENARIO_TABLES = ("scenario_summary", "scenario_hub", "scenario_flow", "scenario_linehaul")  # FK order
 STATUSES = ("PASS", "FAIL")
@@ -210,6 +210,18 @@ def save_no_speedup_run(conn: psycopg.Connection, result, root: Path, started_at
                         ("scenario_hub", scen.hubs), ("scenario_flow", scen.flows),
                         ("scenario_linehaul", scen.linehaul), ("sensitivity_point", sweep.points),
                         ("switch_point", sweep.switches), ("solution_check", result.all_checks)):
+        if rows:
+            write_rows(conn, table, run_id, rows)
+    finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)
+    return run_id
+
+
+def save_kpi_run(conn: psycopg.Connection, result, root: Path, started_at: datetime | None = None) -> int:
+    """Store one K29 / K30 run (CN-84, command kpis): snapshot, scenario_kpi rows, checks, PASS or FAIL.
+    The caller commits once (CN-61 pattern)."""
+    run_id = start_run(conn, "kpis", root, started_at)
+    for table, rows in (("param_snapshot", result.snapshot), ("scenario_kpi", result.rows),
+                        ("solution_check", result.checks)):
         if rows:
             write_rows(conn, table, run_id, rows)
     finish_run(conn, run_id, "PASS" if result.passed else "FAIL", result.note)

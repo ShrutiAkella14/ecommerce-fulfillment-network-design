@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS model.run (
 
 -- Commands are listed in a named constraint so a new command is one edit here (idempotent).
 ALTER TABLE model.run DROP CONSTRAINT IF EXISTS run_command_check;
-ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs', 'scenarios', 'sensitivity', 'no-speedup'));
+ALTER TABLE model.run ADD CONSTRAINT run_command_check CHECK (command IN ('fit-freight', 'fit-transit', 'forecast', 'inputs', 'scenarios', 'sensitivity', 'no-speedup', 'kpis'));
 
 CREATE TABLE IF NOT EXISTS model.freight_fit (
     run_id               bigint         PRIMARY KEY REFERENCES model.run (run_id),
@@ -176,7 +176,7 @@ CREATE TABLE IF NOT EXISTS model.transit_fit_range (
     PRIMARY KEY (run_id, same_state)
 );
 
-COMMENT ON TABLE model.run IS 'One row per model command run (fit-freight, fit-transit, forecast, inputs, sensitivity, scenarios, no-speedup), with git commit and PASS/FAIL; never wiped by build-sql';
+COMMENT ON TABLE model.run IS 'One row per model command run (fit-freight, fit-transit, forecast, inputs, sensitivity, scenarios, no-speedup, kpis), with git commit and PASS/FAIL; never wiped by build-sql';
 COMMENT ON TABLE model.freight_fit IS 'FM1 freight model per run: fit window, settings, gates (a, b, c) and design-year price level (CN-56)';
 COMMENT ON TABLE model.freight_fit_coef IS 'FM1 coefficients per run: log-scale estimate, standard error, t and p for every term';
 COMMENT ON TABLE model.freight_fit_eval IS 'Freight validation per run: one-month-ahead metrics for B0 and FM1, overall and by region / distance band';
@@ -604,6 +604,8 @@ BEGIN
         OR EXISTS (SELECT 1 FROM model.scenario_flow c WHERE (c.run_id, c.scenario_id, c.volume_level)
                    = (OLD.run_id, OLD.scenario_id, OLD.volume_level))
         OR EXISTS (SELECT 1 FROM model.scenario_linehaul c WHERE (c.run_id, c.scenario_id, c.volume_level)
+                   = (OLD.run_id, OLD.scenario_id, OLD.volume_level))
+        OR EXISTS (SELECT 1 FROM model.scenario_kpi c WHERE (c.source_run_id, c.scenario_id, c.volume_level)
                    = (OLD.run_id, OLD.scenario_id, OLD.volume_level))) THEN
         RAISE EXCEPTION 'status gate: scenario_summary % at % (run %) has child rows, so its status cannot become %',
             OLD.scenario_id, OLD.volume_level, OLD.run_id, NEW.status
@@ -627,3 +629,42 @@ CREATE TRIGGER trg_status_gate BEFORE UPDATE OF status ON model.scenario_summary
 
 COMMENT ON FUNCTION model.fn_child_requires_solved_parent() IS 'CN-82 status gate: hub / flow / linehaul rows only under an Optimal or Feasible scenario_summary row';
 COMMENT ON FUNCTION model.fn_solved_parent_keeps_status() IS 'CN-82 status gate: a scenario_summary row with child rows cannot change to an unsolved status';
+
+-- CN-84 (Phase 11, step 19d): K29 / K30 per solved case of a stored scenarios or no-speedup run, computed
+-- by `hubnet kpis` from the stored flows and rebuilt route options (no re-solve). One run of its own;
+-- source_run_id points at the scenario run the case belongs to. The CN-82 gate covers these rows too.
+CREATE TABLE IF NOT EXISTS model.scenario_kpi (
+    run_id          bigint            NOT NULL REFERENCES model.run (run_id),
+    source_run_id   bigint            NOT NULL,
+    scenario_id     text              NOT NULL,
+    volume_level    text              NOT NULL,
+    shipments       double precision  NOT NULL CHECK (shipments > 0),
+    actual_kg       double precision  NOT NULL CHECK (actual_kg > 0),
+    mean_lead_days  double precision  NOT NULL CHECK (mean_lead_days > 0),
+    tonne_km        double precision  NOT NULL CHECK (tonne_km > 0),
+    avg_haul_km     double precision  NOT NULL CHECK (avg_haul_km > 0),
+    PRIMARY KEY (run_id, source_run_id, scenario_id, volume_level),
+    FOREIGN KEY (source_run_id, scenario_id, volume_level) REFERENCES model.scenario_summary (run_id, scenario_id, volume_level)
+);
+COMMENT ON TABLE model.scenario_kpi IS 'CN-84: K29 mean purchase-to-delivery days (shipment-weighted) and K30 tonne-km / average haul (actual kg, effective km; hub routes from the gateway) per solved scenario case';
+
+CREATE OR REPLACE FUNCTION model.fn_kpi_requires_solved_source() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    parent_status text;
+BEGIN
+    SELECT s.status INTO parent_status
+    FROM model.scenario_summary s
+    WHERE s.run_id = NEW.source_run_id AND s.scenario_id = NEW.scenario_id AND s.volume_level = NEW.volume_level;
+    IF parent_status IS NULL OR parent_status NOT IN ('Optimal', 'Feasible') THEN
+        RAISE EXCEPTION 'status gate: model.scenario_kpi row for % at % (source run %) needs an Optimal or Feasible scenario_summary row, found %',
+            NEW.scenario_id, NEW.volume_level, NEW.source_run_id, coalesce(parent_status, 'none')
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_status_gate ON model.scenario_kpi;
+CREATE TRIGGER trg_status_gate BEFORE INSERT OR UPDATE ON model.scenario_kpi
+    FOR EACH ROW EXECUTE FUNCTION model.fn_kpi_requires_solved_source();
+COMMENT ON FUNCTION model.fn_kpi_requires_solved_source() IS 'CN-84 / CN-82 status gate: K29 / K30 rows only for an Optimal or Feasible scenario case';

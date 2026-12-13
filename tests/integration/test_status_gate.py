@@ -142,4 +142,35 @@ def test_every_status_table_has_both_gates(conn):
     triggers = {(r[0], r[1]) for r in conn.execute(
         "SELECT tgrelid::regclass::text, tgname FROM pg_trigger WHERE NOT tgisinternal "
         "AND tgrelid::regclass::text LIKE 'model.%'").fetchall()}
-    assert triggers == {(f"model.{t}", "trg_status_gate") for t in (*CHILDREN, "scenario_summary")}
+    assert triggers == {(f"model.{t}", "trg_status_gate") for t in (*CHILDREN, "scenario_summary", "scenario_kpi")}
+
+
+KPI = {"shipments": 10.0, "actual_kg": 40.0, "mean_lead_days": 9.5, "tonne_km": 12.0, "avg_haul_km": 300.0}
+
+
+def _kpi_run(conn) -> int:
+    return conn.execute("INSERT INTO model.run (command, hubnet_version, status) VALUES ('kpis', 'test', 'PASS') "
+                        "RETURNING run_id").fetchone()[0]
+
+
+@pytest.mark.parametrize("status", UNSOLVED)
+def test_kpi_row_needs_a_solved_source_case(conn, status):
+    """CN-84: K29 / K30 rows (their own run) only for an Optimal or Feasible scenario case of the source run."""
+    source = _run(conn)
+    key = _scenario(conn, source, status)
+    row = {"run_id": _kpi_run(conn), "source_run_id": source, "scenario_id": key["scenario_id"],
+           "volume_level": key["volume_level"], **KPI}
+    message = _rejected(conn, lambda: _insert(conn, "scenario_kpi", row))
+    assert "status gate: model.scenario_kpi row for S01_base at scaled" in message and f"found {status}" in message
+
+
+def test_kpi_row_under_a_solved_case_is_accepted_and_pins_its_status(conn):
+    source = _run(conn)
+    key = _scenario(conn, source, "Optimal", SOLVED_COSTS)
+    _insert(conn, "scenario_kpi", {"run_id": _kpi_run(conn), "source_run_id": source, "scenario_id": key["scenario_id"],
+                                   "volume_level": key["volume_level"], **KPI})
+    message = _rejected(conn, lambda: conn.execute(
+        "UPDATE model.scenario_summary SET status = 'NotSolved', " + ", ".join(f"{c} = NULL" for c in SOLVED_COSTS
+                                                                               if c not in ("shipments", "billable_kg"))
+        + " WHERE run_id = %s", (source,)))
+    assert "has child rows, so its status cannot become NotSolved" in message

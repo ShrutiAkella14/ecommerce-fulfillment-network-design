@@ -225,6 +225,18 @@ M2 is swept over α for each chosen D to trace the cost–service frontier.
 
 **Transit variant (CN-83).** $p_{k0}$ and $p_{kh}$ use the design-year transit location, which carries the June-to-July 2018 speed-up one more month (trend φ = 1). `hubnet no-speedup` rebuilds them with φ = 0 (transit held at the July 2018 level, re-derived from the stored month effects) and re-runs M0 (S00), M1 (S01) and M2 (S08 and the SW9 frontier). The M1 objective and constraints contain no $p$, so S00 and S01 must keep their cost to the cent and their hubs; the run checks this and fails otherwise. Only the service shares, the S08 floor and the M2 results may move.
 
+**Delivery days and tonne-km of a solution (CN-84).** `hubnet kpis` adds two KPIs to every solved scenario case of the latest PASS `scenarios` and `no-speedup` runs, without solving again. It rebuilds each case's route options (same parameters, same transit φ) and joins the stored flows $f_r$ (shipments on route r).
+
+- **K29, mean purchase-to-delivery days.** For one service parcel j on route r, days = handoff$_j$ + $\tau_r$ + E[T], where T = max(exp($\mu_{jr}$ + e), $t_{min}$) and e is drawn evenly from the N stored transit residuals — the same distribution that gives $p_{kr}$. With residuals sorted and i = the number of residuals at or below ln $t_{min}$ − $\mu$:
+
+```math
+E[T] = \frac{1}{N}\Big(e^{\mu} \sum_{j > i} e^{r_j} + i\, t_{min}\Big), \qquad \text{K29} = \frac{\sum_r f_r\, \bar d_r}{\sum_r f_r}
+```
+
+  with $\bar d_r$ the parcel-weighted mean days of route r.
+- **K30, tonne-km and average haul.** Route km: direct = kg-weighted mean of the parcels' seller-to-customer great-circle km × circuity; via hub h = linehaul road km (origin gateway to h) + hub-to-CEP3 great-circle km × circuity. The first mile from the seller to the gateway is not modeled and not counted. With actual kg $w_r$ = $f_r$ × (actual kg per shipment of k): tonne-km = $\sum_r w_r\, km_r$ / 1000; average haul = $\sum_r w_r\, km_r / \sum_r w_r$.
+- **Proof that the rebuild is the solved network.** For every case, $\sum_r f_r$ must equal the stored shipments (relative 1e-6) and $\sum_r f_r\, p_{rD} / \sum_r f_r$ must equal the stored service share at every D (absolute 1e-6). Any miss fails the run.
+
 ## 9. Solver, status and identity checks
 
 **Solver.** PuLP 2.9.0 with CBC (`pulp.PULP_CBC_CMD`), one thread, fixed seed, relative gap 1e-4, time limit from config. Every solve records the PuLP status, the solution status and the achieved gap.

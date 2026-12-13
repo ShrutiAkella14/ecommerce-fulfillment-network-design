@@ -649,6 +649,20 @@ def prob_within(c: TransitCoefs, mu, room) -> np.ndarray:
     return np.where(room > 0, np.searchsorted(resid, x, side="right") / resid.size, 0.0)
 
 
+def expected_transit_days(c: TransitCoefs, mu) -> np.ndarray:
+    """CN-84: E[max(T, min transit)] with T = exp(mu + e), e drawn evenly from the stored residuals.
+
+    The same floor and the same residuals as prob_within, so a route's mean days (K29) and its on-time
+    shares (K28) come from one distribution. Exact, not simulated: residuals are sorted once and the
+    tail sum of exp(e) above the floor point is read with a binary search.
+    """
+    r = np.sort(np.asarray(c.resid, dtype=float))
+    tail = np.append(np.cumsum(np.exp(r)[::-1])[::-1], 0.0)          # tail[i] = sum of exp(r_j), j >= i
+    mu = np.asarray(mu, dtype=float)
+    floored = np.searchsorted(r, np.log(c.min_transit_days) - mu, side="right")
+    return (np.exp(mu) * tail[floored] + c.min_transit_days * floored) / r.size
+
+
 def hub_tau_days(values: Mapping[str, float], road_km) -> np.ndarray:
     """Extra days on a hub route: truck wait (half a headway) + driving + hub dwell."""
     wait = 0.5 * 7.0 / _positive("network.departures_per_week", values["network.departures_per_week"])
@@ -685,17 +699,22 @@ def _weighted_p(frame: pd.DataFrame, keys: list[str], d_values) -> pd.DataFrame:
     return out.join(flags).reset_index()
 
 
+def direct_legs(c: TransitCoefs, sp: pd.DataFrame) -> pd.DataFrame:
+    """One row per service parcel on its direct leg (seller zip to customer zip) with its location mu."""
+    return transit_mu(c, sp.rename(columns={"distance_km": "km"}))
+
+
 def direct_service(c: TransitCoefs, sp: pd.DataFrame, d_values=D_VALUES) -> pd.DataFrame:
     """p_k0 at each D: direct legs from seller zip to customer zip, tau = 0."""
-    legs = transit_mu(c, sp.rename(columns={"distance_km": "km"}))
+    legs = direct_legs(c, sp)
     for d in d_values:
         legs[f"p_{d}"] = prob_within(c, legs["mu"], d - legs["handoff_days"].to_numpy())
     return _weighted_p(legs, ["flow_id"], d_values)
 
 
-def hub_service(c: TransitCoefs, sp: pd.DataFrame, routes: pd.DataFrame, hubs: pd.DataFrame,
-                lanes: pd.DataFrame, values: Mapping[str, float], d_values=D_VALUES) -> pd.DataFrame:
-    """p_kh at each D for every allowed route, with the route's extra time tau."""
+def hub_legs(c: TransitCoefs, sp: pd.DataFrame, routes: pd.DataFrame, hubs: pd.DataFrame,
+             lanes: pd.DataFrame, values: Mapping[str, float]) -> pd.DataFrame:
+    """One row per (allowed route, service parcel) with the route's extra time tau and the last leg's mu."""
     legs = routes.loc[:, ["flow_id", "hub_id", "origin_state", "km_hd"]].merge(
         hubs.loc[:, ["hub_id", "state", "region_code"]], on="hub_id", how="left")
     legs = legs.merge(lanes.loc[:, ["origin_state", "hub_id", "road_km"]], on=["origin_state", "hub_id"], how="left")
@@ -705,8 +724,14 @@ def hub_service(c: TransitCoefs, sp: pd.DataFrame, routes: pd.DataFrame, hubs: p
     legs = legs.drop(columns="origin_state").merge(
         sp.loc[:, ["flow_id", "dest_state", "dest_region", "handoff_days", "handoff_imputed", "parcels"]],
         on="flow_id", how="inner")
-    legs = transit_mu(c, legs.assign(km=legs["km_hd"], same_state=legs["state"] == legs["dest_state"],
+    return transit_mu(c, legs.assign(km=legs["km_hd"], same_state=legs["state"] == legs["dest_state"],
                                      origin_region=legs["region_code"]))
+
+
+def hub_service(c: TransitCoefs, sp: pd.DataFrame, routes: pd.DataFrame, hubs: pd.DataFrame,
+                lanes: pd.DataFrame, values: Mapping[str, float], d_values=D_VALUES) -> pd.DataFrame:
+    """p_kh at each D for every allowed route, with the route's extra time tau."""
+    legs = hub_legs(c, sp, routes, hubs, lanes, values)
     for d in d_values:
         legs[f"p_{d}"] = prob_within(c, legs["mu"], d - legs["handoff_days"].to_numpy() - legs["tau_days"].to_numpy())
     out = _weighted_p(legs, ["flow_id", "hub_id"], d_values)

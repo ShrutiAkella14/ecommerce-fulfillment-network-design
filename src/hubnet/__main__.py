@@ -4,7 +4,7 @@ The command line is the presentation layer: it prints results for the user.
 Library modules log; they never print.
 Run order: hubnet load -> hubnet build-sql -> hubnet check -> hubnet fit-freight -> hubnet fit-transit
            -> hubnet forecast -> hubnet inputs -> hubnet sensitivity --sweep SW1 (then the other sweeps)
-           -> hubnet scenarios -> hubnet no-speedup (CN-83 transit variant).
+           -> hubnet scenarios -> hubnet no-speedup (CN-83 transit variant) -> hubnet kpis (CN-84 K29 / K30).
 hubnet run-all --database NAME runs that whole chain in order (Phase 10, CN-81 part B) and stops at the
 first stage that fails; --until STAGE stops early.
 """
@@ -20,14 +20,14 @@ from hubnet import __version__
 
 # The run order of the pipeline; `hubnet run-all` runs these stages in this order.
 STAGES = ("load", "build-sql", "check", "fit-freight", "fit-transit", "forecast", "inputs", "sensitivity",
-          "scenarios", "no-speedup")
+          "scenarios", "no-speedup", "kpis")
 
 
 def build_parser() -> argparse.ArgumentParser:
     """Create the command-line parser. Commands are added as each pipeline stage is built."""
     parser = argparse.ArgumentParser(
         prog="hubnet",
-        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios -> no-speedup (or all of them: run-all).",
+        description="Hub-network decision support pipeline (Olist). Run order: load -> build-sql -> check -> fit-freight -> fit-transit -> forecast -> inputs -> sensitivity -> scenarios -> no-speedup -> kpis (or all of them: run-all).",
     )
     parser.add_argument("--version", action="version", version=f"hubnet {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="COMMAND")
@@ -47,7 +47,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("no-speedup", help="CN-83 transit variant: S00, S01, S08 and the SW9 frontier with the design "
                         "transit step held at the July 2018 level (phi 0), compared with the latest PASS scenarios and "
                         "sensitivity runs; S00 / S01 cost must not change (run after scenarios)")
-    run_all = commands.add_parser("run-all", help="run the whole chain load -> no-speedup (sensitivity: all sweeps) on "
+    commands.add_parser("kpis", help="CN-84: K29 mean purchase-to-delivery days and K30 tonne-km / average haul for "
+                        "every solved case of the latest PASS scenarios and no-speedup runs, from their stored flows "
+                        "(no re-solve); recomputed service shares must equal the stored ones (run after no-speedup)")
+    run_all = commands.add_parser("run-all", help="run the whole chain load -> kpis (sensitivity: all sweeps) on "
                                   "the named database, stopping at the first stage that fails")
     run_all.add_argument("--database", required=True, metavar="NAME",
                          help="database to build into (sets PGDATABASE for this run), e.g. olist_network_test")
@@ -504,6 +507,73 @@ def _cmd_no_speedup() -> int:
     return 0 if result.passed else 1
 
 
+def _cmd_kpis() -> int:
+    from hubnet import db
+    from hubnet import route_kpis as rk
+    from hubnet.config import ConfigError, load_base, load_scenarios, project_root, scenario_factors
+    from hubnet.model_store import latest_pass_run, save_kpi_run
+    from hubnet.network_inputs import read_inputs, typed_values
+    from hubnet.params import load_parameters, resolve_pointer
+    from hubnet.scenarios import _overrides
+    from hubnet.sensitivity import snapshot_rows
+
+    started = _now()
+    root = project_root()
+    try:
+        params = load_parameters(root)
+        base = load_base(root)
+        specs = load_scenarios(root, base, params)
+    except ConfigError as exc:
+        print(f"kpis could not start: {exc}")
+        return 1
+    with db.connect() as conn:
+        runs = {c: latest_pass_run(conn, c) for c in ("fit-freight", "fit-transit", "forecast")}
+        sources = {c: latest_pass_run(conn, c) for c in rk.SOURCE_COMMANDS}
+        missing = [c for c, r in {**runs, **sources}.items() if r is None]
+        if missing:
+            print(f"kpis could not start: no PASS run of {', '.join(missing)}; run those commands first")
+            return 1
+        rent = float(resolve_pointer(conn, params["hub.rent"], "value"))
+    snapshot = snapshot_rows(params, {"hub.rent": rent}, base, {**runs, **sources})
+    loaded = []
+    for command, run_id in sources.items():
+        snap = _read_rows(db.read_sql, "SELECT param_key, value FROM model.param_snapshot WHERE run_id = :run", run_id)
+        bad = rk.snapshot_mismatches(snap, snapshot)
+        if bad:
+            print(f"kpis could not start: {command} run {run_id} was made with other settings "
+                  f"({', '.join(bad[:8])}); re-run hubnet {command} first")
+            return 1
+        summary = _read_rows(db.read_sql, "SELECT * FROM model.scenario_summary WHERE run_id = :run "
+                             "ORDER BY scenario_id, volume_level", run_id)
+        flows: dict = {}
+        for f in _read_rows(db.read_sql, "SELECT scenario_id, volume_level, flow_id, route, hub_id, shipments "
+                            "FROM model.scenario_flow WHERE run_id = :run", run_id):
+            flows.setdefault((f["scenario_id"], f["volume_level"]), []).append(f)
+        try:
+            phi = rk.source_phi(command, snap)
+        except rk.RouteKpiError as exc:
+            print(f"kpis could not start: {exc}")
+            return 1
+        loaded.append(rk.Source(int(run_id), command, summary, flows, phi))
+    frames = read_inputs(db.read_sql, runs["fit-freight"], runs["fit-transit"], runs["forecast"])
+    values = typed_values(params)
+    try:
+        result = rk.run_route_kpis(
+            loaded, lambda sid: _overrides(scenario_factors(specs, sid)),
+            lambda phi, ov: rk.route_tables(frames, {**values, **dict(ov)}, rent, transit_phi=phi), snapshot)
+    except rk.RouteKpiError as exc:
+        print(f"kpis could not run: {exc}")
+        return 1
+    with db.connect() as conn:
+        run_id = save_kpi_run(conn, result, root, started_at=started)
+        conn.commit()
+    for line in rk.kpi_lines(result, loaded):
+        print(line)
+    status = "PASS" if result.passed else "FAIL"
+    print(f"\nmodel run {run_id} ({status}): {result.note}.")
+    return 0 if result.passed else 1
+
+
 def _cmd_compare(left: str, right: str, runs: list[str]) -> int:
     from hubnet.compare import CompareError, compare, parse_pairs, summary
 
@@ -525,7 +595,7 @@ def _cmd_run_all(database: str, until: str) -> int:
         "load": _cmd_load, "build-sql": _cmd_build_sql, "check": _cmd_check,
         "fit-freight": _cmd_fit_freight, "fit-transit": _cmd_fit_transit, "forecast": _cmd_forecast,
         "inputs": _cmd_inputs, "sensitivity": lambda: _cmd_sensitivity(["all"]), "scenarios": _cmd_scenarios,
-        "no-speedup": _cmd_no_speedup,
+        "no-speedup": _cmd_no_speedup, "kpis": _cmd_kpis,
     }
     print(f"run-all on database {database}, stages {STAGES[0]} -> {until}")
     done: list[tuple[str, int, float]] = []
@@ -572,6 +642,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_scenarios()
     if args.command == "no-speedup":
         return _cmd_no_speedup()
+    if args.command == "kpis":
+        return _cmd_kpis()
     if args.command == "run-all":
         return _cmd_run_all(args.database, args.until)
     if args.command == "compare":
