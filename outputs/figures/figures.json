@@ -1,0 +1,162 @@
+[
+  {
+    "file": "fig01_break_even_volume.png",
+    "title": "[Scenario] The first hub pays off between 30\u00d7 and 50\u00d7 today's volume",
+    "sources": [
+      {
+        "file": "model_run.csv",
+        "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c"
+      },
+      {
+        "file": "model_sensitivity_point.csv",
+        "sha256": "0446c93629afab559ede2034ed43e192284d11d66a371f579093437d6e4e128a"
+      },
+      {
+        "file": "model_switch_point.csv",
+        "sha256": "e5590374ee2f24200a545bbe2363e9f26d7c9f10c2b4064b8357edf18cac266b"
+      },
+      {
+        "file": "model_scenario_summary.csv",
+        "sha256": "54e3bdf4c98de32c2f0f24ef8e504678b496983d12cc957bd8cc3add92eaaf2a"
+      }
+    ]
+  },
+  {
+    "file": "fig02_cost_bridge_s00_s01.png",
+    "title": "[Scenario] At 100\u00d7 volume the hubs save R$ 12.5M/yr (6.7%)",
+    "sources": [
+      {
+        "file": "model_run.csv",
+        "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c"
+      },
+      {
+        "file": "model_scenario_summary.csv",
+        "sha256": "54e3bdf4c98de32c2f0f24ef8e504678b496983d12cc957bd8cc3add92eaaf2a"
+      }
+    ]
+  },
+  {
+    "file": "fig03_scenario_impact.png",
+    "title": "[Scenario] What each one-factor change does to total logistics cost",
+    "sources": [
+      {
+        "file": "model_run.csv",
+        "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c"
+      },
+      {
+        "file": "model_scenario_summary.csv",
+        "sha256": "54e3bdf4c98de32c2f0f24ef8e504678b496983d12cc957bd8cc3add92eaaf2a"
+      }
+    ]
+  },
+  {
+    "file": "fig04_service_frontier.png",
+    "title": "[Scenario] Each extra point of on-time delivery costs more, and a ceiling comes fast",
+    "sources": [
+      {
+        "file": "model_run.csv",
+        "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c"
+      },
+      {
+        "file": "model_sensitivity_point.csv",
+        "sha256": "0446c93629afab559ede2034ed43e192284d11d66a371f579093437d6e4e128a"
+      },
+      {
+        "file": "model_scenario_summary.csv",
+        "sha256": "54e3bdf4c98de32c2f0f24ef8e504678b496983d12cc957bd8cc3add92eaaf2a"
+      }
+    ]
+  },
+  {
+    "file": "fig05_sensitivity.png",
+    "title": "[Scenario] At 100\u00d7 volume, at least 1 hub opens at every tested value of every parameter",
+    "sources": [
+      {
+        "file": "model_sensitivity_point.csv",
+        "sha256": "0446c93629afab559ede2034ed43e192284d11d66a371f579093437d6e4e128a"
+      },
+      {
+        "file": "model_param_snapshot.csv",
+        "sha256": "6577cd59043b9eabb8bebd245a4836323d7a4264a08efdb4a1ecb09340cf5cb2"
+      }
+    ]
+  },
+  {
+    "file": "fig06_decision_map.png",
+    "title": "[Scenario] Hubs opened by volume and hub fixed cost",
+    "sources": [
+      {
+        "file": "model_sensitivity_point.csv",
+        "sha256": "0446c93629afab559ede2034ed43e192284d11d66a371f579093437d6e4e128a"
+      }
+    ]
+  },
+  {
+    "file": "fig07_hub_use_s01.png",
+    "title": "[Scenario] S01 at 100\u00d7: 4 hubs carry 49% of shipments; H_SP is the busiest",
+    "sources": [
+      {
+        "file": "model_run.csv",
+        "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c"
+      },
+      {
+        "file": "model_scenario_hub.csv",
+        "sha256": "b0add903d5aaf1b0987a0967750a29ddb1127980f4d879347ccb63e00fd9c26b"
+      },
+      {
+        "file": "model_scenario_summary.csv",
+        "sha256": "54e3bdf4c98de32c2f0f24ef8e504678b496983d12cc957bd8cc3add92eaaf2a"
+      },
+      {
+        "file": "model_network_hub.csv",
+        "sha256": "3f924cb9c19a65ac6d6811d790fb98130a7ae5e3d65f8ffa278281631d91fa6f"
+      }
+    ]
+  },
+  {
+    "file": "fig08_delivery_days.png",
+    "title": "[Modeled] Hubs change mean delivery time by fractions of a day; the transit assumption adds 0.53 days",
+    "sources": [
+      {
+        "file": "model_run.csv",
+        "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c"
+      },
+      {
+        "file": "model_scenario_kpi.csv",
+        "sha256": "fe2c74f44eab91cfed99a8820cdd331caf2ba2aaa4ec8b990c839bb73ef02167"
+      }
+    ]
+  },
+  {
+    "file": "fig09_forecast_accuracy.png",
+    "title": "[Forecast] SES has the lowest error at every horizon",
+    "sources": [
+      {
+        "file": "model_forecast_metric.csv",
+        "sha256": "322dcac60c5a526ad977397f1886f1c87814197f38885bc7c0fbc7f5fe57686b"
+      }
+    ]
+  },
+  {
+    "file": "fig10_model_validation.png",
+    "title": "[Modeled] Freight model cuts holdout error by 65%; transit shares within \u00b14.2 points",
+    "sources": [
+      {
+        "file": "model_freight_fit_eval.csv",
+        "sha256": "8fdbee50cdad9c4e448d9fadc7061768dc55c38ff6481295479019a8c6ddf7af"
+      },
+      {
+        "file": "model_freight_fit.csv",
+        "sha256": "c1fcd19a39850be2625be33d358f3a0c870424955317fc41f5fb85035ac71ef9"
+      },
+      {
+        "file": "model_transit_calibration.csv",
+        "sha256": "740359b849d1d3c9dca90ed34d5fcce6b26db675c2d896980ed62f1d3c2c36bf"
+      },
+      {
+        "file": "model_transit_fit.csv",
+        "sha256": "ceb7cf32dbf0d2eba8a5334077cc0c6ebb320470a371069475fa5ae9be4ca789"
+      }
+    ]
+  }
+]
