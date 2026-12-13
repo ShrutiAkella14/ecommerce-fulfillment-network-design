@@ -142,7 +142,8 @@ def test_every_status_table_has_both_gates(conn):
     triggers = {(r[0], r[1]) for r in conn.execute(
         "SELECT tgrelid::regclass::text, tgname FROM pg_trigger WHERE NOT tgisinternal "
         "AND tgrelid::regclass::text LIKE 'model.%'").fetchall()}
-    assert triggers == {(f"model.{t}", "trg_status_gate") for t in (*CHILDREN, "scenario_summary", "scenario_kpi")}
+    assert triggers == {(f"model.{t}", "trg_status_gate") for t in (*CHILDREN, "scenario_summary", "scenario_kpi")} | {
+        ("model.final_run", "trg_final_run_is_pass"), ("model.run", "trg_frozen_run_stays_pass")}   # Phase 12 freeze guards
 
 
 KPI = {"shipments": 10.0, "actual_kg": 40.0, "mean_lead_days": 9.5, "tonne_km": 12.0, "avg_haul_km": 300.0}

@@ -11,7 +11,8 @@ WORKFLOW = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_te
 JOBS = WORKFLOW["jobs"]
 TEST_DB_MODULES = ["tests/integration/test_dq_fixtures.py", "tests/integration/test_status_gate.py",
                    "tests/integration/test_no_speedup_store.py", "tests/integration/test_run_timing_store.py",
-                   "tests/integration/test_kpi_store.py", "tests/integration/test_export_store.py"]
+                   "tests/integration/test_kpi_store.py", "tests/integration/test_export_store.py",
+                   "tests/integration/test_freeze_store.py"]
 
 
 def _runs(job: str) -> str:

@@ -159,11 +159,12 @@ def _columns(conn: psycopg.Connection, schema: str, table: str) -> list[str]:
 
 
 def model_tables(conn: psycopg.Connection) -> list[str]:
-    """model.* base tables with a run_id column, model.run excluded."""
+    """model.* base tables with a run_id column; model.run (exported on its own) and model.final_run (the frozen
+    list itself, committed as config/final_runs.yaml, Phase 12) are left out."""
     return [r[0] for r in conn.execute(
         "SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t "
         "USING (table_schema, table_name) WHERE t.table_type = 'BASE TABLE' AND c.table_schema = 'model' "
-        "AND c.column_name = 'run_id' AND c.table_name <> 'run' ORDER BY 1").fetchall()]
+        "AND c.column_name = 'run_id' AND c.table_name NOT IN ('run', 'final_run') ORDER BY 1").fetchall()]
 
 
 def check_runs(stored: Mapping[int, Mapping], final: Sequence[FinalRun]) -> list[str]:

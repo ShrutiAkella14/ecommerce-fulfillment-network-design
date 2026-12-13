@@ -49,6 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("no-speedup", help="CN-83 transit variant: S00, S01, S08 and the SW9 frontier with the design "
                         "transit step held at the July 2018 level (phi 0), compared with the latest PASS scenarios and "
                         "sensitivity runs; S00 / S01 cost must not change (run after scenarios)")
+    frz = commands.add_parser("freeze", help="Phase 12: load config/final_runs.yaml into model.final_run, the runs the bi "
+                              "model views show (each must be PASS and of the listed command)")
+    frz.add_argument("--check", action="store_true",
+                     help="compare model.final_run with config/final_runs.yaml; change nothing; exit 1 on a difference")
     commands.add_parser("figures", help="Phase 11: draw the 10 final figures from outputs/tables (checked against "
                         "run_manifest.json) into outputs/figures/*.png and outputs/figures/figures.json; no database")
     exp = commands.add_parser("export", help=EXPORT_HELP)
@@ -626,6 +630,41 @@ def _cmd_export(check: bool) -> int:
     return 0
 
 
+def _cmd_freeze(check: bool) -> int:
+    from hubnet import db
+    from hubnet import freeze as fz
+    from hubnet.config import project_root
+    from hubnet.export import ExportError, load_final_runs
+
+    root = project_root()
+    try:
+        final = load_final_runs(root)
+    except ExportError as exc:
+        print(f"freeze could not start: {exc}")
+        return 1
+    with db.connect() as conn:
+        if conn.execute("SELECT to_regclass('model.final_run')").fetchone()[0] is None:
+            print("freeze could not start: model.final_run does not exist; run: hubnet build-sql")
+            return 1
+        if check:
+            diffs = fz.differences(final, fz.stored(conn))
+            for line in diffs:
+                print(f"  DIFFERENT {line}")
+            print("model.final_run matches config/final_runs.yaml." if not diffs else f"{len(diffs)} difference(s).")
+            return 0 if not diffs else 1
+        try:
+            rows = fz.freeze(conn, final)
+        except fz.FreezeError as exc:
+            conn.rollback()
+            print(f"freeze refused (nothing changed): {exc}")
+            return 1
+        conn.commit()
+    for r in rows:
+        print(f"  {r.run_id:>5}  {r.command:<12} {r.role}")
+    print(f"model.final_run now holds {len(rows)} frozen runs from config/final_runs.yaml.")
+    return 0
+
+
 def _cmd_figures() -> int:
     from hubnet import figures as fg
     from hubnet.config import project_root
@@ -716,6 +755,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_export(args.check)
     if args.command == "figures":
         return _cmd_figures()
+    if args.command == "freeze":
+        return _cmd_freeze(args.check)
     if args.command == "run-all":
         return _cmd_run_all(args.database, args.until)
     if args.command == "compare":

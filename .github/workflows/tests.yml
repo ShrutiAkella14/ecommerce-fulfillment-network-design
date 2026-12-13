@@ -3,7 +3,7 @@
 #   database  the tests that only need an empty PostgreSQL test database and synthetic data:
 #             planted-defect fixtures for all 95 dq checks and R01-R03 (CN-81 part A), the status gate (CN-82)
 #             the no-speedup run storage (CN-83), run start times / inputs snapshot (Phase 11, step 19b),
-#             K29 / K30 storage (CN-84) and the outputs export (Phase 11, step 19f)
+#             K29 / K30 storage (CN-84), the outputs export (Phase 11, step 19f) and the freeze guards (Phase 12)
 # Not run here: tests/sql and the other tests/integration modules read the built olist_network database, and the
 # full rebuild (hubnet run-all + hubnet compare) needs the licensed Olist CSVs, which are never committed.
 # The postgres password below belongs to a throw-away CI container; it is not a project secret.
@@ -64,4 +64,4 @@ jobs:
           python -m pip install -r requirements.txt
           python -m pip install -e .
       - name: Test-database tests (synthetic fixtures, status gate, no-speedup storage)
-        run: python -m pytest tests/integration/test_dq_fixtures.py tests/integration/test_status_gate.py tests/integration/test_no_speedup_store.py tests/integration/test_run_timing_store.py tests/integration/test_kpi_store.py tests/integration/test_export_store.py -q
+        run: python -m pytest tests/integration/test_dq_fixtures.py tests/integration/test_status_gate.py tests/integration/test_no_speedup_store.py tests/integration/test_run_timing_store.py tests/integration/test_kpi_store.py tests/integration/test_export_store.py tests/integration/test_freeze_store.py -q

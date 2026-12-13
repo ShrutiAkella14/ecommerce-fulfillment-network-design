@@ -100,6 +100,7 @@ def test_two_exports_are_byte_identical_and_hold_only_frozen_runs(conn, tmp_path
 
     files = first.files
     assert "model_run.csv" in files and "mart_export_demo.csv" in files and "model_scenario_kpi.csv" in files
+    assert "model_final_run.csv" not in files                 # the frozen list is config, committed as YAML
     run_csv = files["model_run.csv"].decode()
     assert run_csv.splitlines()[0] == "run_id,command,git_commit,hubnet_version,status,note"
     assert len(run_csv.splitlines()) == 1 + len(ex.COMMANDS) and f"\n{other}," not in run_csv

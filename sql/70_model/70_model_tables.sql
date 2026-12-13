@@ -668,3 +668,55 @@ DROP TRIGGER IF EXISTS trg_status_gate ON model.scenario_kpi;
 CREATE TRIGGER trg_status_gate BEFORE INSERT OR UPDATE ON model.scenario_kpi
     FOR EACH ROW EXECUTE FUNCTION model.fn_kpi_requires_solved_source();
 COMMENT ON FUNCTION model.fn_kpi_requires_solved_source() IS 'CN-84 / CN-82 status gate: K29 / K30 rows only for an Optimal or Feasible scenario case';
+
+-- Phase 12, step 20a: the frozen runs of config/final_runs.yaml, loaded by `hubnet freeze` (never by build-sql:
+-- a fresh rebuild has other run ids). The bi model views read only these runs. A row needs its run to be PASS
+-- and of the listed command, and a frozen run cannot leave PASS or change command afterwards.
+CREATE TABLE IF NOT EXISTS model.final_run (
+    run_id   bigint  PRIMARY KEY REFERENCES model.run (run_id),
+    command  text    NOT NULL,
+    role     text    NOT NULL CHECK (length(trim(role)) > 0)
+);
+COMMENT ON TABLE model.final_run IS 'Phase 12: the frozen runs of config/final_runs.yaml (loaded by hubnet freeze); the bi model views read only these';
+
+CREATE OR REPLACE FUNCTION model.fn_final_run_is_pass() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    run_command text;
+    run_status  text;
+BEGIN
+    SELECT r.command, r.status INTO run_command, run_status FROM model.run r WHERE r.run_id = NEW.run_id;
+    IF run_command IS NULL THEN
+        RAISE EXCEPTION 'frozen run %: not in model.run', NEW.run_id USING ERRCODE = 'foreign_key_violation';
+    END IF;
+    IF run_command <> NEW.command THEN
+        RAISE EXCEPTION 'frozen run %: model.run says %, the list says %', NEW.run_id, run_command, NEW.command
+            USING ERRCODE = 'check_violation';
+    END IF;
+    IF run_status IS DISTINCT FROM 'PASS' THEN
+        RAISE EXCEPTION 'frozen run % (%): status %, not PASS', NEW.run_id, NEW.command, coalesce(run_status, 'unfinished')
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_final_run_is_pass ON model.final_run;
+CREATE TRIGGER trg_final_run_is_pass BEFORE INSERT OR UPDATE ON model.final_run
+    FOR EACH ROW EXECUTE FUNCTION model.fn_final_run_is_pass();
+
+CREATE OR REPLACE FUNCTION model.fn_frozen_run_stays_pass() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF (NEW.status IS DISTINCT FROM 'PASS' OR NEW.command <> OLD.command)
+       AND EXISTS (SELECT 1 FROM model.final_run f WHERE f.run_id = OLD.run_id) THEN
+        RAISE EXCEPTION 'run % is frozen (model.final_run): its status must stay PASS and its command %',
+            OLD.run_id, OLD.command USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
+END $$;
+
+DROP TRIGGER IF EXISTS trg_frozen_run_stays_pass ON model.run;
+CREATE TRIGGER trg_frozen_run_stays_pass BEFORE UPDATE OF status, command ON model.run
+    FOR EACH ROW EXECUTE FUNCTION model.fn_frozen_run_stays_pass();
+COMMENT ON FUNCTION model.fn_final_run_is_pass() IS 'Phase 12: a frozen run must exist, be PASS and match the listed command';
+COMMENT ON FUNCTION model.fn_frozen_run_stays_pass() IS 'Phase 12: a frozen run cannot leave PASS or change command';
