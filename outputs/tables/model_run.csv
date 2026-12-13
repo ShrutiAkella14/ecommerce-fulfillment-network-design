@@ -1,0 +1,10 @@
+run_id,command,git_commit,hubnet_version,status,note
+116,fit-freight,6379599,0.1.0,PASS,all gates pass
+117,fit-transit,6379599,0.1.0,PASS,all gates pass
+191,forecast,5668be6,0.1.0,PASS,all checks pass; regions sum -0.9% vs national central
+614,sensitivity,5cf18c0,0.1.0,PASS,all points checked
+615,scenarios,5cf18c0,0.1.0,PASS,all cases checked
+616,sensitivity,5cf18c0,0.1.0,PASS,all points checked
+858,no-speedup,28a63ff,0.1.0,PASS,all cases checked
+883,inputs,a31ba18,0.1.0,PASS,all checks pass
+908,kpis,f126860,0.1.0,PASS,all cases checked

@@ -1,0 +1,242 @@
+run_id,param_key,value,low,high,unit,class,source,is_pointer
+614,firstmile.axles,2.0,2.0,2.0,axles,ASM,Light 2-axle collection truck,false
+614,firstmile.parcels_per_route,300.0,150.0,600.0,parcels/route,ASM,Parcels collected per daily route,false
+614,firstmile.route_km_per_day,120.0,60.0,200.0,km/day,ASM,"Collection route from sellers to the hub, priced with the ANTT table",false
+614,hub.area_m2_l,15000.0,15000.0,15000.0,m2,ASM,"Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale",false
+614,hub.area_m2_s,5000.0,5000.0,5000.0,m2,ASM,Small hub; condominium module sizes,false
+614,hub.dwell_hours,12.0,6.0,24.0,h,ASM,Cross-docks turn freight within the day,false
+614,hub.fixed_staff_fte_l,12.0,6.0,24.0,FTE,ASM,"Management, security, admin for a large hub",false
+614,hub.fixed_staff_fte_s,6.0,3.0,12.0,FTE,ASM,"Management, security, admin for a small hub",false
+614,hub.handling_parcels_per_worker_day,300.0,150.0,875.0,parcels/worker-day,ASM,High = Mercado Livre Cajamar automated level (~875); manual sorting lower,false
+614,hub.occupancy_addon_share,0.2,0.1,0.3,share of rent,ASM,Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost,false
+614,hub.operating_days_per_year,300.0,250.0,360.0,days/yr,ASM,Cross-dock operating calendar,false
+614,hub.rent,20.361566366277252,,,R$/m2/month (base-year),EXT,D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state,true
+614,hub.throughput_parcels_per_m2_day,2.0,1.0,4.0,parcels/m2/day,ASM,"Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)",false
+614,labor.employer_charge_rate,0.7,0.37,1.03,share of salary,EXT,Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real),false
+614,labor.minimum_wage_brl_month,954.0,954.0,954.0,R$/month,EXT,Brazil minimum wage 2018 (Decreto 9.255/2017),false
+614,labor.wage_to_minimum_ratio,1.22,1.0,1.5,ratio,ASM,"Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621",false
+614,labor.workdays_per_month,22.0,20.0,26.0,days/month,ASM,Standard working month,false
+614,linehaul.axles,5.0,5.0,6.0,axles,ASM,"Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle",false
+614,linehaul.circuity,1.23,1.12,1.35,road km per great-circle km,EXT,"Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km",false
+614,linehaul.driving_hours_per_day,10.0,8.0,12.0,h/day,EXT,Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement),false
+614,linehaul.empty_return_share,1.0,0.38,1.0,share of trips,ASM,Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source),false
+614,linehaul.load_factor,0.7,0.5,0.9,share of truck capacity,ASM,No public source for parcel linehaul cube use; swept by SW4,false
+614,linehaul.speed_kmh,65.0,50.0,70.0,km/h,EXT,ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles,false
+614,linehaul.tariff,,,,R$/km/axle by distance band (base-year),EXT,D6: ANTT Resolucao 5.820/2018 general cargo,true
+614,linehaul.trailer_volume_m3,90.0,80.0,100.0,m3,EXT,"Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)",false
+614,network.candidate_threshold_share,0.005,0.0,0.005,share of national kg,ASM,Spec 13: candidate states >= 0.5% of base-year kg; check at 0%,false
+614,network.departures_per_week,3.0,1.0,6.0,departures/week,ASM,Minimum departures on an active lane; SW6 grid,false
+614,network.l_max_km,1200.0,600.0,1500.0,km,ASM,Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value,false
+614,network.rho,1.9,1.3,2.2,ratio,ASM,Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value,false
+614,parcel.cubic_divisor_cm3_per_kg,6000.0,6000.0,6000.0,cm3/kg,EXT,Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3),false
+614,solver.gap_rel,0.0001,,,ratio,CFG,config/base.yaml,false
+614,solver.seed,42.0,,,seed,CFG,config/base.yaml,false
+614,solver.threads,1.0,,,threads,CFG,config/base.yaml,false
+614,solver.time_limit_s,600.0,,,s,CFG,config/base.yaml,false
+614,source_run.fit-freight,116.0,,,run_id,CFG,latest PASS run,false
+614,source_run.fit-transit,117.0,,,run_id,CFG,latest PASS run,false
+614,source_run.forecast,191.0,,,run_id,CFG,latest PASS run,false
+614,volume_level.observed,1.0,,,x design volume,CFG,config/base.yaml,false
+614,volume_level.scaled,100.0,,,x design volume,CFG,config/base.yaml,false
+615,firstmile.axles,2.0,2.0,2.0,axles,ASM,Light 2-axle collection truck,false
+615,firstmile.parcels_per_route,300.0,150.0,600.0,parcels/route,ASM,Parcels collected per daily route,false
+615,firstmile.route_km_per_day,120.0,60.0,200.0,km/day,ASM,"Collection route from sellers to the hub, priced with the ANTT table",false
+615,hub.area_m2_l,15000.0,15000.0,15000.0,m2,ASM,"Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale",false
+615,hub.area_m2_s,5000.0,5000.0,5000.0,m2,ASM,Small hub; condominium module sizes,false
+615,hub.dwell_hours,12.0,6.0,24.0,h,ASM,Cross-docks turn freight within the day,false
+615,hub.fixed_staff_fte_l,12.0,6.0,24.0,FTE,ASM,"Management, security, admin for a large hub",false
+615,hub.fixed_staff_fte_s,6.0,3.0,12.0,FTE,ASM,"Management, security, admin for a small hub",false
+615,hub.handling_parcels_per_worker_day,300.0,150.0,875.0,parcels/worker-day,ASM,High = Mercado Livre Cajamar automated level (~875); manual sorting lower,false
+615,hub.occupancy_addon_share,0.2,0.1,0.3,share of rent,ASM,Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost,false
+615,hub.operating_days_per_year,300.0,250.0,360.0,days/yr,ASM,Cross-dock operating calendar,false
+615,hub.rent,20.361566366277252,,,R$/m2/month (base-year),EXT,D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state,true
+615,hub.throughput_parcels_per_m2_day,2.0,1.0,4.0,parcels/m2/day,ASM,"Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)",false
+615,labor.employer_charge_rate,0.7,0.37,1.03,share of salary,EXT,Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real),false
+615,labor.minimum_wage_brl_month,954.0,954.0,954.0,R$/month,EXT,Brazil minimum wage 2018 (Decreto 9.255/2017),false
+615,labor.wage_to_minimum_ratio,1.22,1.0,1.5,ratio,ASM,"Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621",false
+615,labor.workdays_per_month,22.0,20.0,26.0,days/month,ASM,Standard working month,false
+615,linehaul.axles,5.0,5.0,6.0,axles,ASM,"Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle",false
+615,linehaul.circuity,1.23,1.12,1.35,road km per great-circle km,EXT,"Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km",false
+615,linehaul.driving_hours_per_day,10.0,8.0,12.0,h/day,EXT,Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement),false
+615,linehaul.empty_return_share,1.0,0.38,1.0,share of trips,ASM,Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source),false
+615,linehaul.load_factor,0.7,0.5,0.9,share of truck capacity,ASM,No public source for parcel linehaul cube use; swept by SW4,false
+615,linehaul.speed_kmh,65.0,50.0,70.0,km/h,EXT,ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles,false
+615,linehaul.tariff,,,,R$/km/axle by distance band (base-year),EXT,D6: ANTT Resolucao 5.820/2018 general cargo,true
+615,linehaul.trailer_volume_m3,90.0,80.0,100.0,m3,EXT,"Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)",false
+615,network.candidate_threshold_share,0.005,0.0,0.005,share of national kg,ASM,Spec 13: candidate states >= 0.5% of base-year kg; check at 0%,false
+615,network.departures_per_week,3.0,1.0,6.0,departures/week,ASM,Minimum departures on an active lane; SW6 grid,false
+615,network.l_max_km,1200.0,600.0,1500.0,km,ASM,Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value,false
+615,network.rho,1.9,1.3,2.2,ratio,ASM,Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value,false
+615,parcel.cubic_divisor_cm3_per_kg,6000.0,6000.0,6000.0,cm3/kg,EXT,Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3),false
+615,solver.gap_rel,0.0001,,,ratio,CFG,config/base.yaml,false
+615,solver.seed,42.0,,,seed,CFG,config/base.yaml,false
+615,solver.threads,1.0,,,threads,CFG,config/base.yaml,false
+615,solver.time_limit_s,600.0,,,s,CFG,config/base.yaml,false
+615,source_run.fit-freight,116.0,,,run_id,CFG,latest PASS run,false
+615,source_run.fit-transit,117.0,,,run_id,CFG,latest PASS run,false
+615,source_run.forecast,191.0,,,run_id,CFG,latest PASS run,false
+615,volume_level.observed,1.0,,,x design volume,CFG,config/base.yaml,false
+615,volume_level.scaled,100.0,,,x design volume,CFG,config/base.yaml,false
+616,firstmile.axles,2.0,2.0,2.0,axles,ASM,Light 2-axle collection truck,false
+616,firstmile.parcels_per_route,300.0,150.0,600.0,parcels/route,ASM,Parcels collected per daily route,false
+616,firstmile.route_km_per_day,120.0,60.0,200.0,km/day,ASM,"Collection route from sellers to the hub, priced with the ANTT table",false
+616,hub.area_m2_l,15000.0,15000.0,15000.0,m2,ASM,"Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale",false
+616,hub.area_m2_s,5000.0,5000.0,5000.0,m2,ASM,Small hub; condominium module sizes,false
+616,hub.dwell_hours,12.0,6.0,24.0,h,ASM,Cross-docks turn freight within the day,false
+616,hub.fixed_staff_fte_l,12.0,6.0,24.0,FTE,ASM,"Management, security, admin for a large hub",false
+616,hub.fixed_staff_fte_s,6.0,3.0,12.0,FTE,ASM,"Management, security, admin for a small hub",false
+616,hub.handling_parcels_per_worker_day,300.0,150.0,875.0,parcels/worker-day,ASM,High = Mercado Livre Cajamar automated level (~875); manual sorting lower,false
+616,hub.occupancy_addon_share,0.2,0.1,0.3,share of rent,ASM,Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost,false
+616,hub.operating_days_per_year,300.0,250.0,360.0,days/yr,ASM,Cross-dock operating calendar,false
+616,hub.rent,20.361566366277252,,,R$/m2/month (base-year),EXT,D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state,true
+616,hub.throughput_parcels_per_m2_day,2.0,1.0,4.0,parcels/m2/day,ASM,"Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)",false
+616,labor.employer_charge_rate,0.7,0.37,1.03,share of salary,EXT,Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real),false
+616,labor.minimum_wage_brl_month,954.0,954.0,954.0,R$/month,EXT,Brazil minimum wage 2018 (Decreto 9.255/2017),false
+616,labor.wage_to_minimum_ratio,1.22,1.0,1.5,ratio,ASM,"Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621",false
+616,labor.workdays_per_month,22.0,20.0,26.0,days/month,ASM,Standard working month,false
+616,linehaul.axles,5.0,5.0,6.0,axles,ASM,"Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle",false
+616,linehaul.circuity,1.23,1.12,1.35,road km per great-circle km,EXT,"Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km",false
+616,linehaul.driving_hours_per_day,10.0,8.0,12.0,h/day,EXT,Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement),false
+616,linehaul.empty_return_share,1.0,0.38,1.0,share of trips,ASM,Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source),false
+616,linehaul.load_factor,0.7,0.5,0.9,share of truck capacity,ASM,No public source for parcel linehaul cube use; swept by SW4,false
+616,linehaul.speed_kmh,65.0,50.0,70.0,km/h,EXT,ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles,false
+616,linehaul.tariff,,,,R$/km/axle by distance band (base-year),EXT,D6: ANTT Resolucao 5.820/2018 general cargo,true
+616,linehaul.trailer_volume_m3,90.0,80.0,100.0,m3,EXT,"Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)",false
+616,network.candidate_threshold_share,0.005,0.0,0.005,share of national kg,ASM,Spec 13: candidate states >= 0.5% of base-year kg; check at 0%,false
+616,network.departures_per_week,3.0,1.0,6.0,departures/week,ASM,Minimum departures on an active lane; SW6 grid,false
+616,network.l_max_km,1200.0,600.0,1500.0,km,ASM,Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value,false
+616,network.rho,1.9,1.3,2.2,ratio,ASM,Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value,false
+616,parcel.cubic_divisor_cm3_per_kg,6000.0,6000.0,6000.0,cm3/kg,EXT,Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3),false
+616,solver.gap_rel,0.0001,,,ratio,CFG,config/base.yaml,false
+616,solver.seed,42.0,,,seed,CFG,config/base.yaml,false
+616,solver.threads,1.0,,,threads,CFG,config/base.yaml,false
+616,solver.time_limit_s,600.0,,,s,CFG,config/base.yaml,false
+616,source_run.fit-freight,116.0,,,run_id,CFG,latest PASS run,false
+616,source_run.fit-transit,117.0,,,run_id,CFG,latest PASS run,false
+616,source_run.forecast,191.0,,,run_id,CFG,latest PASS run,false
+616,volume_level.observed,1.0,,,x design volume,CFG,config/base.yaml,false
+616,volume_level.scaled,100.0,,,x design volume,CFG,config/base.yaml,false
+858,base_run.scenarios,615.0,,,run_id,CFG,latest PASS scenarios run compared with,false
+858,base_run.sensitivity,616.0,,,run_id,CFG,latest PASS sensitivity run compared with,false
+858,firstmile.axles,2.0,2.0,2.0,axles,ASM,Light 2-axle collection truck,false
+858,firstmile.parcels_per_route,300.0,150.0,600.0,parcels/route,ASM,Parcels collected per daily route,false
+858,firstmile.route_km_per_day,120.0,60.0,200.0,km/day,ASM,"Collection route from sellers to the hub, priced with the ANTT table",false
+858,hub.area_m2_l,15000.0,15000.0,15000.0,m2,ASM,"Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale",false
+858,hub.area_m2_s,5000.0,5000.0,5000.0,m2,ASM,Small hub; condominium module sizes,false
+858,hub.dwell_hours,12.0,6.0,24.0,h,ASM,Cross-docks turn freight within the day,false
+858,hub.fixed_staff_fte_l,12.0,6.0,24.0,FTE,ASM,"Management, security, admin for a large hub",false
+858,hub.fixed_staff_fte_s,6.0,3.0,12.0,FTE,ASM,"Management, security, admin for a small hub",false
+858,hub.handling_parcels_per_worker_day,300.0,150.0,875.0,parcels/worker-day,ASM,High = Mercado Livre Cajamar automated level (~875); manual sorting lower,false
+858,hub.occupancy_addon_share,0.2,0.1,0.3,share of rent,ASM,Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost,false
+858,hub.operating_days_per_year,300.0,250.0,360.0,days/yr,ASM,Cross-dock operating calendar,false
+858,hub.rent,20.361566366277252,,,R$/m2/month (base-year),EXT,D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state,true
+858,hub.throughput_parcels_per_m2_day,2.0,1.0,4.0,parcels/m2/day,ASM,"Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)",false
+858,labor.employer_charge_rate,0.7,0.37,1.03,share of salary,EXT,Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real),false
+858,labor.minimum_wage_brl_month,954.0,954.0,954.0,R$/month,EXT,Brazil minimum wage 2018 (Decreto 9.255/2017),false
+858,labor.wage_to_minimum_ratio,1.22,1.0,1.5,ratio,ASM,"Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621",false
+858,labor.workdays_per_month,22.0,20.0,26.0,days/month,ASM,Standard working month,false
+858,linehaul.axles,5.0,5.0,6.0,axles,ASM,"Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle",false
+858,linehaul.circuity,1.23,1.12,1.35,road km per great-circle km,EXT,"Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km",false
+858,linehaul.driving_hours_per_day,10.0,8.0,12.0,h/day,EXT,Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement),false
+858,linehaul.empty_return_share,1.0,0.38,1.0,share of trips,ASM,Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source),false
+858,linehaul.load_factor,0.7,0.5,0.9,share of truck capacity,ASM,No public source for parcel linehaul cube use; swept by SW4,false
+858,linehaul.speed_kmh,65.0,50.0,70.0,km/h,EXT,ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles,false
+858,linehaul.tariff,,,,R$/km/axle by distance band (base-year),EXT,D6: ANTT Resolucao 5.820/2018 general cargo,true
+858,linehaul.trailer_volume_m3,90.0,80.0,100.0,m3,EXT,"Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)",false
+858,network.candidate_threshold_share,0.005,0.0,0.005,share of national kg,ASM,Spec 13: candidate states >= 0.5% of base-year kg; check at 0%,false
+858,network.departures_per_week,3.0,1.0,6.0,departures/week,ASM,Minimum departures on an active lane; SW6 grid,false
+858,network.l_max_km,1200.0,600.0,1500.0,km,ASM,Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value,false
+858,network.rho,1.9,1.3,2.2,ratio,ASM,Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value,false
+858,parcel.cubic_divisor_cm3_per_kg,6000.0,6000.0,6000.0,cm3/kg,EXT,Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3),false
+858,solver.gap_rel,0.0001,,,ratio,CFG,config/base.yaml,false
+858,solver.seed,42.0,,,seed,CFG,config/base.yaml,false
+858,solver.threads,1.0,,,threads,CFG,config/base.yaml,false
+858,solver.time_limit_s,600.0,,,s,CFG,config/base.yaml,false
+858,source_run.fit-freight,116.0,,,run_id,CFG,latest PASS run,false
+858,source_run.fit-transit,117.0,,,run_id,CFG,latest PASS run,false
+858,source_run.forecast,191.0,,,run_id,CFG,latest PASS run,false
+858,transit.design_shift,-0.31996806151730683,,,log days,CFG,CN-83: July 2018 month effect,false
+858,transit.design_shift_base,-0.40543397415396254,,,log days,CFG,stored design_shift of the transit run,false
+858,transit.design_trend_phi,0.0,,,phi,CFG,CN-83 variant (base: stored trend_phi),false
+858,volume_level.observed,1.0,,,x design volume,CFG,config/base.yaml,false
+858,volume_level.scaled,100.0,,,x design volume,CFG,config/base.yaml,false
+883,firstmile.axles,2.0,2.0,2.0,axles,ASM,Light 2-axle collection truck,false
+883,firstmile.parcels_per_route,300.0,150.0,600.0,parcels/route,ASM,Parcels collected per daily route,false
+883,firstmile.route_km_per_day,120.0,60.0,200.0,km/day,ASM,"Collection route from sellers to the hub, priced with the ANTT table",false
+883,hub.area_m2_l,15000.0,15000.0,15000.0,m2,ASM,"Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale",false
+883,hub.area_m2_s,5000.0,5000.0,5000.0,m2,ASM,Small hub; condominium module sizes,false
+883,hub.dwell_hours,12.0,6.0,24.0,h,ASM,Cross-docks turn freight within the day,false
+883,hub.fixed_staff_fte_l,12.0,6.0,24.0,FTE,ASM,"Management, security, admin for a large hub",false
+883,hub.fixed_staff_fte_s,6.0,3.0,12.0,FTE,ASM,"Management, security, admin for a small hub",false
+883,hub.handling_parcels_per_worker_day,300.0,150.0,875.0,parcels/worker-day,ASM,High = Mercado Livre Cajamar automated level (~875); manual sorting lower,false
+883,hub.occupancy_addon_share,0.2,0.1,0.3,share of rent,ASM,Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost,false
+883,hub.operating_days_per_year,300.0,250.0,360.0,days/yr,ASM,Cross-dock operating calendar,false
+883,hub.rent,20.361566366277252,,,R$/m2/month (base-year),EXT,D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state,true
+883,hub.throughput_parcels_per_m2_day,2.0,1.0,4.0,parcels/m2/day,ASM,"Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)",false
+883,labor.employer_charge_rate,0.7,0.37,1.03,share of salary,EXT,Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real),false
+883,labor.minimum_wage_brl_month,954.0,954.0,954.0,R$/month,EXT,Brazil minimum wage 2018 (Decreto 9.255/2017),false
+883,labor.wage_to_minimum_ratio,1.22,1.0,1.5,ratio,ASM,"Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621",false
+883,labor.workdays_per_month,22.0,20.0,26.0,days/month,ASM,Standard working month,false
+883,linehaul.axles,5.0,5.0,6.0,axles,ASM,"Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle",false
+883,linehaul.circuity,1.23,1.12,1.35,road km per great-circle km,EXT,"Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km",false
+883,linehaul.driving_hours_per_day,10.0,8.0,12.0,h/day,EXT,Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement),false
+883,linehaul.empty_return_share,1.0,0.38,1.0,share of trips,ASM,Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source),false
+883,linehaul.load_factor,0.7,0.5,0.9,share of truck capacity,ASM,No public source for parcel linehaul cube use; swept by SW4,false
+883,linehaul.speed_kmh,65.0,50.0,70.0,km/h,EXT,ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles,false
+883,linehaul.tariff,,,,R$/km/axle by distance band (base-year),EXT,D6: ANTT Resolucao 5.820/2018 general cargo,true
+883,linehaul.trailer_volume_m3,90.0,80.0,100.0,m3,EXT,"Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)",false
+883,network.candidate_threshold_share,0.005,0.0,0.005,share of national kg,ASM,Spec 13: candidate states >= 0.5% of base-year kg; check at 0%,false
+883,network.departures_per_week,3.0,1.0,6.0,departures/week,ASM,Minimum departures on an active lane; SW6 grid,false
+883,network.l_max_km,1200.0,600.0,1500.0,km,ASM,Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value,false
+883,network.rho,1.9,1.3,2.2,ratio,ASM,Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value,false
+883,parcel.cubic_divisor_cm3_per_kg,6000.0,6000.0,6000.0,cm3/kg,EXT,Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3),false
+883,solver.gap_rel,0.0001,,,ratio,CFG,config/base.yaml,false
+883,solver.seed,42.0,,,seed,CFG,config/base.yaml,false
+883,solver.threads,1.0,,,threads,CFG,config/base.yaml,false
+883,solver.time_limit_s,600.0,,,s,CFG,config/base.yaml,false
+883,source_run.fit-freight,116.0,,,run_id,CFG,latest PASS run,false
+883,source_run.fit-transit,117.0,,,run_id,CFG,latest PASS run,false
+883,source_run.forecast,191.0,,,run_id,CFG,latest PASS run,false
+883,volume_level.observed,1.0,,,x design volume,CFG,config/base.yaml,false
+883,volume_level.scaled,100.0,,,x design volume,CFG,config/base.yaml,false
+908,firstmile.axles,2.0,2.0,2.0,axles,ASM,Light 2-axle collection truck,false
+908,firstmile.parcels_per_route,300.0,150.0,600.0,parcels/route,ASM,Parcels collected per daily route,false
+908,firstmile.route_km_per_day,120.0,60.0,200.0,km/day,ASM,"Collection route from sellers to the hub, priced with the ANTT table",false
+908,hub.area_m2_l,15000.0,15000.0,15000.0,m2,ASM,"Large hub; Mercado Livre cross-docks are 50,000 m2 at national scale",false
+908,hub.area_m2_s,5000.0,5000.0,5000.0,m2,ASM,Small hub; condominium module sizes,false
+908,hub.dwell_hours,12.0,6.0,24.0,h,ASM,Cross-docks turn freight within the day,false
+908,hub.fixed_staff_fte_l,12.0,6.0,24.0,FTE,ASM,"Management, security, admin for a large hub",false
+908,hub.fixed_staff_fte_s,6.0,3.0,12.0,FTE,ASM,"Management, security, admin for a small hub",false
+908,hub.handling_parcels_per_worker_day,300.0,150.0,875.0,parcels/worker-day,ASM,High = Mercado Livre Cajamar automated level (~875); manual sorting lower,false
+908,hub.occupancy_addon_share,0.2,0.1,0.3,share of rent,ASM,Condominium fee + IPTU; listing R$ 6 on R$ 30 rent; ILOS occupancy ~half of storage cost,false
+908,hub.operating_days_per_year,300.0,250.0,360.0,days/yr,ASM,Cross-dock operating calendar,false
+908,hub.rent,20.361566366277252,,,R$/m2/month (base-year),EXT,D7: Colliers Q3 2017 national asking rent; low/high = cheapest/most expensive state,true
+908,hub.throughput_parcels_per_m2_day,2.0,1.0,4.0,parcels/m2/day,ASM,"Below Mercado Livre Cajamar automated level (~3-4: >50,000 m2, 150-200k deliveries/day)",false
+908,labor.employer_charge_rate,0.7,0.37,1.03,share of salary,EXT,Senado TD 288: 25.82%-102.60%; ~37% statutory minimum (Lucro Presumido/Real),false
+908,labor.minimum_wage_brl_month,954.0,954.0,954.0,R$/month,EXT,Brazil minimum wage 2018 (Decreto 9.255/2017),false
+908,labor.wage_to_minimum_ratio,1.22,1.0,1.5,ratio,ASM,"Logistics assistant: 2026 CAGED average R$ 1,975.03 / 2026 minimum R$ 1,621",false
+908,labor.workdays_per_month,22.0,20.0,26.0,days/month,ASM,Standard working month,false
+908,linehaul.axles,5.0,5.0,6.0,axles,ASM,"Tractor 4x2 + 3-axle box semi-trailer (2S3), common general-cargo combination; ANTT rate is per axle",false
+908,linehaul.circuity,1.23,1.12,1.35,road km per great-circle km,EXT,"Ballou, Rahardja & Sakai (2002) Brazil 1.23 (SD 0.11); high = Brazilian study 1.345 under 891 km",false
+908,linehaul.driving_hours_per_day,10.0,8.0,12.0,h/day,EXT,Lei 13.103/2015 art. 235-C: 8 h + up to 2 h overtime (4 h by collective agreement),false
+908,linehaul.empty_return_share,1.0,0.38,1.0,share of trips,ASM,Olist flows run one way (out of SP); low = industry estimate of ~38% empty running (weak source),false
+908,linehaul.load_factor,0.7,0.5,0.9,share of truck capacity,ASM,No public source for parcel linehaul cube use; swept by SW4,false
+908,linehaul.speed_kmh,65.0,50.0,70.0,km/h,EXT,ESALQ-LOG/USP technical report 2 for ANTT: median 65 km/h for 5+ axles,false
+908,linehaul.tariff,,,,R$/km/axle by distance band (base-year),EXT,D6: ANTT Resolucao 5.820/2018 general cargo,true
+908,linehaul.trailer_volume_m3,90.0,80.0,100.0,m3,EXT,"Box semi-trailer, internal 13.62 x 2.46 x 2.70 m, 90 m3, payload 31,400 kg (DSV Brazil trailer specs)",false
+908,network.candidate_threshold_share,0.005,0.0,0.005,share of national kg,ASM,Spec 13: candidate states >= 0.5% of base-year kg; check at 0%,false
+908,network.departures_per_week,3.0,1.0,6.0,departures/week,ASM,Minimum departures on an active lane; SW6 grid,false
+908,network.l_max_km,1200.0,600.0,1500.0,km,ASM,Spec 13 max hub-to-customer great-circle distance; CN-77: 600 failed the pruning check at V=100 (Salvador hub hidden); 1200 is the first level whose check at 1500 passes; low = original spec value,false
+908,network.rho,1.9,1.3,2.2,ratio,ASM,Spec 13 max detour ratio via hub; CN-77: raised with l_max_km; pruning check at 2.2; low = original spec value,false
+908,parcel.cubic_divisor_cm3_per_kg,6000.0,6000.0,6000.0,cm3/kg,EXT,Correios/IATA cubic-weight divisor 6000 (166.7 kg per m3),false
+908,solver.gap_rel,0.0001,,,ratio,CFG,config/base.yaml,false
+908,solver.seed,42.0,,,seed,CFG,config/base.yaml,false
+908,solver.threads,1.0,,,threads,CFG,config/base.yaml,false
+908,solver.time_limit_s,600.0,,,s,CFG,config/base.yaml,false
+908,source_run.fit-freight,116.0,,,run_id,CFG,latest PASS run,false
+908,source_run.fit-transit,117.0,,,run_id,CFG,latest PASS run,false
+908,source_run.forecast,191.0,,,run_id,CFG,latest PASS run,false
+908,source_run.no-speedup,858.0,,,run_id,CFG,latest PASS run,false
+908,source_run.scenarios,615.0,,,run_id,CFG,latest PASS run,false
+908,volume_level.observed,1.0,,,x design volume,CFG,config/base.yaml,false
+908,volume_level.scaled,100.0,,,x design volume,CFG,config/base.yaml,false

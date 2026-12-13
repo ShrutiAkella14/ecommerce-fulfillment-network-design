@@ -1,0 +1,972 @@
+{
+  "config_sha256": {
+    "config/base.yaml": "b8d5b198054b11054a5183115a8b3f0b93ea301867405c689ee8dc602d62b054",
+    "config/final_runs.yaml": "3694f7fab3da113a20139320b489a9b01ce170400f92237a8a678d66f1dac116",
+    "config/parameters.yaml": "70e168e55052255e4c3f8c667f4adf41b1700c7d4047fc5fd8efee6eb2270925",
+    "config/raw_files.yaml": "669902820ab1aa9f2cfcc3a9c7e36c27ac04c9b02b2d2496465b3cf6a2f3f74c",
+    "config/scenarios.yaml": "bbeb83719fe041eb8f41c660c2f31f5dc4297bdd6ef1365fd229fc9b4ef4c275",
+    "config/sensitivity.yaml": "9c417085fd05519ab145e6df86c31ba50cf84444827aae4b480de84a3671266c"
+  },
+  "excluded": [
+    {
+      "reason": "one row per shipment (order x seller): not an aggregate",
+      "table": "mart.shipment_model_frame"
+    },
+    {
+      "reason": "view over mart.lane_state_base_year; its rows are in that file",
+      "table": "mart.lane_exceptions"
+    },
+    {
+      "reason": "only the runs in config/final_runs.yaml are exported",
+      "table": "model.* rows of other runs"
+    }
+  ],
+  "export": {
+    "commit": "3b4c7de",
+    "exported_at": "2026-12-13T00:58:26+00:00",
+    "tree_clean": true
+  },
+  "hubnet_version": "0.1.0",
+  "packages": {
+    "PyYAML": "6.0.2",
+    "SQLAlchemy": "2.0.36",
+    "highspy": "1.16.1",
+    "matplotlib": "3.9.2",
+    "numpy": "2.1.3",
+    "pandas": "2.2.3",
+    "psycopg": "3.2.3",
+    "pulp": "2.9.0",
+    "statsmodels": "0.14.4"
+  },
+  "python": "3.12.4",
+  "runs": [
+    {
+      "command": "fit-freight",
+      "duration_s": 0.0,
+      "finished_at": "2026-12-02T02:42:38.437768+00:00",
+      "git_commit": "6379599",
+      "hubnet_version": "0.1.0",
+      "note": "all gates pass",
+      "role": "freight-paid model FM1 (Phase 6)",
+      "run_id": 116,
+      "started_at": "2026-12-02T02:42:38.414324+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "fit-transit",
+      "duration_s": 0.3,
+      "finished_at": "2026-12-02T02:42:47.516696+00:00",
+      "git_commit": "6379599",
+      "hubnet_version": "0.1.0",
+      "note": "all gates pass",
+      "role": "transit-time model TM1 and residuals (Phase 6)",
+      "run_id": 117,
+      "started_at": "2026-12-02T02:42:47.174963+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "forecast",
+      "duration_s": 0.0,
+      "finished_at": "2026-12-02T03:27:13.312461+00:00",
+      "git_commit": "5668be6",
+      "hubnet_version": "0.1.0",
+      "note": "all checks pass; regions sum -0.9% vs national central",
+      "role": "regional demand forecast and design-year growth band (Phase 7)",
+      "run_id": 191,
+      "started_at": "2026-12-02T03:27:13.273371+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "sensitivity",
+      "duration_s": 0.0,
+      "finished_at": "2026-12-04T06:48:11.961466+00:00",
+      "git_commit": "5cf18c0",
+      "hubnet_version": "0.1.0",
+      "note": "all points checked",
+      "role": "SW1 volume sweep and break-even switch points (Phase 9)",
+      "run_id": 614,
+      "started_at": "2026-12-04T06:48:11.944161+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "scenarios",
+      "duration_s": 10.2,
+      "finished_at": "2026-12-04T06:53:52.207576+00:00",
+      "git_commit": "5cf18c0",
+      "hubnet_version": "0.1.0",
+      "note": "all cases checked",
+      "role": "scenarios S00-S09 at observed and scaled volume (Phase 9)",
+      "run_id": 615,
+      "started_at": "2026-12-04T06:53:41.980027+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "sensitivity",
+      "duration_s": 0.1,
+      "finished_at": "2026-12-04T07:40:12.452595+00:00",
+      "git_commit": "5cf18c0",
+      "hubnet_version": "0.1.0",
+      "note": "all points checked",
+      "role": "sweeps SW2-SW9 and decision map DM1 (Phase 9)",
+      "run_id": 616,
+      "started_at": "2026-12-04T07:40:12.357446+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "no-speedup",
+      "duration_s": 3.3,
+      "finished_at": "2026-12-06T00:11:35.826494+00:00",
+      "git_commit": "28a63ff",
+      "hubnet_version": "0.1.0",
+      "note": "all cases checked",
+      "role": "CN-83 no-further-speed-up transit variant of S00, S01, S08 and SW9 (Phase 10)",
+      "run_id": 858,
+      "started_at": "2026-12-06T00:11:32.497495+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "inputs",
+      "duration_s": 9.4,
+      "finished_at": "2026-12-06T04:03:53.771208+00:00",
+      "git_commit": "a31ba18",
+      "hubnet_version": "0.1.0",
+      "note": "all checks pass",
+      "role": "stored network inputs under CN-77, with parameter snapshot (Phase 11, step 19c)",
+      "run_id": 883,
+      "started_at": "2026-12-06T04:03:44.408757+00:00",
+      "status": "PASS"
+    },
+    {
+      "command": "kpis",
+      "duration_s": 8.7,
+      "finished_at": "2026-12-13T00:43:05.804198+00:00",
+      "git_commit": "f126860",
+      "hubnet_version": "0.1.0",
+      "note": "all cases checked",
+      "role": "CN-84 K29 mean delivery days and K30 tonne-km per solved case of 615 and 858 (Phase 11, step 19e)",
+      "run_id": 908,
+      "started_at": "2026-12-13T00:42:57.143954+00:00",
+      "status": "PASS"
+    }
+  ],
+  "schema_version": 1,
+  "solver": {
+    "gap_rel": 0.0001,
+    "name": "highs",
+    "seed": 42,
+    "threads": 1,
+    "time_limit_s": 600.0
+  },
+  "status_counts": {
+    "model.run": {
+      "116": {
+        "PASS": 1
+      },
+      "117": {
+        "PASS": 1
+      },
+      "191": {
+        "PASS": 1
+      },
+      "614": {
+        "PASS": 1
+      },
+      "615": {
+        "PASS": 1
+      },
+      "616": {
+        "PASS": 1
+      },
+      "858": {
+        "PASS": 1
+      },
+      "883": {
+        "PASS": 1
+      },
+      "908": {
+        "PASS": 1
+      }
+    },
+    "model.scenario_summary": {
+      "615": {
+        "NotApplicable": 1,
+        "Optimal": 19
+      },
+      "858": {
+        "Optimal": 6
+      }
+    },
+    "model.sensitivity_point": {
+      "614": {
+        "Optimal": 10
+      },
+      "616": {
+        "Infeasible": 5,
+        "Optimal": 107
+      },
+      "858": {
+        "Infeasible": 5,
+        "Optimal": 31
+      }
+    }
+  },
+  "tables": [
+    {
+      "columns": [
+        "run_id",
+        "command",
+        "git_commit",
+        "hubnet_version",
+        "status",
+        "note"
+      ],
+      "file": "model_run.csv",
+      "rows": 9,
+      "sha256": "24623fdb3ad9cae8fb278c85e5b36d44cee6e4cc9e197737ebe0378d5907466c",
+      "source": "model.run"
+    },
+    {
+      "columns": [
+        "run_id",
+        "series",
+        "method",
+        "month",
+        "h",
+        "forecast",
+        "selected"
+      ],
+      "file": "model_forecast_design_year.csv",
+      "rows": 288,
+      "sha256": "162a6a2a7dd921227b1d5abab922978f9be61d0d995d208cd54c3692f342a0d9",
+      "source": "model.forecast_design_year"
+    },
+    {
+      "columns": [
+        "run_id",
+        "series",
+        "method",
+        "origin_month",
+        "target_month",
+        "h",
+        "train_last_month",
+        "actual",
+        "forecast",
+        "error",
+        "scale",
+        "alpha",
+        "beta"
+      ],
+      "file": "model_forecast_eval.csv",
+      "rows": 432,
+      "sha256": "ee1d2e4a1345190e1b167d05aaec82caf23255b416be24a6334c0629e25120b9",
+      "source": "model.forecast_eval"
+    },
+    {
+      "columns": [
+        "run_id",
+        "series",
+        "method",
+        "h",
+        "n_pairs",
+        "mae",
+        "rmse",
+        "mape_pct",
+        "bias",
+        "mase",
+        "selected"
+      ],
+      "file": "model_forecast_metric.csv",
+      "rows": 72,
+      "sha256": "322dcac60c5a526ad977397f1886f1c87814197f38885bc7c0fbc7f5fe57686b",
+      "source": "model.forecast_metric"
+    },
+    {
+      "columns": [
+        "run_id",
+        "series",
+        "method",
+        "mean_mase",
+        "band_mape_pct",
+        "alpha",
+        "beta",
+        "origin_month",
+        "first_month",
+        "last_month",
+        "annual_low",
+        "annual_central",
+        "annual_high",
+        "base_year_shipments",
+        "g_low",
+        "g_central",
+        "g_high",
+        "base_year_kg",
+        "kg_per_shipment",
+        "design_kg_low",
+        "design_kg_central",
+        "design_kg_high"
+      ],
+      "file": "model_forecast_summary.csv",
+      "rows": 6,
+      "sha256": "0ec3464f36027e786735a908cd63dbe4e1b10e9993a88a149ec98b77dbdbadba",
+      "source": "model.forecast_summary"
+    },
+    {
+      "columns": [
+        "run_id",
+        "fit_first_month",
+        "fit_last_month",
+        "window_months",
+        "n_parcels",
+        "n_below_min_freight",
+        "weight_col",
+        "min_freight",
+        "distance_floor_km",
+        "distance_knots_km",
+        "base_month",
+        "r2_log",
+        "design_level_factor",
+        "level_first_month",
+        "level_last_month",
+        "holdout_first_month",
+        "holdout_last_month",
+        "gate_a_pass",
+        "gate_b_pass",
+        "gate_c_pass"
+      ],
+      "file": "model_freight_fit.csv",
+      "rows": 1,
+      "sha256": "c1fcd19a39850be2625be33d358f3a0c870424955317fc41f5fb85035ac71ef9",
+      "source": "model.freight_fit"
+    },
+    {
+      "columns": [
+        "run_id",
+        "term",
+        "estimate",
+        "std_error",
+        "t_value",
+        "p_value"
+      ],
+      "file": "model_freight_fit_coef.csv",
+      "rows": 17,
+      "sha256": "01d5c1326c19f10fab8179d38e2570ac7e40b6e890fb7e2ed4c334c7354598e7",
+      "source": "model.freight_fit_coef"
+    },
+    {
+      "columns": [
+        "run_id",
+        "model",
+        "group_key",
+        "group_value",
+        "n_parcels",
+        "share_of_spend_pct",
+        "mae",
+        "total_error_pct",
+        "gated",
+        "passes"
+      ],
+      "file": "model_freight_fit_eval.csv",
+      "rows": 17,
+      "sha256": "8fdbee50cdad9c4e448d9fadc7061768dc55c38ff6481295479019a8c6ddf7af",
+      "source": "model.freight_fit_eval"
+    },
+    {
+      "columns": [
+        "run_id",
+        "same_state",
+        "n_parcels",
+        "min_km",
+        "max_km"
+      ],
+      "file": "model_freight_fit_range.csv",
+      "rows": 2,
+      "sha256": "087835f7d094199137d2b6aa6f57657c801c4c7afc20611df6c385ae57fcea4c",
+      "source": "model.freight_fit_range"
+    },
+    {
+      "columns": [
+        "run_id",
+        "flow_id",
+        "origin_state",
+        "dest_cep3",
+        "dest_state",
+        "dest_region",
+        "g",
+        "base_shipments",
+        "base_billable_kg",
+        "base_actual_kg",
+        "base_freight_paid",
+        "n",
+        "w",
+        "actual_kg",
+        "fallback",
+        "handoff_imputed",
+        "unseen_region_parcels"
+      ],
+      "file": "model_network_commodity.csv",
+      "rows": 5675,
+      "sha256": "f67eb895d8e6057c85af47d7237b5fa5e875bc31f532ff767037edde92dfd47f",
+      "source": "model.network_commodity"
+    },
+    {
+      "columns": [
+        "run_id",
+        "hub_id",
+        "size",
+        "city",
+        "state",
+        "region_code",
+        "state_kg_share",
+        "area_m2",
+        "fixed_cost",
+        "capacity_parcels"
+      ],
+      "file": "model_network_hub.csv",
+      "rows": 36,
+      "sha256": "3f924cb9c19a65ac6d6811d790fb98130a7ae5e3d65f8ffa278281631d91fa6f",
+      "source": "model.network_hub"
+    },
+    {
+      "columns": [
+        "run_id",
+        "freight_run_id",
+        "transit_run_id",
+        "forecast_run_id",
+        "volume",
+        "growth_case",
+        "threshold_share",
+        "l_max_km",
+        "rho",
+        "rent_brl_m2_month",
+        "truck_payload_kg",
+        "load_factor",
+        "min_trips_per_year",
+        "handling_per_parcel",
+        "first_mile_per_parcel",
+        "n_commodities",
+        "n_hubs",
+        "n_routes",
+        "n_routes_excluded",
+        "design_shipments",
+        "design_billable_kg",
+        "m0_cost",
+        "observed_base_freight",
+        "n_checks",
+        "failed_checks"
+      ],
+      "file": "model_network_input.csv",
+      "rows": 1,
+      "sha256": "4f99e88ac5658f2066c152db1d3782feac34a46e9ea2fe9e6b07b0a67d1e2adc",
+      "source": "model.network_input"
+    },
+    {
+      "columns": [
+        "run_id",
+        "origin_state",
+        "hub_id",
+        "gc_km",
+        "road_km",
+        "trip_cost"
+      ],
+      "file": "model_network_lane.csv",
+      "rows": 378,
+      "sha256": "fdfd0fab172692e6c06d2789325121973fef60cc294e1d16873eb616bef2b6d4",
+      "source": "model.network_lane"
+    },
+    {
+      "columns": [
+        "run_id",
+        "param_key",
+        "value",
+        "low",
+        "high",
+        "unit",
+        "class",
+        "source",
+        "is_pointer"
+      ],
+      "file": "model_param_snapshot.csv",
+      "rows": 241,
+      "sha256": "6577cd59043b9eabb8bebd245a4836323d7a4264a08efdb4a1ecb09340cf5cb2",
+      "source": "model.param_snapshot"
+    },
+    {
+      "columns": [
+        "run_id",
+        "flow_id",
+        "route",
+        "hub_id",
+        "parcel_cost",
+        "km_oh",
+        "km_hd",
+        "km_od",
+        "tau_days",
+        "p_5",
+        "p_7",
+        "p_10",
+        "p_14",
+        "p_21",
+        "in_range",
+        "unseen_region"
+      ],
+      "file": "model_route_option.csv",
+      "rows": 31467,
+      "sha256": "d9f1d07c81f9422152bff64af3faae6c64983060b9e1586e0f2831df1a1bd779",
+      "source": "model.route_option"
+    },
+    {
+      "columns": [
+        "run_id",
+        "scenario_id",
+        "volume_level",
+        "flow_id",
+        "route",
+        "hub_id",
+        "share",
+        "shipments",
+        "billable_kg",
+        "parcel_cost"
+      ],
+      "file": "model_scenario_flow.csv",
+      "rows": 142111,
+      "sha256": "5d90b4242eb63cd9f60e79e2b1cca7e38197b8c25e9097c570994bf2c95abb8e",
+      "source": "model.scenario_flow"
+    },
+    {
+      "columns": [
+        "run_id",
+        "scenario_id",
+        "volume_level",
+        "hub_id",
+        "size",
+        "fixed_cost",
+        "capacity_parcels",
+        "throughput_parcels",
+        "throughput_kg",
+        "utilization"
+      ],
+      "file": "model_scenario_hub.csv",
+      "rows": 67,
+      "sha256": "b0add903d5aaf1b0987a0967750a29ddb1127980f4d879347ccb63e00fd9c26b",
+      "source": "model.scenario_hub"
+    },
+    {
+      "columns": [
+        "run_id",
+        "source_run_id",
+        "scenario_id",
+        "volume_level",
+        "shipments",
+        "actual_kg",
+        "mean_lead_days",
+        "tonne_km",
+        "avg_haul_km"
+      ],
+      "file": "model_scenario_kpi.csv",
+      "rows": 25,
+      "sha256": "fe2c74f44eab91cfed99a8820cdd331caf2ba2aaa4ec8b990c839bb73ef02167",
+      "source": "model.scenario_kpi"
+    },
+    {
+      "columns": [
+        "run_id",
+        "scenario_id",
+        "volume_level",
+        "origin_state",
+        "hub_id",
+        "trips",
+        "billable_kg",
+        "truck_fill",
+        "trip_cost",
+        "lane_cost"
+      ],
+      "file": "model_scenario_linehaul.csv",
+      "rows": 140,
+      "sha256": "71ee0ebfeaf5652d79c83ed7b44d9caece92c4e0d7183ed8aaadcc0dd6b298ee",
+      "source": "model.scenario_linehaul"
+    },
+    {
+      "columns": [
+        "run_id",
+        "scenario_id",
+        "volume_level",
+        "volume",
+        "model",
+        "comparator_id",
+        "change_key",
+        "change_value",
+        "value_class",
+        "status",
+        "sol_status",
+        "mip_gap",
+        "solve_seconds",
+        "total_cost",
+        "direct_cost",
+        "last_leg_cost",
+        "first_mile_handling_cost",
+        "linehaul_cost",
+        "fixed_cost",
+        "shipments",
+        "billable_kg",
+        "cost_per_shipment",
+        "cost_per_kg",
+        "n_hubs_s",
+        "n_hubs_l",
+        "hub_vector",
+        "hub_share_shipments",
+        "hub_share_kg",
+        "service_5",
+        "service_7",
+        "service_10",
+        "service_14",
+        "service_21",
+        "delta_cost",
+        "delta_cost_pct",
+        "checks_passed",
+        "note"
+      ],
+      "file": "model_scenario_summary.csv",
+      "rows": 26,
+      "sha256": "54e3bdf4c98de32c2f0f24ef8e504678b496983d12cc957bd8cc3add92eaaf2a",
+      "source": "model.scenario_summary"
+    },
+    {
+      "columns": [
+        "run_id",
+        "sweep_id",
+        "point_no",
+        "parameter",
+        "value",
+        "value_2",
+        "volume",
+        "model",
+        "d_days",
+        "status",
+        "sol_status",
+        "mip_gap",
+        "solve_seconds",
+        "total_cost",
+        "direct_cost",
+        "last_leg_cost",
+        "first_mile_handling_cost",
+        "linehaul_cost",
+        "fixed_cost",
+        "n_hubs_s",
+        "n_hubs_l",
+        "hub_vector",
+        "hub_share_shipments",
+        "hub_share_kg",
+        "service_5",
+        "service_7",
+        "service_10",
+        "service_14",
+        "service_21",
+        "checks_passed",
+        "note"
+      ],
+      "file": "model_sensitivity_point.csv",
+      "rows": 158,
+      "sha256": "0446c93629afab559ede2034ed43e192284d11d66a371f579093437d6e4e128a",
+      "source": "model.sensitivity_point"
+    },
+    {
+      "columns": [
+        "run_id",
+        "case_kind",
+        "case_id",
+        "check_name",
+        "passed",
+        "detail"
+      ],
+      "file": "model_solution_check.csv",
+      "rows": 1691,
+      "sha256": "e598ad1fd750c2c8e825bc52a538ad7521d4a3937ac6c699c385be7978f0d8c3",
+      "source": "model.solution_check"
+    },
+    {
+      "columns": [
+        "run_id",
+        "sweep_id",
+        "seq",
+        "value_2",
+        "from_value",
+        "to_value",
+        "from_hubs",
+        "to_hubs"
+      ],
+      "file": "model_switch_point.csv",
+      "rows": 58,
+      "sha256": "e5590374ee2f24200a545bbe2363e9f26d7c9f10c2b4064b8357edf18cac266b",
+      "source": "model.switch_point"
+    },
+    {
+      "columns": [
+        "run_id",
+        "group_key",
+        "group_value",
+        "d_days",
+        "n_parcels",
+        "share_pct",
+        "predicted_pct",
+        "observed_pct",
+        "diff_pp",
+        "gated",
+        "passes"
+      ],
+      "file": "model_transit_calibration.csv",
+      "rows": 30,
+      "sha256": "740359b849d1d3c9dca90ed34d5fcce6b26db675c2d896980ed62f1d3c2c36bf",
+      "source": "model.transit_calibration"
+    },
+    {
+      "columns": [
+        "run_id",
+        "fit_first_month",
+        "fit_last_month",
+        "window_months",
+        "n_parcels",
+        "distance_floor_km",
+        "min_transit_days",
+        "base_month",
+        "r2_log",
+        "trend_phi",
+        "design_shift",
+        "resid_month",
+        "n_resid",
+        "holdout_first_month",
+        "holdout_last_month",
+        "gate_a_pass",
+        "gate_b_pass",
+        "gate_c_pass"
+      ],
+      "file": "model_transit_fit.csv",
+      "rows": 1,
+      "sha256": "ceb7cf32dbf0d2eba8a5334077cc0c6ebb320470a371069475fa5ae9be4ca789",
+      "source": "model.transit_fit"
+    },
+    {
+      "columns": [
+        "run_id",
+        "term",
+        "estimate",
+        "std_error",
+        "t_value",
+        "p_value"
+      ],
+      "file": "model_transit_fit_coef.csv",
+      "rows": 12,
+      "sha256": "3549cfdd207c0f26de4db21519eb8830f3abe31a0ff69d9bc1ff448647a13eba",
+      "source": "model.transit_fit_coef"
+    },
+    {
+      "columns": [
+        "run_id",
+        "model",
+        "group_key",
+        "group_value",
+        "n_parcels",
+        "mae_days"
+      ],
+      "file": "model_transit_fit_eval.csv",
+      "rows": 12,
+      "sha256": "30559955934c0ba0630ba853f39426ba98fb5a310e706ad789d62f8ab72fe8bf",
+      "source": "model.transit_fit_eval"
+    },
+    {
+      "columns": [
+        "run_id",
+        "same_state",
+        "n_parcels",
+        "min_km",
+        "max_km"
+      ],
+      "file": "model_transit_fit_range.csv",
+      "rows": 2,
+      "sha256": "60c16f1a4532bb96d772b751236df5e3f16a1117c1b2b30f1f0de201c4cb66ea",
+      "source": "model.transit_fit_range"
+    },
+    {
+      "columns": [
+        "run_id",
+        "rank",
+        "resid"
+      ],
+      "file": "model_transit_resid.csv",
+      "rows": 6023,
+      "sha256": "5e2dc0e9a36a65260da50c038b9ca7b69d2fdfff6f76af264b77eef6337013b4",
+      "source": "model.transit_resid"
+    },
+    {
+      "columns": [
+        "month_start",
+        "region_code",
+        "shipments",
+        "orders",
+        "items",
+        "kg",
+        "item_value",
+        "freight_paid",
+        "shipments_mom_pct",
+        "shipments_yoy_pct"
+      ],
+      "file": "mart_demand_monthly_region.csv",
+      "rows": 95,
+      "sha256": "0f15bfcc1ea7427bca9146b76dfbe39cae9122f8ecd5aff97ed468e1cd4d7c0f",
+      "source": "mart.demand_monthly_region"
+    },
+    {
+      "columns": [
+        "month_start",
+        "state",
+        "region_code",
+        "shipments",
+        "orders",
+        "items",
+        "kg",
+        "item_value",
+        "freight_paid",
+        "shipments_mom_pct",
+        "shipments_yoy_pct"
+      ],
+      "file": "mart_demand_monthly_state.csv",
+      "rows": 513,
+      "sha256": "aa1a2dc48e6c6ec7ef2a5829eaa0113a1a457264b711157509577e41176f2341",
+      "source": "mart.demand_monthly_state"
+    },
+    {
+      "columns": [
+        "origin_state",
+        "dest_state",
+        "origin_region",
+        "dest_region",
+        "same_state",
+        "shipments",
+        "kg",
+        "billable_kg",
+        "item_value",
+        "freight_paid",
+        "freight_per_kg",
+        "freight_pct_value",
+        "spend_rank",
+        "spend_share_pct",
+        "cum_spend_share_pct",
+        "median_km",
+        "timed_shipments",
+        "median_total_days",
+        "p90_total_days",
+        "median_transit_days",
+        "p90_transit_days",
+        "late_rate_pct",
+        "mean_days_late"
+      ],
+      "file": "mart_lane_state_base_year.csv",
+      "rows": 379,
+      "sha256": "113d2390f34985838148e58c304d43f9fc8e867732edf7c8110b5de3fbafbc92",
+      "source": "mart.lane_state_base_year"
+    },
+    {
+      "columns": [
+        "month_start",
+        "region_code",
+        "demand_orders",
+        "delivered_orders",
+        "undelivered_orders",
+        "on_time_pct",
+        "median_total_days",
+        "p90_total_days",
+        "mean_days_late",
+        "censored_flag"
+      ],
+      "file": "mart_service_monthly_region.csv",
+      "rows": 95,
+      "sha256": "eeddc6c6c88f9be2e932606aaf50132b0f0671b47ada54ffa086acc5daf34d71",
+      "source": "mart.service_monthly_region"
+    },
+    {
+      "columns": [
+        "origin_state",
+        "month_start",
+        "shipments_measured",
+        "dispatch_on_time_pct",
+        "median_handoff_days",
+        "median_transit_days",
+        "delivered_shipments",
+        "late_shipments",
+        "late_after_late_dispatch",
+        "late_after_on_time_dispatch"
+      ],
+      "file": "mart_seller_dispatch.csv",
+      "rows": 310,
+      "sha256": "e11fabd7d88125f28d11748f257d3b3e90d950783a4c22746eb505be5b17c8c3",
+      "source": "mart.seller_dispatch"
+    },
+    {
+      "columns": [
+        "band_order",
+        "lateness_band",
+        "orders",
+        "mean_score",
+        "pct_1_2_star",
+        "pct_5_star"
+      ],
+      "file": "mart_late_vs_review.csv",
+      "rows": 7,
+      "sha256": "84896286e2eb444dbdb5ef4107a6c69b1114e3c0b62b5f4bb9f31f265e967f99",
+      "source": "mart.late_vs_review"
+    },
+    {
+      "columns": [
+        "level",
+        "origin_key",
+        "origin_state",
+        "shipments",
+        "kg",
+        "kg_share_pct",
+        "cum_kg_share_pct",
+        "kg_rank",
+        "kg_decile"
+      ],
+      "file": "mart_origin_concentration.csv",
+      "rows": 2534,
+      "sha256": "9e854761d5599c6e47b9c6a1ce0805f09e693ac337ba64d99a1a4252ef35f906",
+      "source": "mart.origin_concentration"
+    },
+    {
+      "columns": [
+        "distance_band_order",
+        "distance_band",
+        "weight_band_order",
+        "weight_band",
+        "shipments",
+        "same_state_pct",
+        "median_km",
+        "median_billable_kg",
+        "median_freight",
+        "mean_freight",
+        "freight_per_billable_kg"
+      ],
+      "file": "mart_freight_band.csv",
+      "rows": 48,
+      "sha256": "b60c27b9a96a1d69b1062e44d0e00f91228cff891dda266fe43d91aecafd7a83",
+      "source": "mart.freight_band"
+    },
+    {
+      "columns": [
+        "flow_id",
+        "origin_state",
+        "dest_cep3",
+        "dest_state",
+        "dest_region",
+        "shipments",
+        "actual_kg",
+        "billable_kg",
+        "freight_paid",
+        "item_value"
+      ],
+      "file": "mart_od_flow_base_year.csv",
+      "rows": 5675,
+      "sha256": "e4a153921e0cdb40446d0fd898dee36f2ef2fdf513d62a9bc412df790fce4c9c",
+      "source": "mart.od_flow_base_year"
+    }
+  ]
+}

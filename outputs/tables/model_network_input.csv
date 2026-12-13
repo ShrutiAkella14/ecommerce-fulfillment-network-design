@@ -1,0 +1,2 @@
+run_id,freight_run_id,transit_run_id,forecast_run_id,volume,growth_case,threshold_share,l_max_km,rho,rent_brl_m2_month,truck_payload_kg,load_factor,min_trips_per_year,handling_per_parcel,first_mile_per_parcel,n_commodities,n_hubs,n_routes,n_routes_excluded,design_shipments,design_billable_kg,m0_cost,observed_base_freight,n_checks,failed_checks
+883,116,117,191,1.0,central,0.005,1200.0,1.9,20.361566366277252,15000.0,0.7,156.0,0.2997872727272727,1.0028594273057307,5675,18,25792,0,74464.90073975241,243032.47838177596,1878170.7896541017,1656729.31,14,

@@ -1,0 +1,13 @@
+run_id,model,group_key,group_value,n_parcels,mae_days
+117,T0,all,all,25241,3.8566
+117,T0,dest_region,CO,1468,4.0811
+117,T0,dest_region,N,427,8.7089
+117,T0,dest_region,NE,2324,7.0931
+117,T0,dest_region,S,3392,4.2619
+117,T0,dest_region,SE,17630,3.2158
+117,TM1,all,all,25241,3.6553
+117,TM1,dest_region,CO,1468,3.9336
+117,TM1,dest_region,N,427,7.6623
+117,TM1,dest_region,NE,2324,6.6802
+117,TM1,dest_region,S,3392,4.0636
+117,TM1,dest_region,SE,17630,3.0578

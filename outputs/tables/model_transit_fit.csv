@@ -1,0 +1,2 @@
+run_id,fit_first_month,fit_last_month,window_months,n_parcels,distance_floor_km,min_transit_days,base_month,r2_log,trend_phi,design_shift,resid_month,n_resid,holdout_first_month,holdout_last_month,gate_a_pass,gate_b_pass,gate_c_pass
+117,2018-05-01,2018-07-01,3,18578,5.00,0.250,2018-05-01,0.5315,1.00,-0.40543397415396254,2018-07-01,6023,2018-04-01,2018-07-01,true,true,true

@@ -1,0 +1,2 @@
+run_id,fit_first_month,fit_last_month,window_months,n_parcels,n_below_min_freight,weight_col,min_freight,distance_floor_km,distance_knots_km,base_month,r2_log,design_level_factor,level_first_month,level_last_month,holdout_first_month,holdout_last_month,gate_a_pass,gate_b_pass,gate_c_pass
+116,2018-05-01,2018-07-01,3,19131,54,actual_kg,1.00,5.00,"[100, 300, 1000]",2018-05-01,0.7164,1.159869,2018-05-01,2018-07-01,2018-04-01,2018-07-01,true,true,true
