@@ -1,0 +1,15 @@
+# config/final_runs.yaml
+# Phase 11 (spec Sec. 21 step 19): the frozen model runs. Every exported table in outputs/tables, every figure
+# and every README number comes from these runs. `hubnet export` refuses a run that is missing, not PASS or not
+# the listed command, and refuses rows that point at a run not listed here. Changing this list is a change note.
+
+runs:
+  - {run_id: 116, command: fit-freight, role: "freight-paid model FM1 (Phase 6)"}
+  - {run_id: 117, command: fit-transit, role: "transit-time model TM1 and residuals (Phase 6)"}
+  - {run_id: 191, command: forecast, role: "regional demand forecast and design-year growth band (Phase 7)"}
+  - {run_id: 614, command: sensitivity, role: "SW1 volume sweep and break-even switch points (Phase 9)"}
+  - {run_id: 615, command: scenarios, role: "scenarios S00-S09 at observed and scaled volume (Phase 9)"}
+  - {run_id: 616, command: sensitivity, role: "sweeps SW2-SW9 and decision map DM1 (Phase 9)"}
+  - {run_id: 858, command: no-speedup, role: "CN-83 no-further-speed-up transit variant of S00, S01, S08 and SW9 (Phase 10)"}
+  - {run_id: 883, command: inputs, role: "stored network inputs under CN-77, with parameter snapshot (Phase 11, step 19c)"}
+  - {run_id: 908, command: kpis, role: "CN-84 K29 mean delivery days and K30 tonne-km per solved case of 615 and 858 (Phase 11, step 19e)"}

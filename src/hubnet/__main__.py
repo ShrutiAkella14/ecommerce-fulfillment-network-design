@@ -21,6 +21,8 @@ from hubnet import __version__
 # The run order of the pipeline; `hubnet run-all` runs these stages in this order.
 STAGES = ("load", "build-sql", "check", "fit-freight", "fit-transit", "forecast", "inputs", "sensitivity",
           "scenarios", "no-speedup", "kpis")
+EXPORT_HELP = ("Phase 11: write the frozen runs of config/final_runs.yaml (and the aggregate marts) to outputs/tables/*.csv "
+               "and outputs/run_manifest.json; read-only on the database")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -47,6 +49,9 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("no-speedup", help="CN-83 transit variant: S00, S01, S08 and the SW9 frontier with the design "
                         "transit step held at the July 2018 level (phi 0), compared with the latest PASS scenarios and "
                         "sensitivity runs; S00 / S01 cost must not change (run after scenarios)")
+    exp = commands.add_parser("export", help=EXPORT_HELP)
+    exp.add_argument("--check", action="store_true",
+                     help="export to memory and compare with the files in outputs/ (nothing is written); exit 1 on any difference")
     commands.add_parser("kpis", help="CN-84: K29 mean purchase-to-delivery days and K30 tonne-km / average haul for "
                         "every solved case of the latest PASS scenarios and no-speedup runs, from their stored flows "
                         "(no re-solve); recomputed service shares must equal the stored ones (run after no-speedup)")
@@ -574,6 +579,51 @@ def _cmd_kpis() -> int:
     return 0 if result.passed else 1
 
 
+def _cmd_export(check: bool) -> int:
+    import psycopg
+
+    from hubnet import db
+    from hubnet import export as ex
+    from hubnet.config import ConfigError, load_base, project_root
+
+    root = project_root()
+    try:
+        final = ex.load_final_runs(root)
+        base = load_base(root)
+    except (ex.ExportError, ConfigError) as exc:
+        print(f"export could not start: {exc}")
+        return 1
+    if not check:
+        head, clean = ex.git_state(root)
+        if clean is False:
+            print("export could not start: uncommitted changes outside outputs/; commit first (git status)")
+            return 1
+    with db.connect() as conn:
+        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ      # one consistent snapshot
+        conn.read_only = True
+        try:
+            result = ex.build_export(conn, root, final, solver=ex.solver_settings(base))
+        except ex.ExportError as exc:
+            print(f"export refused (nothing written): {exc}")
+            return 1
+        conn.rollback()
+    out = root / ex.OUT_DIR
+    if check:
+        diffs = ex.compare_export(result, out)
+        for line in diffs:
+            print(f"  DIFFERENT {line}")
+        n = len(result.files)
+        print(f"export check: {n - sum(d.endswith('content differs') for d in diffs)} of {n} tables identical; "
+              + ("outputs/ matches the database." if not diffs else f"{len(diffs)} difference(s)."))
+        return 0 if not diffs else 1
+    ex.write_export(result, out)
+    for line in ex.export_lines(result):
+        print(line)
+    print(f"Wrote {ex.OUT_DIR.as_posix()}/{ex.TABLES_DIR}/ and {ex.OUT_DIR.as_posix()}/{ex.MANIFEST} "
+          f"(commit {result.manifest['export']['commit']}).")
+    return 0
+
+
 def _cmd_compare(left: str, right: str, runs: list[str]) -> int:
     from hubnet.compare import CompareError, compare, parse_pairs, summary
 
@@ -644,6 +694,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_no_speedup()
     if args.command == "kpis":
         return _cmd_kpis()
+    if args.command == "export":
+        return _cmd_export(args.check)
     if args.command == "run-all":
         return _cmd_run_all(args.database, args.until)
     if args.command == "compare":
