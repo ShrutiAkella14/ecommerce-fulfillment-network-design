@@ -23,6 +23,11 @@ _LIST_VIEWS = (
 )
 
 
+# Phase 12 (step 20b on): the views over the frozen model runs (sql/70_model/71_bi_model_views.sql). They exist
+# once `hubnet build-sql` has run with that file; until `hubnet freeze` they are empty.
+MODEL_VIEWS = ("v_final_run", "v_scenario", "v_scenario_hub", "v_scenario_linehaul", "v_scenario_routing")
+
+
 class BiViewError(ValueError):
     """Raised when a request names something other than an existing bi view."""
 

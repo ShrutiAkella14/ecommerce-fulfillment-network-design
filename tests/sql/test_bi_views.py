@@ -18,7 +18,10 @@ def bi_layer():
 
 
 def test_bi_layer_has_13_views(bi_layer):
-    assert len(bi.list_views()) == 13
+    # 13 views over the data; the Phase 12 model views come with them once build-sql has run sql/70_model/71_*.
+    names, model = set(bi.list_views()), set(bi.MODEL_VIEWS)
+    assert len(names - model) == 13
+    assert names & model in (set(), model)
 
 
 def test_read_view_returns_all_27_states(bi_layer):
