@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     commands.add_parser("no-speedup", help="CN-83 transit variant: S00, S01, S08 and the SW9 frontier with the design "
                         "transit step held at the July 2018 level (phi 0), compared with the latest PASS scenarios and "
                         "sensitivity runs; S00 / S01 cost must not change (run after scenarios)")
+    commands.add_parser("figures", help="Phase 11: draw the 10 final figures from outputs/tables (checked against "
+                        "run_manifest.json) into outputs/figures/*.png and outputs/figures/figures.json; no database")
     exp = commands.add_parser("export", help=EXPORT_HELP)
     exp.add_argument("--check", action="store_true",
                      help="export to memory and compare with the files in outputs/ (nothing is written); exit 1 on any difference")
@@ -624,6 +626,22 @@ def _cmd_export(check: bool) -> int:
     return 0
 
 
+def _cmd_figures() -> int:
+    from hubnet import figures as fg
+    from hubnet.config import project_root
+
+    out = project_root() / "outputs"
+    try:
+        index = fg.write_figures(out)
+    except fg.FigureError as exc:
+        print(f"figures could not be drawn (nothing written): {exc}")
+        return 1
+    for item in index:
+        print(f"{item['file']:<34} {item['title']}")
+    print(f"Wrote {len(index)} figures and outputs/{fg.FIG_DIR}/{fg.INDEX}.")
+    return 0
+
+
 def _cmd_compare(left: str, right: str, runs: list[str]) -> int:
     from hubnet.compare import CompareError, compare, parse_pairs, summary
 
@@ -696,6 +714,8 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_kpis()
     if args.command == "export":
         return _cmd_export(args.check)
+    if args.command == "figures":
+        return _cmd_figures()
     if args.command == "run-all":
         return _cmd_run_all(args.database, args.until)
     if args.command == "compare":
