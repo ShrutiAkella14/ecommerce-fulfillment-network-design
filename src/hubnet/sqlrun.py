@@ -15,7 +15,7 @@ from hubnet.config import project_root
 
 logger = logging.getLogger(__name__)
 
-BUILD_LAYERS = ("20_stg", "30_ref", "40_core", "50_mart", "60_bi", "70_model", "90_dq")
+BUILD_LAYERS = ("20_stg", "30_ref", "40_core", "50_mart", "60_bi", "70_model", "90_dq", "95_access")
 
 
 def build_plan(root: Path) -> list[Path]:

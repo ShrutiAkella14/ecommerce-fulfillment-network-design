@@ -11,6 +11,7 @@ def test_build_plan_order_and_excludes_raw(tmp_path):
         "20_stg/20_a.sql",
         "40_core/40_core_functions.sql",
         "90_dq/90_checks.sql",
+        "95_access/95_reader.sql",
     ]:
         path = tmp_path / "sql" / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -22,4 +23,5 @@ def test_build_plan_order_and_excludes_raw(tmp_path):
         "20_stg/21_b.sql",
         "40_core/40_core_functions.sql",
         "90_dq/90_checks.sql",
+        "95_access/95_reader.sql",
     ]
