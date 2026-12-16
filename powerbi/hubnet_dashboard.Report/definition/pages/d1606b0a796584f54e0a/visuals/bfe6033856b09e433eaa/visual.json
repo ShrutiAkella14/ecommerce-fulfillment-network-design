@@ -1,0 +1,81 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "bfe6033856b09e433eaa",
+  "position": {
+    "x": 1426.6666666666667,
+    "y": 113.33333333333334,
+    "z": 7,
+    "height": 795,
+    "width": 373.33333333333337,
+    "tabOrder": 7
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Key message",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "18pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "At today's volume, no hub pays for itself: the best network ships direct (R$ 1.88 M/yr, same as S00). [Modeled]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "At 100× volume, 4 small hubs (BA, MG, RJ, SP) cut cost by R$ 12.5 M/yr (6.7%) and carry 49.5% of shipments. [Scenario]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "The first hub appears between 30× and 50× of today's volume. [Scenario]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Biggest risk: parcel rates +20% (S04) raise cost to R$ 206.3 M/yr, +R$ 31.1 M vs S01. [Scenario]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

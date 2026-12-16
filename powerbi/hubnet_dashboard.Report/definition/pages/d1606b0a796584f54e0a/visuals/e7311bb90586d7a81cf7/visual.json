@@ -1,0 +1,57 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "e7311bb90586d7a81cf7",
+  "position": {
+    "x": 0,
+    "y": 791.66666666666674,
+    "z": 5,
+    "height": 116.66666666666667,
+    "width": 441.66666666666669,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Mean delivery days at 100x (K29)"
+                }
+              },
+              "queryRef": "bi v_scenario.Mean delivery days at 100x (K29)",
+              "nativeQueryRef": "Mean purchase-to-delivery days, K29 [Scenario]",
+              "displayName": "Mean purchase-to-delivery days, K29 [Scenario]"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "b2b39ba4c33c299208d0",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Mean delivery days at 100x (K29)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

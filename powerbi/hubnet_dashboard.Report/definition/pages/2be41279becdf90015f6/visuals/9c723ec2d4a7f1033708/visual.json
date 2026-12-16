@@ -1,0 +1,197 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "9c723ec2d4a7f1033708",
+  "position": {
+    "x": 10,
+    "y": 616.66666666666674,
+    "z": 3,
+    "height": 316.66666666666669,
+    "width": 420,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "transit_case"
+                }
+              },
+              "queryRef": "bi v_sensitivity.transit_case",
+              "nativeQueryRef": "transit_case",
+              "active": true
+            }
+          ]
+        },
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "d_days"
+                }
+              },
+              "queryRef": "bi v_sensitivity.d_days",
+              "nativeQueryRef": "Within days",
+              "active": true,
+              "displayName": "Within days"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "Max share deliverable"
+                }
+              },
+              "queryRef": "bi v_sensitivity.Max share deliverable",
+              "nativeQueryRef": "Max share deliverable"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bi v_sensitivity"
+                  }
+                },
+                "Property": "d_days"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Highest share of parcels deliverable within d days, at 100× [Scenario]'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "7823622cc3ec395f2fa6",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_sensitivity"
+              }
+            },
+            "Property": "d_days"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "5a002b32db17440fe7e4",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_sensitivity"
+              }
+            },
+            "Property": "transit_case"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "0ddb4c279233ad987d81",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_sensitivity"
+              }
+            },
+            "Property": "Max share deliverable"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

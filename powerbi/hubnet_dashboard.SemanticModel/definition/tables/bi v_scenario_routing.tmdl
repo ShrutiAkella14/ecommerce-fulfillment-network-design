@@ -1,0 +1,124 @@
+table 'bi v_scenario_routing'
+	lineageTag: 5181848e-3486-4b57-9214-dc4ef8f5b053
+
+	column case_key
+		dataType: string
+		lineageTag: 97ccccd8-d61c-44a4-ac93-e0fa61f33a21
+		summarizeBy: none
+		sourceColumn: case_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 767ea011-3a29-4fe1-b9ca-b63a8de1adee
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_id
+		dataType: string
+		lineageTag: 852e14a9-bdcb-4245-811d-faa557e039ca
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_level
+		dataType: string
+		lineageTag: f8b66911-9e89-49d9-b933-6aa47f9c9d1a
+		summarizeBy: none
+		sourceColumn: volume_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_state
+		dataType: string
+		lineageTag: 1430c29d-bf8d-4c53-b86a-0c31c07d4629
+		summarizeBy: none
+		sourceColumn: dest_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_region
+		dataType: string
+		lineageTag: 72968ca8-e505-4ba7-8629-924cca295bb7
+		summarizeBy: none
+		sourceColumn: dest_region
+
+		annotation SummarizationSetBy = Automatic
+
+	column route
+		dataType: string
+		lineageTag: 6c1d00d8-78d2-435b-885f-0f189959cb8a
+		summarizeBy: none
+		sourceColumn: route
+
+		annotation SummarizationSetBy = Automatic
+
+	column route_type
+		dataType: string
+		lineageTag: 39c6f50f-5ed9-48eb-8ea6-27c7f2da2028
+		summarizeBy: none
+		sourceColumn: route_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_id
+		dataType: string
+		lineageTag: e8bbf921-aa1b-48e8-b428-68343425bb88
+		summarizeBy: none
+		sourceColumn: hub_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column commodities
+		dataType: int64
+		formatString: 0
+		lineageTag: 14b3f427-6182-4dac-b1cf-f1dd5589137c
+		summarizeBy: sum
+		sourceColumn: commodities
+
+		annotation SummarizationSetBy = Automatic
+
+	column shipments
+		dataType: double
+		lineageTag: df6e8cc9-0009-44fb-a470-3e3cba8df941
+		summarizeBy: sum
+		sourceColumn: shipments
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column billable_kg
+		dataType: double
+		lineageTag: 3fe7d1d7-146f-4671-9d41-6474c247fe26
+		summarizeBy: sum
+		sourceColumn: billable_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column parcel_cost
+		dataType: double
+		lineageTag: f88540ff-5c77-48a3-ac83-05f1c2bfa896
+		summarizeBy: sum
+		sourceColumn: parcel_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_scenario_routing' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_scenario_routing = Source{[Schema="bi",Item="v_scenario_routing"]}[Data]
+				in
+				    bi_v_scenario_routing
+

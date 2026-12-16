@@ -1,0 +1,120 @@
+table 'bi v_switch_point'
+	lineageTag: 127c600a-fd91-4d8f-beae-22e4520ec776
+
+	column switch_key
+		dataType: string
+		lineageTag: 3ae443cb-4678-4b32-a057-a5857945f92c
+		summarizeBy: none
+		sourceColumn: switch_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 6fb4164b-b2e1-4950-b470-b71b56a44ec0
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column sweep_id
+		dataType: string
+		lineageTag: 543a0cd3-1158-427b-890a-97bbbde020c1
+		summarizeBy: none
+		sourceColumn: sweep_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column seq
+		dataType: int64
+		formatString: 0
+		lineageTag: 7da2a6f1-e359-4b9c-bec8-c19038680c16
+		summarizeBy: sum
+		sourceColumn: seq
+
+		annotation SummarizationSetBy = Automatic
+
+	column transit_case
+		dataType: string
+		lineageTag: cb7d2a3e-b9b8-48d3-9438-5f7b2512eb4c
+		summarizeBy: none
+		sourceColumn: transit_case
+
+		annotation SummarizationSetBy = Automatic
+
+	column value_2
+		dataType: double
+		lineageTag: 3aed6ea3-8fb9-425f-b355-ab87a781cfbc
+		summarizeBy: sum
+		sourceColumn: value_2
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column from_value
+		dataType: double
+		lineageTag: 786e9899-e9f7-4190-9b6e-5691fe03adee
+		summarizeBy: sum
+		sourceColumn: from_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column to_value
+		dataType: double
+		lineageTag: ab02fa02-bcb4-4b0c-9233-68e4daefdbf5
+		summarizeBy: sum
+		sourceColumn: to_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column from_hubs
+		dataType: string
+		lineageTag: bf35be4d-39ca-4379-826f-d3c6b8af180b
+		summarizeBy: none
+		sourceColumn: from_hubs
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_hubs
+		dataType: string
+		lineageTag: 959b4899-f0bd-4cfd-b5c4-a65e17b36fce
+		summarizeBy: none
+		sourceColumn: to_hubs
+
+		annotation SummarizationSetBy = Automatic
+
+	column from_n_hubs
+		dataType: int64
+		formatString: 0
+		lineageTag: 4270052f-d79d-430e-a454-81cb5f054c32
+		summarizeBy: sum
+		sourceColumn: from_n_hubs
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_n_hubs
+		dataType: int64
+		formatString: 0
+		lineageTag: 84c38223-62e3-4fe2-8405-b887cd464369
+		summarizeBy: sum
+		sourceColumn: to_n_hubs
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_switch_point' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_switch_point = Source{[Schema="bi",Item="v_switch_point"]}[Data]
+				in
+				    bi_v_switch_point
+
+	annotation PBI_ResultType = Table
+

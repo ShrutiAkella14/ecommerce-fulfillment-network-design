@@ -1,0 +1,56 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "938be62a99d64451a5f0",
+  "position": {
+    "x": 10,
+    "y": 0,
+    "z": 0,
+    "height": 280,
+    "width": 280,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "S01 base cost at 100x (R$ M)"
+                }
+              },
+              "queryRef": "bi v_scenario.S01 base cost at 100x (R$ M)",
+              "nativeQueryRef": "S01 base cost at 100x (R$ M)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "2ad2ac84f4ef18d9ebd2",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "S01 base cost at 100x (R$ M)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

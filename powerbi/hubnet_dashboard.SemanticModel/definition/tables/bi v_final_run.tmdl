@@ -1,0 +1,87 @@
+table 'bi v_final_run'
+	lineageTag: 6f8f3991-2499-4a2f-bf04-ff1685a6c650
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 8f3ef9e3-8f20-419f-b922-5f0719ce8996
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column command
+		dataType: string
+		lineageTag: 6152b4cd-3176-49a1-bc7c-f43ce26488c9
+		summarizeBy: none
+		sourceColumn: command
+
+		annotation SummarizationSetBy = Automatic
+
+	column role
+		dataType: string
+		lineageTag: 18d1cf70-aed9-4ea8-aa5c-a7bf57567c6a
+		summarizeBy: none
+		sourceColumn: role
+
+		annotation SummarizationSetBy = Automatic
+
+	column git_commit
+		dataType: string
+		lineageTag: 32108f46-c478-49f0-b80b-cc282bc9bf1c
+		summarizeBy: none
+		sourceColumn: git_commit
+
+		annotation SummarizationSetBy = Automatic
+
+	column hubnet_version
+		dataType: string
+		lineageTag: 4a4af482-39ba-4a7c-af3c-f6c276a8491f
+		summarizeBy: none
+		sourceColumn: hubnet_version
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 896921cf-f18a-41b4-9798-514268d0e4e9
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column finished_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f34dbe93-b1c3-43ad-a11d-6c067e66407b
+		summarizeBy: none
+		sourceColumn: finished_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: ed688509-09aa-4ffc-b061-46ee39e72731
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column note
+		dataType: string
+		lineageTag: 2a948319-0839-492e-b801-e8767347602d
+		summarizeBy: none
+		sourceColumn: note
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_final_run' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_final_run = Source{[Schema="bi",Item="v_final_run"]}[Data]
+				in
+				    bi_v_final_run
+

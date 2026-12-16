@@ -1,0 +1,274 @@
+table 'bi v_lane_performance'
+	lineageTag: 9b211ff3-b30a-4d9f-9fce-0ec74e278842
+
+	measure 'Observed shipments' =
+			
+			SUM ( 'bi v_lane_performance'[shipments] )
+		formatString: #,0
+		lineageTag: 761e71f5-76ae-4009-90c3-bb392a964e14
+
+	measure 'Observed freight paid (R$ M)' =
+			
+			DIVIDE ( SUM ( 'bi v_lane_performance'[freight_paid] ), 1e6 )
+		formatString: 0.00
+		lineageTag: d5f36935-2dc1-4e61-858a-272f648901e1
+
+	measure 'Observed freight per shipment (R$)' =
+			
+			DIVIDE (
+			    SUM ( 'bi v_lane_performance'[freight_paid] ),
+			    SUM ( 'bi v_lane_performance'[shipments] )
+			)
+		formatString: 0.00
+		lineageTag: 2760ab4c-48bd-42fe-9518-417d1b79efb4
+
+	measure 'Observed shipments (label)' =
+			
+			FORMAT ( [Observed shipments], "#,0" )
+		lineageTag: 5b0587d6-ecfb-4504-b356-6dedc050c535
+
+	column origin_state
+		dataType: string
+		lineageTag: 69a2bb66-bd93-4f73-a9ab-2bce7b85cf66
+		summarizeBy: none
+		sourceColumn: origin_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_state
+		dataType: string
+		lineageTag: 50c4cc5b-e3f0-427b-a1a5-ba996cd3a0c8
+		summarizeBy: none
+		sourceColumn: dest_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column lane
+		dataType: string
+		lineageTag: 273123b6-68a4-465b-b02c-aedf3d005e36
+		summarizeBy: none
+		sourceColumn: lane
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_region
+		dataType: string
+		lineageTag: 7dfd287d-3e48-4806-9254-7c75daa31a1b
+		summarizeBy: none
+		sourceColumn: origin_region
+
+		annotation SummarizationSetBy = Automatic
+
+	column dest_region
+		dataType: string
+		lineageTag: 45268876-2240-460a-8a80-8139b141b760
+		summarizeBy: none
+		sourceColumn: dest_region
+
+		annotation SummarizationSetBy = Automatic
+
+	column same_state
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c3c76ec9-77a9-478c-9740-7a8d01f3a54a
+		summarizeBy: none
+		sourceColumn: same_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column shipments
+		dataType: int64
+		formatString: #,0
+		lineageTag: 9e15eecf-57ca-4bee-9087-b5171a5da5bb
+		summarizeBy: sum
+		sourceColumn: shipments
+
+		annotation SummarizationSetBy = Automatic
+
+	column kg
+		dataType: double
+		lineageTag: 7325e3b1-af8c-4a2d-b824-222b6a1ceeec
+		summarizeBy: sum
+		sourceColumn: kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column billable_kg
+		dataType: double
+		lineageTag: d75c1034-1608-46ec-9c31-0d88b6ee6ed1
+		summarizeBy: sum
+		sourceColumn: billable_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column item_value
+		dataType: double
+		lineageTag: c179a688-8ef8-494a-ac34-20cfb98f67c4
+		summarizeBy: sum
+		sourceColumn: item_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_paid
+		dataType: double
+		lineageTag: f693e14e-55e6-4055-97ac-461bcb625dc4
+		summarizeBy: sum
+		sourceColumn: freight_paid
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column avg_kg_per_shipment
+		dataType: double
+		lineageTag: cefa3fe8-97eb-4143-bc83-60d02c7d5077
+		summarizeBy: sum
+		sourceColumn: avg_kg_per_shipment
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_per_kg
+		dataType: double
+		lineageTag: d7c08d04-0fae-42e7-97fe-e92c498ba3c0
+		summarizeBy: sum
+		sourceColumn: freight_per_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column freight_pct_value
+		dataType: double
+		lineageTag: b6cde891-f08b-47f3-9bb9-a161049b61aa
+		summarizeBy: sum
+		sourceColumn: freight_pct_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column spend_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 16c5a23d-2a86-40eb-9280-5373b5f51344
+		summarizeBy: sum
+		sourceColumn: spend_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column spend_share_pct
+		dataType: double
+		lineageTag: 4747956d-26b5-4182-a0cd-6531940e0779
+		summarizeBy: sum
+		sourceColumn: spend_share_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cum_spend_share_pct
+		dataType: double
+		lineageTag: 2df5badb-21af-4b38-9f0c-4acaeac39f58
+		summarizeBy: sum
+		sourceColumn: cum_spend_share_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column median_km
+		dataType: double
+		lineageTag: 3578d74e-d213-4d34-975c-c19f5ae1301f
+		summarizeBy: sum
+		sourceColumn: median_km
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column timed_shipments
+		dataType: int64
+		formatString: 0
+		lineageTag: 8d4563c1-c91e-4a74-91e3-9b3841e0306c
+		summarizeBy: sum
+		sourceColumn: timed_shipments
+
+		annotation SummarizationSetBy = Automatic
+
+	column median_total_days
+		dataType: double
+		lineageTag: 2227e309-177b-4a3c-be1f-2bf2ff334b27
+		summarizeBy: sum
+		sourceColumn: median_total_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column p90_total_days
+		dataType: double
+		lineageTag: a3142ea6-baa0-4c6e-b925-a5cdf15959f5
+		summarizeBy: sum
+		sourceColumn: p90_total_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column median_transit_days
+		dataType: double
+		lineageTag: 64c44b33-d66a-4fff-8637-7d133226f1ba
+		summarizeBy: sum
+		sourceColumn: median_transit_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column p90_transit_days
+		dataType: double
+		lineageTag: c3eec2a5-ec16-430d-922d-dfc52da81a84
+		summarizeBy: sum
+		sourceColumn: p90_transit_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column late_rate_pct
+		dataType: double
+		lineageTag: 90a88177-fd87-461a-b7bf-42cbf866f5d1
+		summarizeBy: sum
+		sourceColumn: late_rate_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mean_days_late
+		dataType: double
+		lineageTag: aa5b897f-03a1-4a11-998d-cdb421027266
+		summarizeBy: sum
+		sourceColumn: mean_days_late
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_lane_performance' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_lane_performance = Source{[Schema="bi",Item="v_lane_performance"]}[Data]
+				in
+				    bi_v_lane_performance
+

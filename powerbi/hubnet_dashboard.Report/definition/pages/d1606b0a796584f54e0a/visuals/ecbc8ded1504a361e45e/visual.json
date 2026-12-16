@@ -1,0 +1,57 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "ecbc8ded1504a361e45e",
+  "position": {
+    "x": 0,
+    "y": 446.66666666666669,
+    "z": 3,
+    "height": 113.33333333333334,
+    "width": 441.66666666666669,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Hub saving at 100x (%)"
+                }
+              },
+              "queryRef": "bi v_scenario.Hub saving at 100x (%)",
+              "nativeQueryRef": "Saving vs direct-only, % [Scenario]",
+              "displayName": "Saving vs direct-only, % [Scenario]"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "7a35e47cd606fe429e57",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Hub saving at 100x (%)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+table 'bi v_dim_state'
+	lineageTag: 162d9278-4433-4b45-8511-303adc79ce23
+
+	column state
+		dataType: string
+		lineageTag: 8449137e-820c-48f8-9aed-10173dba75c3
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column state_name
+		dataType: string
+		lineageTag: 18956c7a-e52d-449c-8647-24704dadc610
+		summarizeBy: none
+		sourceColumn: state_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_code
+		dataType: string
+		lineageTag: 4935cf23-0820-424e-bd52-854e9c6d9b86
+		summarizeBy: none
+		sourceColumn: region_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_name
+		dataType: string
+		lineageTag: 12b739dc-39f5-49c3-a0e0-969a623411fa
+		summarizeBy: none
+		sourceColumn: region_name
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_dim_state' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_dim_state = Source{[Schema="bi",Item="v_dim_state"]}[Data]
+				in
+				    bi_v_dim_state
+

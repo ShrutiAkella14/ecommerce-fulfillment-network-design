@@ -1,0 +1,108 @@
+table 'bi v_assumption'
+	lineageTag: 08bc7395-abe2-403c-a14b-0884fed70550
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 14827339-504f-450d-b1d4-755b23e62bea
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column param_key
+		dataType: string
+		lineageTag: d457ec6d-6b83-4b3d-84ab-fa71940369b3
+		summarizeBy: none
+		sourceColumn: param_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column param_group
+		dataType: string
+		lineageTag: 2100c890-cf95-4bac-80ab-1b6e6878c21c
+		summarizeBy: none
+		sourceColumn: param_group
+
+		annotation SummarizationSetBy = Automatic
+
+	column value
+		dataType: double
+		lineageTag: faa5b040-2757-4769-8fcd-d357d5ad2442
+		summarizeBy: sum
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column low
+		dataType: double
+		lineageTag: 7cdfab0f-38ec-4778-b23b-0fe9c77b967d
+		summarizeBy: sum
+		sourceColumn: low
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column high
+		dataType: double
+		lineageTag: f977a847-ae6d-4403-b64c-c2954c9427bd
+		summarizeBy: sum
+		sourceColumn: high
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column unit
+		dataType: string
+		lineageTag: ff11d9b7-33e4-4f37-ba2b-85c0a030375e
+		summarizeBy: none
+		sourceColumn: unit
+
+		annotation SummarizationSetBy = Automatic
+
+	column class
+		dataType: string
+		lineageTag: 9683a2a9-25ac-4ed2-ae3d-5f902bf935eb
+		summarizeBy: none
+		sourceColumn: class
+
+		annotation SummarizationSetBy = Automatic
+
+	column class_name
+		dataType: string
+		lineageTag: d206da72-6006-4263-87c8-0e60c13828dc
+		summarizeBy: none
+		sourceColumn: class_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column source
+		dataType: string
+		lineageTag: b65a3fd7-344f-4b4b-9ed5-830a9b2d3b93
+		summarizeBy: none
+		sourceColumn: source
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_pointer
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 24a181ef-56b0-414b-af4d-4348b6496b5b
+		summarizeBy: none
+		sourceColumn: is_pointer
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_assumption' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_assumption = Source{[Schema="bi",Item="v_assumption"]}[Data]
+				in
+				    bi_v_assumption
+

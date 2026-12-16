@@ -1,0 +1,38 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["bi v_assumption","bi v_dim_hub","bi v_dim_month","bi v_dim_state","bi v_final_run","bi v_forecast_accuracy","bi v_forecast_line","bi v_forecast_summary","bi v_freight_validation","bi v_lane_performance","bi v_scenario","bi v_scenario_hub","bi v_scenario_linehaul","bi v_scenario_routing","bi v_sensitivity","bi v_service_monthly","bi v_solution_check_summary","bi v_switch_point","bi v_transit_calibration","bi v_transit_validation"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table 'bi v_assumption'
+ref table 'bi v_dim_hub'
+ref table 'bi v_dim_month'
+ref table 'bi v_dim_state'
+ref table 'bi v_final_run'
+ref table 'bi v_forecast_accuracy'
+ref table 'bi v_forecast_line'
+ref table 'bi v_forecast_summary'
+ref table 'bi v_freight_validation'
+ref table 'bi v_lane_performance'
+ref table 'bi v_scenario'
+ref table 'bi v_scenario_hub'
+ref table 'bi v_scenario_linehaul'
+ref table 'bi v_scenario_routing'
+ref table 'bi v_sensitivity'
+ref table 'bi v_service_monthly'
+ref table 'bi v_solution_check_summary'
+ref table 'bi v_switch_point'
+ref table 'bi v_transit_calibration'
+ref table 'bi v_transit_validation'
+
+ref cultureInfo en-US
+

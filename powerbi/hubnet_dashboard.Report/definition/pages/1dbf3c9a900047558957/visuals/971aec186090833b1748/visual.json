@@ -1,0 +1,136 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "971aec186090833b1748",
+  "position": {
+    "x": 10,
+    "y": 641.66666666666674,
+    "z": 2,
+    "height": 355,
+    "width": 1168.3333333333335,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Columns": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_forecast_accuracy"
+                    }
+                  },
+                  "Property": "h"
+                }
+              },
+              "queryRef": "bi v_forecast_accuracy.h",
+              "nativeQueryRef": "h",
+              "active": true
+            }
+          ]
+        },
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_forecast_accuracy"
+                    }
+                  },
+                  "Property": "method"
+                }
+              },
+              "queryRef": "bi v_forecast_accuracy.method",
+              "nativeQueryRef": "method",
+              "active": true
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_forecast_accuracy"
+                    }
+                  },
+                  "Property": "MASE (one series)"
+                }
+              },
+              "queryRef": "bi v_forecast_accuracy.MASE (one series)",
+              "nativeQueryRef": "MASE",
+              "displayName": "MASE"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_forecast_accuracy"
+                    }
+                  },
+                  "Property": "MAPE % (one series)"
+                }
+              },
+              "queryRef": "bi v_forecast_accuracy.MAPE % (one series)",
+              "nativeQueryRef": "MAPE %",
+              "displayName": "MAPE %"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Forecast accuracy on held-out months, selected region (lower is better) [Modeled]'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

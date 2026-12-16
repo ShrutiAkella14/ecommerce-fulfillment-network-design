@@ -1,0 +1,179 @@
+table 'bi v_forecast_summary'
+	lineageTag: 1638dd4a-410f-4dcd-b78b-5f2292303f3e
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 4a17b81a-a391-42cf-af13-fe1a32546370
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column series
+		dataType: string
+		lineageTag: 43b41df9-dcdf-4692-be3d-46a928171d1a
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column method
+		dataType: string
+		lineageTag: ea1bc135-cb69-4738-89c5-a6935d2d394d
+		summarizeBy: none
+		sourceColumn: method
+
+		annotation SummarizationSetBy = Automatic
+
+	column mean_mase
+		dataType: double
+		lineageTag: 087328cd-d56e-4164-abba-75350aea1f41
+		summarizeBy: sum
+		sourceColumn: mean_mase
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column band_mape_pct
+		dataType: double
+		lineageTag: 0c5cef8b-9384-48c9-815f-b352baec0d1e
+		summarizeBy: sum
+		sourceColumn: band_mape_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column first_month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 488919c4-7577-4d8c-a81c-387d24d8bd7b
+		summarizeBy: none
+		sourceColumn: first_month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column last_month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: fa239c58-1bc5-4016-8657-7c353b843dfd
+		summarizeBy: none
+		sourceColumn: last_month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column annual_low
+		dataType: double
+		formatString: #,0
+		lineageTag: 04680d57-9f71-4a5d-adcd-efdba4a73dba
+		summarizeBy: sum
+		sourceColumn: annual_low
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column annual_central
+		dataType: double
+		formatString: #,0
+		lineageTag: 2c5d2c04-7f3e-4e94-adc7-fa5651b5eaf4
+		summarizeBy: sum
+		sourceColumn: annual_central
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column annual_high
+		dataType: double
+		formatString: #,0
+		lineageTag: eefb482d-f884-436a-9ed0-fee5d8e23fcc
+		summarizeBy: sum
+		sourceColumn: annual_high
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column base_year_shipments
+		dataType: double
+		lineageTag: fe70554f-254d-4f07-b70f-557eca18ef22
+		summarizeBy: sum
+		sourceColumn: base_year_shipments
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column g_low
+		dataType: double
+		formatString: #,0.000
+		lineageTag: b6743a17-8239-4b38-b8d3-9c0bdbf734cc
+		summarizeBy: sum
+		sourceColumn: g_low
+
+		annotation SummarizationSetBy = Automatic
+
+	column g_central
+		dataType: double
+		formatString: #,0.000
+		lineageTag: 8fd634e5-fbb8-4d58-8e1d-d9d8c004247a
+		summarizeBy: sum
+		sourceColumn: g_central
+
+		annotation SummarizationSetBy = Automatic
+
+	column g_high
+		dataType: double
+		formatString: #,0.000
+		lineageTag: 8618ff57-4903-42ba-ab37-e01330bf5b8b
+		summarizeBy: sum
+		sourceColumn: g_high
+
+		annotation SummarizationSetBy = Automatic
+
+	column design_kg_low
+		dataType: double
+		lineageTag: 86d2cc62-7ea4-48f3-bb0c-aabc7dc1e1c3
+		summarizeBy: sum
+		sourceColumn: design_kg_low
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column design_kg_central
+		dataType: double
+		lineageTag: 998527aa-28f7-4cbb-918e-58710a3e452c
+		summarizeBy: sum
+		sourceColumn: design_kg_central
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column design_kg_high
+		dataType: double
+		lineageTag: f2e19898-acc4-4cf9-b214-3097678785c9
+		summarizeBy: sum
+		sourceColumn: design_kg_high
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_forecast_summary' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_forecast_summary = Source{[Schema="bi",Item="v_forecast_summary"]}[Data]
+				in
+				    bi_v_forecast_summary
+

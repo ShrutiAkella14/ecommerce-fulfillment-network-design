@@ -1,0 +1,103 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "1105a86a6a0af27b3a40",
+  "position": {
+    "x": 10,
+    "y": 116.66666666666667,
+    "z": 1,
+    "height": 356.66666666666669,
+    "width": 1566.6666666666667,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Recommendations",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "18pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Do not open hubs at today's volume. At 1× volume, all-direct shipping is optimal at every hub rent tested; hubs save nothing (R$ 1.88 M a year either way). [Modeled · Scenario & risk]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "ordered"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Use a volume trigger, not a date. The first hubs pay between 30× and 50× base-year volume, while the design-year forecast is 1.03× (band 0.93–1.13×). The trigger is far beyond the forecast horizon. [Forecast · Demand & forecast]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "ordered"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "From about 75× volume, open 4 small hubs: São Paulo, Rio de Janeiro, Belo Horizonte, Salvador. At 100× they save R$ 12.54 M a year (6.7%). The busiest runs at 66% of a small hub's capacity, so no large hub is needed. [Modeled · Network design]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "ordered"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "No backup hub is needed. Losing the São Paulo hub raises cost by only R$ 3.20 M (1.8%) as flows re-route. [Scenario · Scenario & risk]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "ordered"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Do not use hubs to buy speed. No network delivers more than 77% of parcels within 10 days, and 5 points more costs R$ 20.68 M and 11 hubs. Faster delivery needs levers outside network design. [Scenario · Scenario & risk]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "ordered"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Before committing capital, firm up hub rent and the true carrier parcel rate. The same 4 hubs stay optimal for rent 0.75–2.0×, linehaul cost 0.75–1.75×, parcel rates 0.7–1.1× and every handling-cost, load-factor and circuity value tested. [Scenario · sensitivity sweeps SW2–SW8]",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "ordered"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

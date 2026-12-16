@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "dffcb08a453610cf2468",
+  "position": {
+    "x": 10,
+    "y": 81.666666666666671,
+    "z": 1,
+    "height": 71.666666666666671,
+    "width": 350,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_lane_performance"
+                    }
+                  },
+                  "Property": "Observed freight paid (R$ M)"
+                }
+              },
+              "queryRef": "bi v_lane_performance.Observed freight paid (R$ M)",
+              "nativeQueryRef": "Freight paid, base year, R$ M [Observed]\t",
+              "displayName": "Freight paid, base year, R$ M [Observed]\t"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

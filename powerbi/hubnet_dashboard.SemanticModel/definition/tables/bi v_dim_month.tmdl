@@ -1,0 +1,76 @@
+table 'bi v_dim_month'
+	lineageTag: c0287665-c63e-4062-9dfa-45fe0c55542b
+
+	column month_start
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 6c9792e9-ef2a-48be-9ec5-e37ac22efbed
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column month_label
+		dataType: string
+		lineageTag: cad56165-148c-4d89-b010-63dfe0f28069
+		summarizeBy: none
+		sourceColumn: month_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: 0fe851e0-9714-4b41-a8ea-0c8ae63e9559
+		summarizeBy: sum
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: int64
+		formatString: 0
+		lineageTag: 54d4a187-0514-402b-98c3-46ff9da897e1
+		summarizeBy: sum
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_analysis_window
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: dc3ad032-7420-4ce4-8c36-ca88cbc2068c
+		summarizeBy: none
+		sourceColumn: is_analysis_window
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_base_year
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 066cd090-53d8-438e-95ee-b5730a4c2ac5
+		summarizeBy: none
+		sourceColumn: is_base_year
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_design_year
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 90b544b0-f136-4594-b085-aac40f6547f6
+		summarizeBy: none
+		sourceColumn: is_design_year
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_dim_month' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_dim_month = Source{[Schema="bi",Item="v_dim_month"]}[Data]
+				in
+				    bi_v_dim_month
+

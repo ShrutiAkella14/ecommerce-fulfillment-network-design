@@ -1,0 +1,252 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "37d8d56066d2080917d5",
+  "position": {
+    "x": 8.2129887490252873,
+    "y": 290.19226913222678,
+    "z": 1,
+    "height": 547.53258326835248,
+    "width": 1609.7457948089561,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_freight_validation"
+                    }
+                  },
+                  "Property": "Freight model MAE (R$ per parcel)"
+                }
+              },
+              "queryRef": "bi v_freight_validation.Freight model MAE (R$ per parcel)",
+              "nativeQueryRef": "Freight model MAE (R$ per parcel)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Hub saving at 100x (%)"
+                }
+              },
+              "queryRef": "bi v_scenario.Hub saving at 100x (%)",
+              "nativeQueryRef": "Hub saving at 100x (%)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Hub saving at 100x (R$ M)"
+                }
+              },
+              "queryRef": "bi v_scenario.Hub saving at 100x (R$ M)",
+              "nativeQueryRef": "Hub saving at 100x (R$ M)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Hub share of shipments at 100x"
+                }
+              },
+              "queryRef": "bi v_scenario.Hub share of shipments at 100x",
+              "nativeQueryRef": "Hub share of shipments at 100x"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Hubs opened at 100x"
+                }
+              },
+              "queryRef": "bi v_scenario.Hubs opened at 100x",
+              "nativeQueryRef": "Hubs opened at 100x"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Mean delivery days at 100x (K29)"
+                }
+              },
+              "queryRef": "bi v_scenario.Mean delivery days at 100x (K29)",
+              "nativeQueryRef": "Mean delivery days at 100x (K29)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "S00 direct-only cost at 100x (R$ M)"
+                }
+              },
+              "queryRef": "bi v_scenario.S00 direct-only cost at 100x (R$ M)",
+              "nativeQueryRef": "S00 direct-only cost at 100x (R$ M)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "S01 base cost at 100x (R$ M)"
+                }
+              },
+              "queryRef": "bi v_scenario.S01 base cost at 100x (R$ M)",
+              "nativeQueryRef": "S01 base cost at 100x (R$ M)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "6e466199fdc2dc70baed",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_freight_validation"
+              }
+            },
+            "Property": "Freight model MAE (R$ per parcel)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "7b5c15824173d275a39b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Hub saving at 100x (%)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "5b1c6759cd9b2929ce92",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Hub saving at 100x (R$ M)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "a64bd2a69537c3782128",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Hub share of shipments at 100x"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "3a9b8ab885755f8689ea",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Hubs opened at 100x"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "91b98326bd4b52b43397",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "Mean delivery days at 100x (K29)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "1165d11ea3d7155acad6",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "S00 direct-only cost at 100x (R$ M)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "499fcf65be30af59c698",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "S01 base cost at 100x (R$ M)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

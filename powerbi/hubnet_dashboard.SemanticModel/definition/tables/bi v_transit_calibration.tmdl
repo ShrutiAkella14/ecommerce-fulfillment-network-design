@@ -1,0 +1,115 @@
+table 'bi v_transit_calibration'
+	lineageTag: bfea1179-c495-4da0-bdef-98cf6d29d4ee
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 856b1c00-a127-40c3-becc-9d310ae38a58
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_key
+		dataType: string
+		lineageTag: c04fce58-a23e-4f18-a103-effddc967ff8
+		summarizeBy: none
+		sourceColumn: group_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_value
+		dataType: string
+		lineageTag: cb374fdf-9b6d-4fac-a8c4-67616051ee96
+		summarizeBy: none
+		sourceColumn: group_value
+
+		annotation SummarizationSetBy = Automatic
+
+	column d_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 3d8f1dd9-3cbb-447e-96b3-6670d2a95c18
+		summarizeBy: sum
+		sourceColumn: d_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_parcels
+		dataType: int64
+		formatString: 0
+		lineageTag: a4d12b6d-8626-4a08-bf6e-eb9de5c7ee49
+		summarizeBy: sum
+		sourceColumn: n_parcels
+
+		annotation SummarizationSetBy = Automatic
+
+	column share_pct
+		dataType: double
+		lineageTag: a41f9466-28e5-42cf-a8de-11c9a51e120a
+		summarizeBy: sum
+		sourceColumn: share_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column predicted_pct
+		dataType: double
+		lineageTag: c0141dce-f113-464e-a1bb-37d396659b18
+		summarizeBy: sum
+		sourceColumn: predicted_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column observed_pct
+		dataType: double
+		lineageTag: 8b9c4d6c-1627-4ac5-80ea-8c216c317246
+		summarizeBy: sum
+		sourceColumn: observed_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column diff_pp
+		dataType: double
+		lineageTag: bf35bd61-dc74-4c1d-9050-ab7c2dc59bad
+		summarizeBy: sum
+		sourceColumn: diff_pp
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column gated
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 9d5105f1-5dae-4742-8448-980e40cc4198
+		summarizeBy: none
+		sourceColumn: gated
+
+		annotation SummarizationSetBy = Automatic
+
+	column passes
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 3cec6646-7efc-44c2-8572-5bc0da2aa7ea
+		summarizeBy: none
+		sourceColumn: passes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_transit_calibration' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_transit_calibration = Source{[Schema="bi",Item="v_transit_calibration"]}[Data]
+				in
+				    bi_v_transit_calibration
+
+	annotation PBI_ResultType = Table
+

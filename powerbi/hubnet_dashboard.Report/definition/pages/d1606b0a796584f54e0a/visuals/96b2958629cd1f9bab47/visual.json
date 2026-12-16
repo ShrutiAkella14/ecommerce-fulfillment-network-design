@@ -1,0 +1,47 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "96b2958629cd1f9bab47",
+  "position": {
+    "x": 10,
+    "y": 0,
+    "z": 0,
+    "height": 113.33333333333334,
+    "width": 1643.3333333333335,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "When do regional cross-dock hubs beat direct shipping?",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "24pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Olist e-commerce, Brazil (Aug 2017 – Jul 2018 base year). \"100×\" = hypothetical volume scenario, not an observed result. Tags: [Observed] [Modeled] [Forecast] [Scenario]",
+                    "textStyle": {
+                      "fontSize": "18pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

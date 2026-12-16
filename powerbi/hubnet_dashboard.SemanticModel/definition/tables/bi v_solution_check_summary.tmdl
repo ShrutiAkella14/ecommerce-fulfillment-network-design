@@ -1,0 +1,66 @@
+table 'bi v_solution_check_summary'
+	lineageTag: bb90acb9-9923-4eeb-be4f-dfc5185e489f
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: ae5c4409-fa80-43b6-af63-22e59bbeb47c
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column command
+		dataType: string
+		lineageTag: 29ac5599-8cce-4078-a163-98a2329ac0ca
+		summarizeBy: none
+		sourceColumn: command
+
+		annotation SummarizationSetBy = Automatic
+
+	column case_kind
+		dataType: string
+		lineageTag: 85186558-613a-44f5-9b4d-90ac76b99b54
+		summarizeBy: none
+		sourceColumn: case_kind
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_checks
+		dataType: int64
+		formatString: 0
+		lineageTag: 48d4f7f6-5aa5-4362-b60d-8da0fdafd71a
+		summarizeBy: sum
+		sourceColumn: n_checks
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_passed
+		dataType: int64
+		formatString: 0
+		lineageTag: fade204a-aabc-4d51-bb8e-a95c14f7daf9
+		summarizeBy: sum
+		sourceColumn: n_passed
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_failed
+		dataType: int64
+		formatString: 0
+		lineageTag: 6490d723-e4f5-42c5-b646-30487be8d622
+		summarizeBy: sum
+		sourceColumn: n_failed
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_solution_check_summary' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_solution_check_summary = Source{[Schema="bi",Item="v_solution_check_summary"]}[Data]
+				in
+				    bi_v_solution_check_summary
+
+	annotation PBI_ResultType = Table
+

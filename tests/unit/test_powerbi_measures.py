@@ -1,16 +1,17 @@
-"""powerbi/measures.md against the committed export (Phase 12). The 8 reconciled measures' Power BI and SQL values
-written in the doc must equal what outputs/tables gives, so the doc can't drift from the published results.
-No database needed."""
+"""powerbi/measures.md against the committed export (Phase 12). The 8 reconciled measures' Power BI and SQL values,
+and the 10 page measures' values, written in the doc must equal what outputs/tables gives, so the doc can't drift
+from the published results. No database needed."""
 import re
 
 import pytest
 
 from hubnet.config import project_root
-from hubnet.figures import load_tables
+from hubnet.figures import frontier_points, load_tables
 
 ROOT = project_root()
 DOC = ROOT / "powerbi" / "measures.md"
 ROW = re.compile(r"^\| (\d) \| ([^|]+?) \| (Scenario|Modeled) \| ([\d.]+) \| ([\d.]+) \|", re.M)
+PAGE_ROW = re.compile(r"^\| P(\d+) \| ([^|]+?) \| (Scenario|Modeled|Observed) \| ([\d.]+) \|", re.M)
 
 
 @pytest.fixture(scope="module")
@@ -51,4 +52,56 @@ def test_documented_values_match_the_export(doc_rows, expected, n):
 def test_doc_lists_every_measure_with_its_dax(doc_rows):
     text = DOC.read_text(encoding="utf-8")
     for name, _, _ in doc_rows.values():
+        assert f"{name} =" in text, f"no DAX for {name}"
+
+
+@pytest.fixture(scope="module")
+def page_rows():
+    rows = {int(m[1]): (m[2], float(m[4])) for m in PAGE_ROW.finditer(DOC.read_text(encoding="utf-8"))}
+    assert sorted(rows) == list(range(1, 11))
+    return rows
+
+
+@pytest.fixture(scope="module")
+def page_expected():
+    t = load_tables(ROOT / "outputs", ["mart_lane_state_base_year", "mart_demand_monthly_region", "model_run",
+                                       "model_scenario_summary", "model_sensitivity_point", "model_forecast_metric"])
+    runs = t["model_run"]
+    run_of = lambda cmd: runs.loc[runs["command"] == cmd, "run_id"].astype(int).tolist()
+    (scen_run,), (var_run,), (fc_run,) = run_of("scenarios"), run_of("no-speedup"), run_of("forecast")
+    lanes = t["mart_lane_state_base_year"]
+    s = t["model_scenario_summary"]
+    pick = lambda sid: s[(s["run_id"] == scen_run) & (s["scenario_id"] == sid) & (s["volume_level"] == "scaled")]
+    s04, s06 = pick("S04_parcel_rate_up_20"), pick("S06_busiest_hub_down")
+    assert len(s04) == 1 and len(s06) == 1
+    points = t["model_sensitivity_point"]
+    sw9_runs = [r for r in run_of("sensitivity") if ((points["run_id"] == r) & (points["sweep_id"] == "SW9")).any()]
+    assert len(sw9_runs) == 1
+
+    def ceiling(run):
+        ok, _ = frontier_points(points, run, 10)
+        assert ok["ceiling"].sum() == 1
+        return float(ok.loc[ok["ceiling"], "value"].iloc[0])
+
+    demand = t["mart_demand_monthly_region"]
+    m = t["model_forecast_metric"]
+    ses = m[(m["run_id"] == fc_run) & (m["series"] == "ALL") & (m["method"] == "ses") & (m["h"] == 1)]
+    assert len(ses) == 1
+    return {1: lanes["shipments"].sum(), 2: lanes["freight_paid"].sum() / 1e6,
+            3: lanes["freight_paid"].sum() / lanes["shipments"].sum(),
+            4: s04["total_cost"].iloc[0] / 1e6, 5: s06["delta_cost"].iloc[0] / 1e6,
+            6: ceiling(sw9_runs[0]), 7: ceiling(var_run),
+            8: demand.loc[demand["month_start"].astype(str).str.startswith("2017-11"), "shipments"].sum(),
+            9: ses["mase"].iloc[0], 10: ses["mape_pct"].iloc[0]}
+
+
+@pytest.mark.parametrize("n", range(1, 11))
+def test_documented_page_values_match_the_export(page_rows, page_expected, n):
+    name, power_bi = page_rows[n]
+    assert round(float(page_expected[n]), 2) == power_bi, name
+
+
+def test_doc_lists_every_page_measure_with_its_dax(page_rows):
+    text = DOC.read_text(encoding="utf-8")
+    for name, _ in page_rows.values():
         assert f"{name} =" in text, f"no DAX for {name}"

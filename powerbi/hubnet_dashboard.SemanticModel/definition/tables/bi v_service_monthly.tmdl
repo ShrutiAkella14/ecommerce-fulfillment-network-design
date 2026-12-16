@@ -1,0 +1,109 @@
+table 'bi v_service_monthly'
+	lineageTag: 3732faf8-7765-4ed2-bcc7-e058965b409f
+
+	column month_start
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8166ebeb-fcb4-4f82-bb15-b9aac2ffb0fb
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column region_code
+		dataType: string
+		lineageTag: 8183a422-d449-4f7c-b0ee-ffdefe2659ef
+		summarizeBy: none
+		sourceColumn: region_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column demand_orders
+		dataType: int64
+		formatString: 0
+		lineageTag: cf1e901b-c666-471f-b708-10f4f0d3197a
+		summarizeBy: sum
+		sourceColumn: demand_orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column delivered_orders
+		dataType: int64
+		formatString: 0
+		lineageTag: 8b02644d-af73-44aa-ad99-e8a7df39ca47
+		summarizeBy: sum
+		sourceColumn: delivered_orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column undelivered_orders
+		dataType: int64
+		formatString: 0
+		lineageTag: f0575acf-cafd-4f66-96f9-a6fb49bc0baa
+		summarizeBy: sum
+		sourceColumn: undelivered_orders
+
+		annotation SummarizationSetBy = Automatic
+
+	column on_time_pct
+		dataType: double
+		lineageTag: ee08e06d-78fc-466c-ac22-5381fa255f72
+		summarizeBy: sum
+		sourceColumn: on_time_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column median_total_days
+		dataType: double
+		lineageTag: 3229cf54-4ea8-470a-8ca5-2f7276f2f8d6
+		summarizeBy: sum
+		sourceColumn: median_total_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column p90_total_days
+		dataType: double
+		lineageTag: 5c9f5082-03f4-494a-88e1-a2afd0e9dcae
+		summarizeBy: sum
+		sourceColumn: p90_total_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mean_days_late
+		dataType: double
+		lineageTag: 0859a049-ca9b-43f0-a837-ef420ad5556e
+		summarizeBy: sum
+		sourceColumn: mean_days_late
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column censored_flag
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: e2100aca-c6e8-4b63-904c-f4e8e303083d
+		summarizeBy: none
+		sourceColumn: censored_flag
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_service_monthly' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_service_monthly = Source{[Schema="bi",Item="v_service_monthly"]}[Data]
+				in
+				    bi_v_service_monthly
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "ac0b75dcb352789e10e0",
+  "position": {
+    "x": 13.333333333333334,
+    "y": 363.33333333333337,
+    "z": 5,
+    "height": 223.33333333333334,
+    "width": 865,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Why the hubs pay at 100× [Modeled]",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "18pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Hub network R$ 175.28 M vs all-direct R$ 187.82 M: R$ 12.54 M (6.7%) cheaper.",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "New hub costs R$ 19.14 M (linehaul 7.91 + hub fixed 6.43 + first-mile handling 4.80) buy R$ 31.68 M lower parcel costs.",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "49.5% of parcels go via a hub, mostly in the Southeast and Northeast; the North, South and Centre-West stay mostly direct.",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

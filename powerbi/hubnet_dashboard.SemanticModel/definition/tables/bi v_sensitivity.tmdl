@@ -1,0 +1,346 @@
+table 'bi v_sensitivity'
+	lineageTag: cba59238-ea38-44dd-b360-653c4ff73eeb
+
+	measure 'Max share deliverable' = CALCULATE ( MAX ( 'bi v_sensitivity'[value] ), 'bi v_sensitivity'[sweep_id] = "SW9", 'bi v_sensitivity'[is_ceiling] = TRUE () )
+		formatString: 0%;-0%;0%
+		lineageTag: 66b3e19f-d159-4766-afb7-021c37a5cebf
+
+	column point_key
+		dataType: string
+		lineageTag: 0c51233a-b201-45a0-8477-1adda3527449
+		summarizeBy: none
+		sourceColumn: point_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: fe8d0095-d88a-410c-9930-66280c64ea91
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column sweep_id
+		dataType: string
+		lineageTag: 88f7f22a-a4ff-420d-a963-232ab8d2a642
+		summarizeBy: none
+		sourceColumn: sweep_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column point_no
+		dataType: int64
+		formatString: 0
+		lineageTag: 697a5d9b-8fb6-4acc-bcdc-e13c24fe5b5f
+		summarizeBy: sum
+		sourceColumn: point_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column parameter
+		dataType: string
+		lineageTag: 2c9df288-3544-4390-b3a7-6966ec261029
+		summarizeBy: none
+		sourceColumn: parameter
+
+		annotation SummarizationSetBy = Automatic
+
+	column value
+		dataType: double
+		lineageTag: 784bdbba-5b3e-4625-acd8-8693330dee11
+		summarizeBy: sum
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column value_2
+		dataType: double
+		lineageTag: d98c7e0e-c864-430e-869d-cd656eb4c067
+		summarizeBy: sum
+		sourceColumn: value_2
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column volume
+		dataType: double
+		formatString: 0
+		lineageTag: 1b4539ba-dd6e-47a1-b078-8c183773f4b0
+		summarizeBy: sum
+		sourceColumn: volume
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column model
+		dataType: string
+		lineageTag: 5d864a8b-8d2d-499a-ba49-2fb02a40113c
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column d_days
+		dataType: int64
+		formatString: 0
+		lineageTag: 11c2b6bc-af2c-476a-a3b2-ceaa1af9413f
+		summarizeBy: sum
+		sourceColumn: d_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column transit_case
+		dataType: string
+		lineageTag: f5d54ece-d918-4c89-9a49-c40be13f03cf
+		summarizeBy: none
+		sourceColumn: transit_case
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: fa205ece-2ce2-4f2f-822e-89183fa0329b
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_solved
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d99d98a5-5c76-4397-8473-236f905701ed
+		summarizeBy: none
+		sourceColumn: is_solved
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost
+		dataType: double
+		lineageTag: ce5b876c-b48f-4a93-aea8-523cc5378127
+		summarizeBy: sum
+		sourceColumn: total_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column direct_cost
+		dataType: double
+		lineageTag: 1a531d02-218f-4032-8edf-522f9d021de1
+		summarizeBy: sum
+		sourceColumn: direct_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column last_leg_cost
+		dataType: double
+		lineageTag: 2400bbc1-948a-44c4-b2a6-9aaebdc987f1
+		summarizeBy: sum
+		sourceColumn: last_leg_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column first_mile_handling_cost
+		dataType: double
+		lineageTag: baaef3f4-57f2-4730-85bb-7ba5ca135c31
+		summarizeBy: sum
+		sourceColumn: first_mile_handling_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column linehaul_cost
+		dataType: double
+		lineageTag: 32de28a8-3ed1-421c-be80-c6755f8a45cf
+		summarizeBy: sum
+		sourceColumn: linehaul_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fixed_cost
+		dataType: double
+		lineageTag: a2ddfc43-d8fe-4833-a5ce-297535f36e8d
+		summarizeBy: sum
+		sourceColumn: fixed_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column extra_cost_vs_s01
+		dataType: double
+		lineageTag: dc3a8cc1-f44d-4294-a873-7ec291127ef1
+		summarizeBy: sum
+		sourceColumn: extra_cost_vs_s01
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column n_hubs_s
+		dataType: int64
+		formatString: 0
+		lineageTag: e328e765-962c-45ec-8bd8-73d6f851e746
+		summarizeBy: sum
+		sourceColumn: n_hubs_s
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_hubs_l
+		dataType: int64
+		formatString: 0
+		lineageTag: a4fbc943-bcc6-4510-a021-565ee2293fd4
+		summarizeBy: sum
+		sourceColumn: n_hubs_l
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_hubs
+		dataType: int64
+		formatString: 0
+		lineageTag: 68eeb3e3-b049-4f0b-835e-3e7efc0fcc3f
+		summarizeBy: sum
+		sourceColumn: n_hubs
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_vector
+		dataType: string
+		lineageTag: 83945e15-4826-4fc7-a3ec-687b1b00cc27
+		summarizeBy: none
+		sourceColumn: hub_vector
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_share_shipments
+		dataType: double
+		lineageTag: 576719dd-24bb-4997-9d01-feb69cdbabdb
+		summarizeBy: sum
+		sourceColumn: hub_share_shipments
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hub_share_kg
+		dataType: double
+		lineageTag: 2e5793d6-a8fc-487f-b7be-2eb826d2340d
+		summarizeBy: sum
+		sourceColumn: hub_share_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_5
+		dataType: double
+		lineageTag: 1a143aa6-0895-4ec4-bd0b-84fddd7cb674
+		summarizeBy: sum
+		sourceColumn: service_5
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_7
+		dataType: double
+		lineageTag: 3bb07b1b-609f-4b6c-ac6f-50cde967ca27
+		summarizeBy: sum
+		sourceColumn: service_7
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_10
+		dataType: double
+		lineageTag: bf4ba900-9037-42e0-b9ae-4f20210acd2c
+		summarizeBy: sum
+		sourceColumn: service_10
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_14
+		dataType: double
+		lineageTag: fde47859-5b08-4b04-8156-9e5410b226da
+		summarizeBy: sum
+		sourceColumn: service_14
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_21
+		dataType: double
+		lineageTag: 405d4faf-d309-41d0-b098-934f2d8935e3
+		summarizeBy: sum
+		sourceColumn: service_21
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column first_infeasible_value
+		dataType: double
+		lineageTag: 3ec480c9-96ad-4fc6-bf56-c0e737be3466
+		summarizeBy: sum
+		sourceColumn: first_infeasible_value
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column is_ceiling
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 833445eb-c078-4a14-87cd-7c1a76977ca8
+		summarizeBy: none
+		sourceColumn: is_ceiling
+
+		annotation SummarizationSetBy = Automatic
+
+	column checks_passed
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: c0f0167f-6578-49ff-88f3-9db93b002aae
+		summarizeBy: none
+		sourceColumn: checks_passed
+
+		annotation SummarizationSetBy = Automatic
+
+	column note
+		dataType: string
+		lineageTag: 430f58ad-40e2-4466-8cf2-0f004c9520a0
+		summarizeBy: none
+		sourceColumn: note
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_sensitivity' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_sensitivity = Source{[Schema="bi",Item="v_sensitivity"]}[Data]
+				in
+				    bi_v_sensitivity
+
+	annotation PBI_ResultType = Table
+

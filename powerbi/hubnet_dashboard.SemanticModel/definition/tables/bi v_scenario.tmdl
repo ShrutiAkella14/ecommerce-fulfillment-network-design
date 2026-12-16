@@ -1,0 +1,489 @@
+table 'bi v_scenario'
+	lineageTag: b7f30dda-1765-4fa8-94c5-1fe92657c666
+
+	measure 'S01 base cost at 100x (R$ M)' =
+			
+			CALCULATE (
+			    SUM ( 'bi v_scenario'[total_cost] ),
+			    'bi v_scenario'[scenario_code] = "S01",
+			    'bi v_scenario'[volume_level] = "scaled",
+			    'bi v_scenario'[transit_case] = "calibrated"
+			) / 1e6
+		lineageTag: 5a26c562-a14c-4129-b03c-a545bb3d2a6e
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'S00 direct-only cost at 100x (R$ M)' =
+			
+			CALCULATE (
+			    SUM ( 'bi v_scenario'[total_cost] ),
+			    'bi v_scenario'[scenario_code] = "S00",
+			    'bi v_scenario'[volume_level] = "scaled",
+			    'bi v_scenario'[transit_case] = "calibrated"
+			) / 1e6
+		lineageTag: b469416d-3538-4a04-a439-653f8c3e436d
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Hub saving at 100x (R$ M)' =
+			
+			[S00 direct-only cost at 100x (R$ M)] - [S01 base cost at 100x (R$ M)]
+		lineageTag: 5d0a00ce-60d8-4783-bd08-cae6bc1fc33c
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Hub saving at 100x (%)' =
+			
+			DIVIDE ( [Hub saving at 100x (R$ M)], [S00 direct-only cost at 100x (R$ M)] )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 047b63d1-8f4f-48c2-8d9f-a386ccb91ca6
+
+	measure 'Hub share of shipments at 100x' =
+			
+			CALCULATE (
+			    SUM ( 'bi v_scenario'[hub_share_shipments] ),
+			    'bi v_scenario'[scenario_code] = "S01",
+			    'bi v_scenario'[volume_level] = "scaled",
+			    'bi v_scenario'[transit_case] = "calibrated"
+			)
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 993ad977-8bbd-4f54-a712-f8472366a7f4
+
+	measure 'Hubs opened at 100x' =
+			
+			CALCULATE (
+			    SUM ( 'bi v_scenario'[n_hubs] ),
+			    'bi v_scenario'[scenario_code] = "S01",
+			    'bi v_scenario'[volume_level] = "scaled",
+			    'bi v_scenario'[transit_case] = "calibrated"
+			)
+		formatString: 0
+		lineageTag: f34746c3-d310-48f6-aa50-5a7e8c1b591e
+
+	measure 'Mean delivery days at 100x (K29)' =
+			
+			CALCULATE (
+			    SUM ( 'bi v_scenario'[k29_mean_lead_days] ),
+			    'bi v_scenario'[scenario_code] = "S01",
+			    'bi v_scenario'[volume_level] = "scaled",
+			    'bi v_scenario'[transit_case] = "calibrated"
+			)
+		lineageTag: 8ddefd73-c97b-4448-a1fc-43f372217295
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Total cost (R$ M)' =
+			
+			DIVIDE ( SUM ( 'bi v_scenario'[total_cost] ), 1e6 )
+		lineageTag: 980d13c3-dec6-402d-aeba-8de591bb5d3a
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Change vs comparator (R$ M)' = DIVIDE ( SUM ( 'bi v_scenario'[delta_cost] ), 1e6 )
+		formatString: 0.00
+		lineageTag: eb255c31-6aa5-4750-b9c7-50c1f58e0a25
+
+	column case_key
+		dataType: string
+		lineageTag: de1d7f34-1cc3-44c6-b936-d98a5b15b59e
+		summarizeBy: none
+		sourceColumn: case_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: b534222b-dedb-4026-b2f4-d638f79c6146
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_id
+		dataType: string
+		lineageTag: ad626711-0834-4b42-bf11-a42c3b3a5076
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_code
+		dataType: string
+		lineageTag: 3461c09b-9dd3-4834-937d-7c437bd0e71e
+		summarizeBy: none
+		sourceColumn: scenario_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_name
+		dataType: string
+		lineageTag: caea5f44-86aa-49e9-8e3b-8dee24a9d921
+		summarizeBy: none
+		sourceColumn: scenario_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column transit_case
+		dataType: string
+		lineageTag: 152a7ec9-0048-4020-bcef-e29379b4a0b7
+		summarizeBy: none
+		sourceColumn: transit_case
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_level
+		dataType: string
+		lineageTag: 2e431cd3-129a-4779-91a4-f76e15837680
+		summarizeBy: none
+		sourceColumn: volume_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume
+		dataType: double
+		lineageTag: fb0f3a48-1c41-44f1-a3f2-c91eec6915e3
+		summarizeBy: sum
+		sourceColumn: volume
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column model
+		dataType: string
+		lineageTag: ddcbe956-9dab-4717-a6f8-a565162e1085
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column comparator_id
+		dataType: string
+		lineageTag: 34547d8f-0d80-4ab3-bdbe-42b0a129326e
+		summarizeBy: none
+		sourceColumn: comparator_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column change_key
+		dataType: string
+		lineageTag: be34e6a3-f808-49f7-86a4-ae305e0ee0fb
+		summarizeBy: none
+		sourceColumn: change_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column change_value
+		dataType: string
+		lineageTag: b6c34098-865c-40a2-98d8-da15369cf417
+		summarizeBy: none
+		sourceColumn: change_value
+
+		annotation SummarizationSetBy = Automatic
+
+	column value_class
+		dataType: string
+		lineageTag: ffeb80ee-c20f-4154-bbc3-f5854f5d8050
+		summarizeBy: none
+		sourceColumn: value_class
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: b1724bbc-7c65-477e-9ba8-4ed14b32ada0
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_solved
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 8ea5b1b5-4dba-4f67-a5a7-65abf7510099
+		summarizeBy: none
+		sourceColumn: is_solved
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_cost
+		dataType: double
+		lineageTag: 531553ee-50d1-4ac0-9f4f-f3aaeff1116b
+		summarizeBy: sum
+		sourceColumn: total_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column direct_cost
+		dataType: double
+		lineageTag: aef9d471-3702-4db5-97ea-c38bd1132ee3
+		summarizeBy: sum
+		sourceColumn: direct_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column last_leg_cost
+		dataType: double
+		lineageTag: b7277022-805f-4e4b-8925-685f66852031
+		summarizeBy: sum
+		sourceColumn: last_leg_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column first_mile_handling_cost
+		dataType: double
+		lineageTag: 9bea1bb8-a140-4910-85e3-dab86cb77f89
+		summarizeBy: sum
+		sourceColumn: first_mile_handling_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column linehaul_cost
+		dataType: double
+		lineageTag: 332cbdf9-ea10-4df1-a50b-8cc63b14a29a
+		summarizeBy: sum
+		sourceColumn: linehaul_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column fixed_cost
+		dataType: double
+		lineageTag: c451f0ff-4696-40e1-936d-4b0f8ddde87a
+		summarizeBy: sum
+		sourceColumn: fixed_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column shipments
+		dataType: double
+		lineageTag: 4f7aba90-fb92-4d72-930a-87317d811aaf
+		summarizeBy: sum
+		sourceColumn: shipments
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column billable_kg
+		dataType: double
+		lineageTag: fe730385-025e-4fd7-8a85-79d68ff858a0
+		summarizeBy: sum
+		sourceColumn: billable_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cost_per_shipment
+		dataType: double
+		lineageTag: 5eebd2c4-3c32-40a9-90ce-0c96aceaad96
+		summarizeBy: sum
+		sourceColumn: cost_per_shipment
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cost_per_kg
+		dataType: double
+		lineageTag: b3932a77-5978-40bc-bf61-189650765b1a
+		summarizeBy: sum
+		sourceColumn: cost_per_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column n_hubs_s
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c03d12b-b023-4499-9c79-e3124f7bf55b
+		summarizeBy: sum
+		sourceColumn: n_hubs_s
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_hubs_l
+		dataType: int64
+		formatString: 0
+		lineageTag: dd6342cc-a532-4d38-b18d-8564acbaf8b4
+		summarizeBy: sum
+		sourceColumn: n_hubs_l
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_hubs
+		dataType: int64
+		formatString: 0
+		lineageTag: 53eabf49-4798-45b9-bc34-14cd5364ca57
+		summarizeBy: sum
+		sourceColumn: n_hubs
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column hub_vector
+		dataType: string
+		lineageTag: 47321569-973b-470e-96ad-9249c9d7f2cd
+		summarizeBy: none
+		sourceColumn: hub_vector
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_share_shipments
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: f54d723d-d788-402a-a6e6-aa0f51adee82
+		summarizeBy: sum
+		sourceColumn: hub_share_shipments
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_share_kg
+		dataType: double
+		lineageTag: 2165583e-5a37-4ac7-873e-24bd4c0d8afa
+		summarizeBy: sum
+		sourceColumn: hub_share_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_5
+		dataType: double
+		lineageTag: 9540fe46-5aea-4a2d-ac7c-2b00a5e59474
+		summarizeBy: sum
+		sourceColumn: service_5
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_7
+		dataType: double
+		lineageTag: 775befb8-1133-4606-b8c9-d627b42fec7a
+		summarizeBy: sum
+		sourceColumn: service_7
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_10
+		dataType: double
+		lineageTag: 524d3f8a-bbc2-46fb-9504-a8898682e3e6
+		summarizeBy: sum
+		sourceColumn: service_10
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_14
+		dataType: double
+		lineageTag: 68db79a4-ac84-4b34-b067-ad1817259f50
+		summarizeBy: sum
+		sourceColumn: service_14
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column service_21
+		dataType: double
+		lineageTag: a087cc12-6791-4ac8-bb46-960f9c4bc840
+		summarizeBy: sum
+		sourceColumn: service_21
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column delta_cost
+		dataType: double
+		lineageTag: 56aac159-3cdf-4cf4-a916-5d4bf51e8289
+		summarizeBy: sum
+		sourceColumn: delta_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column delta_cost_pct
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 353b5ad6-c031-4778-926f-3118d81ba07f
+		summarizeBy: sum
+		sourceColumn: delta_cost_pct
+
+		annotation SummarizationSetBy = Automatic
+
+	column k29_mean_lead_days
+		dataType: double
+		formatString: 0.00
+		lineageTag: 04873bac-83fe-4ba0-9bb1-489ff5bd6a48
+		summarizeBy: sum
+		sourceColumn: k29_mean_lead_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column k30_tonne_km
+		dataType: double
+		lineageTag: 2cdfb449-7334-4a25-a771-d918d6374c08
+		summarizeBy: sum
+		sourceColumn: k30_tonne_km
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column k30_avg_haul_km
+		dataType: double
+		lineageTag: fb026118-c09e-45ae-bbb3-57bbf638b249
+		summarizeBy: sum
+		sourceColumn: k30_avg_haul_km
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column checks_passed
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6b043907-cd81-4cea-9765-5477b2ab51fd
+		summarizeBy: none
+		sourceColumn: checks_passed
+
+		annotation SummarizationSetBy = Automatic
+
+	column note
+		dataType: string
+		lineageTag: 7ccb580a-2f62-4f35-9bcd-97a3193ff696
+		summarizeBy: none
+		sourceColumn: note
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_scenario' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_scenario = Source{[Schema="bi",Item="v_scenario"]}[Data]
+				in
+				    bi_v_scenario
+

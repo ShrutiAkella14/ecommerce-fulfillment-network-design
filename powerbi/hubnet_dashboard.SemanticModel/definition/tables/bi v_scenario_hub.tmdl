@@ -1,0 +1,113 @@
+table 'bi v_scenario_hub'
+	lineageTag: e6ad519b-f584-4b48-bf09-6d18d4cd5d0a
+
+	column case_key
+		dataType: string
+		lineageTag: abfc5a19-5b87-4f54-b11a-d7f05e20aacc
+		summarizeBy: none
+		sourceColumn: case_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2b70a9b8-7760-46be-8818-24c6b4d37787
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_id
+		dataType: string
+		lineageTag: 60b9e15f-17d5-4b05-b1e6-b32717cba2f1
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_level
+		dataType: string
+		lineageTag: f75e3824-a2dc-4013-8f0f-3c2961b2eb3c
+		summarizeBy: none
+		sourceColumn: volume_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_id
+		dataType: string
+		lineageTag: e8077818-763b-4d1f-b73b-7760318c3712
+		summarizeBy: none
+		sourceColumn: hub_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column size
+		dataType: string
+		lineageTag: c59ea76e-f99f-4f89-af0b-b4c895278ab2
+		summarizeBy: none
+		sourceColumn: size
+
+		annotation SummarizationSetBy = Automatic
+
+	column fixed_cost
+		dataType: double
+		formatString: #,0
+		lineageTag: 727b687a-5f47-4baa-9b88-d4ffb5fa0efb
+		summarizeBy: sum
+		sourceColumn: fixed_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column capacity_parcels
+		dataType: double
+		formatString: #,0
+		lineageTag: ecb3f4bd-a4f7-4750-a1f5-e9db75690b6a
+		summarizeBy: sum
+		sourceColumn: capacity_parcels
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column throughput_parcels
+		dataType: double
+		formatString: #,0
+		lineageTag: 85cc3b30-c1ac-43dc-af52-e27b15f483fa
+		summarizeBy: sum
+		sourceColumn: throughput_parcels
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column throughput_kg
+		dataType: double
+		lineageTag: ad35815f-c5ce-46b2-8c60-ff3380eb0117
+		summarizeBy: sum
+		sourceColumn: throughput_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column utilization
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: b158098c-5cbd-41ee-b3ef-706f30c9156a
+		summarizeBy: sum
+		sourceColumn: utilization
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_scenario_hub' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_scenario_hub = Source{[Schema="bi",Item="v_scenario_hub"]}[Data]
+				in
+				    bi_v_scenario_hub
+

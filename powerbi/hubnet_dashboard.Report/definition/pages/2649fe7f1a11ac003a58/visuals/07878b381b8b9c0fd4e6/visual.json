@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "07878b381b8b9c0fd4e6",
+  "position": {
+    "x": 801.66666666666674,
+    "y": 81.666666666666671,
+    "z": 3,
+    "height": 71.666666666666671,
+    "width": 350,
+    "tabOrder": 3
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_lane_performance"
+                    }
+                  },
+                  "Property": "Observed shipments (label)"
+                }
+              },
+              "queryRef": "bi v_lane_performance.Observed shipments (label)",
+              "nativeQueryRef": "Delivered shipments, base year [Observed]",
+              "displayName": "Delivered shipments, base year [Observed]"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

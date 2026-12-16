@@ -1,0 +1,95 @@
+table 'bi v_forecast_line'
+	lineageTag: 1bea6f82-bbae-4c7f-9d5b-36c10b41f98c
+
+	measure 'Shipments (one series)' =
+			
+			IF (
+			    HASONEVALUE ( 'bi v_forecast_line'[series] ),
+			    SUM ( 'bi v_forecast_line'[shipments] )
+			)
+		lineageTag: 966e7799-5d35-4f79-bea1-4ec34d46da74
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column series
+		dataType: string
+		lineageTag: 08ff4d96-192a-4bd0-b4e8-b13ec7d81eb7
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column month
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 0e2e0106-73af-484c-99b9-488c4d2cbe09
+		summarizeBy: none
+		sourceColumn: month
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column line
+		dataType: string
+		lineageTag: 7600de4a-42b6-4779-a367-9a0ada966d44
+		summarizeBy: none
+		sourceColumn: line
+
+		annotation SummarizationSetBy = Automatic
+
+	column value_class
+		dataType: string
+		lineageTag: 92b6a4e3-7f26-42ad-9fba-90057d3e0a64
+		summarizeBy: none
+		sourceColumn: value_class
+
+		annotation SummarizationSetBy = Automatic
+
+	column method
+		dataType: string
+		lineageTag: 83526f02-90b9-4793-894b-33c8e53d7d9b
+		summarizeBy: none
+		sourceColumn: method
+
+		annotation SummarizationSetBy = Automatic
+
+	column shipments
+		dataType: double
+		lineageTag: 5c8e4da3-d6dd-4ceb-8c67-3bdef1b0db08
+		summarizeBy: sum
+		sourceColumn: shipments
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column shipments_low
+		dataType: double
+		lineageTag: 60113b37-926f-4f77-a4c4-4a4db623e3fb
+		summarizeBy: sum
+		sourceColumn: shipments_low
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column shipments_high
+		dataType: double
+		lineageTag: b89ae4d3-7fab-4490-9724-255f1de0cbb2
+		summarizeBy: sum
+		sourceColumn: shipments_high
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_forecast_line' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_forecast_line = Source{[Schema="bi",Item="v_forecast_line"]}[Data]
+				in
+				    bi_v_forecast_line
+

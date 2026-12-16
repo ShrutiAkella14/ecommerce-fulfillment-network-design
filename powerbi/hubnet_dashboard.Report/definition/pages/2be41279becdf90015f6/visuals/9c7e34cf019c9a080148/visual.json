@@ -1,0 +1,70 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "9c7e34cf019c9a080148",
+  "position": {
+    "x": 475,
+    "y": 616.66666666666674,
+    "z": 4,
+    "height": 316.66666666666669,
+    "width": 875,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "What the scenarios say [Scenario]",
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "18pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Robust: under the low and high demand forecasts, a 20% linehaul-rate rise, daily departures, or losing the São Paulo hub, the same hubs (or a subset) stay optimal. Losing H_SP costs only +R$ 3.20 M (+1.8%).",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Break-even: no hub pays at today's volume at any rent level. The first hubs appear between 30× and 50× volume (already at 30× if rent halves, not until 75× if it doubles).",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Speed is the expensive lever: 5 points more parcels within 10 days costs +R$ 20.68 M and 11 hubs, and no network gets beyond 77% within 10 days (75% if transit stops improving).",
+                    "textStyle": {
+                      "fontSize": "16pt"
+                    }
+                  }
+                ],
+                "listType": "bullet"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

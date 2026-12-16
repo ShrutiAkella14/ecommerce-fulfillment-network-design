@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "hubnet_dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "2259742f-a972-4b21-ac65-7992130ae899"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "270b8efccc32a6b1c25c",
+  "position": {
+    "x": 893.33333333333337,
+    "y": 103.33333333333334,
+    "z": 4,
+    "height": 483.33333333333337,
+    "width": 756.66666666666674,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario_linehaul"
+                    }
+                  },
+                  "Property": "lane"
+                }
+              },
+              "queryRef": "bi v_scenario_linehaul.lane",
+              "nativeQueryRef": "Lane (seller state > hub)",
+              "displayName": "Lane (seller state > hub)"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_linehaul"
+                        }
+                      },
+                      "Property": "trips"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_linehaul.trips)",
+              "nativeQueryRef": "Truck trips / yr",
+              "displayName": "Truck trips / yr"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_linehaul"
+                        }
+                      },
+                      "Property": "truck_fill"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_linehaul.truck_fill)",
+              "nativeQueryRef": "Truck fill",
+              "displayName": "Truck fill"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_linehaul"
+                        }
+                      },
+                      "Property": "trip_cost"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_linehaul.trip_cost)",
+              "nativeQueryRef": "Cost per trip, R$",
+              "displayName": "Cost per trip, R$"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_linehaul"
+                        }
+                      },
+                      "Property": "lane_cost"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_linehaul.lane_cost)",
+              "nativeQueryRef": "Lane cost, R$ / yr",
+              "displayName": "Lane cost, R$ / yr"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "bi v_scenario_linehaul"
+                      }
+                    },
+                    "Property": "lane_cost"
+                  }
+                },
+                "Function": 0
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Linehaul truck lanes in the base case at 100× [Modeled]'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

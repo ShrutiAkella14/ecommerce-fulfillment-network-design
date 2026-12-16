@@ -1,0 +1,122 @@
+table 'bi v_freight_validation'
+	lineageTag: 185da09a-c6cd-4c79-8745-c6a145c62f0e
+
+	measure 'Freight model MAE (R$ per parcel)' =
+			
+			CALCULATE (
+			    SUM ( 'bi v_freight_validation'[mae_brl] ),
+			    'bi v_freight_validation'[model] = "FM1",
+			    'bi v_freight_validation'[group_key] = "all"
+			)
+		lineageTag: 7a1df2a0-8a13-42d4-b8b4-35355d34803b
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 4b62d417-5919-413e-bb8a-bde2ac079113
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: 12787423-7b93-4e9f-96c4-c9f3dfdcd948
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_baseline
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 64dd0217-8d18-4b8e-a23e-f51c37ecdaa5
+		summarizeBy: none
+		sourceColumn: is_baseline
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_key
+		dataType: string
+		lineageTag: 7102093e-260c-4647-be5c-f5ae2d01bc58
+		summarizeBy: none
+		sourceColumn: group_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_value
+		dataType: string
+		lineageTag: c5e98f85-c704-4987-9944-a6b574955ad4
+		summarizeBy: none
+		sourceColumn: group_value
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_parcels
+		dataType: int64
+		formatString: 0
+		lineageTag: 3ae0d3d9-ce83-42dd-aedf-1f44e7de0cae
+		summarizeBy: sum
+		sourceColumn: n_parcels
+
+		annotation SummarizationSetBy = Automatic
+
+	column share_of_spend_pct
+		dataType: double
+		lineageTag: a1e56712-3d0f-4d9f-87f0-514efb6c8a0a
+		summarizeBy: sum
+		sourceColumn: share_of_spend_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mae_brl
+		dataType: double
+		lineageTag: 5de2fd9c-7e62-4669-9e80-4261af313129
+		summarizeBy: sum
+		sourceColumn: mae_brl
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column total_error_pct
+		dataType: double
+		lineageTag: bf5db5ad-fd82-4bad-849c-0dbf9d11832c
+		summarizeBy: sum
+		sourceColumn: total_error_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column gated
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 2baf4980-0f4c-4e29-9201-32fac76e49ab
+		summarizeBy: none
+		sourceColumn: gated
+
+		annotation SummarizationSetBy = Automatic
+
+	column passes
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: a44d6bce-17b1-48a9-9123-f2100a4aa493
+		summarizeBy: none
+		sourceColumn: passes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_freight_validation' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_freight_validation = Source{[Schema="bi",Item="v_freight_validation"]}[Data]
+				in
+				    bi_v_freight_validation
+

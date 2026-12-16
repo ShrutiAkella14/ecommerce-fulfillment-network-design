@@ -1,0 +1,159 @@
+table 'bi v_scenario_linehaul'
+	lineageTag: f3c2018b-84cf-43d5-ac4b-6cc2802c4c94
+
+	column case_key
+		dataType: string
+		lineageTag: 54486486-178a-4865-b796-584d9db456cf
+		summarizeBy: none
+		sourceColumn: case_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: fe72d845-72d3-41e6-87d8-b6f4bc569e8c
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column scenario_id
+		dataType: string
+		lineageTag: 0d7840b6-1027-450e-8107-dd92fee95c7d
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column volume_level
+		dataType: string
+		lineageTag: 83faa505-5118-482b-afc1-9a915f996fbe
+		summarizeBy: none
+		sourceColumn: volume_level
+
+		annotation SummarizationSetBy = Automatic
+
+	column origin_state
+		dataType: string
+		lineageTag: 26f06e52-d14a-4f3b-a3ef-45a7d1be97c2
+		summarizeBy: none
+		sourceColumn: origin_state
+
+		annotation SummarizationSetBy = Automatic
+
+	column hub_id
+		dataType: string
+		lineageTag: d5ef73ac-2a50-4d99-a86b-22ab1f2ed19a
+		summarizeBy: none
+		sourceColumn: hub_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column lane
+		dataType: string
+		lineageTag: ab2f39ed-e636-4f13-bd8d-e46f3e413942
+		summarizeBy: none
+		sourceColumn: lane
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: double
+		formatString: 0.0
+		lineageTag: bcf6e78d-e161-4f1a-9f97-cce4a27f6b95
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column billable_kg
+		dataType: double
+		lineageTag: 127c0c1f-fc9e-4e35-b1a5-fdf0a5ca6f04
+		summarizeBy: sum
+		sourceColumn: billable_kg
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column truck_fill
+		dataType: double
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: 9b9f5371-c519-4911-96d2-76b3f5956c97
+		summarizeBy: sum
+		sourceColumn: truck_fill
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_cost
+		dataType: double
+		formatString: #,0
+		lineageTag: 2cab10f7-b3e6-4ff0-b78b-ba1e1e04dc5e
+		summarizeBy: sum
+		sourceColumn: trip_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column lane_cost
+		dataType: double
+		formatString: #,0
+		lineageTag: 6197c39b-f31f-4314-998d-d7bc4ec2ae54
+		summarizeBy: sum
+		sourceColumn: lane_cost
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column origin_lat
+		dataType: double
+		lineageTag: 7250443a-78b8-4553-8a9c-6525d988b0a3
+		summarizeBy: sum
+		sourceColumn: origin_lat
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column origin_lng
+		dataType: double
+		lineageTag: 229471a3-b157-470b-a246-93086184b2aa
+		summarizeBy: sum
+		sourceColumn: origin_lng
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hub_lat
+		dataType: double
+		lineageTag: ca8ee9cf-b090-4119-953c-b0464e825823
+		summarizeBy: sum
+		sourceColumn: hub_lat
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column hub_lng
+		dataType: double
+		lineageTag: cd8d98cc-c629-405a-9a22-9a3c5344003e
+		summarizeBy: sum
+		sourceColumn: hub_lng
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_scenario_linehaul' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_scenario_linehaul = Source{[Schema="bi",Item="v_scenario_linehaul"]}[Data]
+				in
+				    bi_v_scenario_linehaul
+

@@ -13,9 +13,11 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Power BI project local files
+# Power BI project local files (cache.abf holds the imported data)
 powerbi/**/.pbi/localSettings.json
 powerbi/**/.pbi/cache.abf
+# a .pbix holds the imported data too: never committed; the report is kept as the .pbip project
+*.pbix
 
 # Editor and OS
 .vscode/

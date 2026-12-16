@@ -1,0 +1,57 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "affe8f6c1300968e9153",
+  "position": {
+    "x": 0,
+    "y": 113.33333333333334,
+    "z": 1,
+    "height": 101.66666666666667,
+    "width": 441.66666666666669,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "cardVisual",
+    "query": {
+      "queryState": {
+        "Data": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "S01 base cost at 100x (R$ M)"
+                }
+              },
+              "queryRef": "bi v_scenario.S01 base cost at 100x (R$ M)",
+              "nativeQueryRef": "Network cost with hubs (S01), R$ M/yr [Scenario]",
+              "displayName": "Network cost with hubs (S01), R$ M/yr [Scenario]"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "5f38008ade8791b11dae",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario"
+              }
+            },
+            "Property": "S01 base cost at 100x (R$ M)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

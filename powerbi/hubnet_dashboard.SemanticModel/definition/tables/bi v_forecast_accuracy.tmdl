@@ -1,0 +1,143 @@
+table 'bi v_forecast_accuracy'
+	lineageTag: c48092cd-6b2b-4d8e-af1c-cab3dee6cb10
+
+	measure 'MASE (one series)' =
+			
+			IF (
+			    HASONEVALUE ( 'bi v_forecast_summary'[series] ),
+			    SUM ( 'bi v_forecast_accuracy'[mase] )
+			)
+		lineageTag: 4bc00501-46b2-4f86-b2d7-7c2f4343a798
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'MAPE % (one series)' =
+			
+			IF (
+			    HASONEVALUE ( 'bi v_forecast_summary'[series] ),
+			    SUM ( 'bi v_forecast_accuracy'[mape_pct] )
+			)
+		lineageTag: 48c541d0-5f1c-4e7b-b8a6-d3d4021bba54
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 18efba83-b38c-4ebb-9efc-639ed1676ec0
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column series
+		dataType: string
+		lineageTag: bd87bcab-8ad4-444e-9c05-efc205d684e3
+		summarizeBy: none
+		sourceColumn: series
+
+		annotation SummarizationSetBy = Automatic
+
+	column method
+		dataType: string
+		lineageTag: 4811d717-5dd6-4ace-838d-6b1ef8cc4e41
+		summarizeBy: none
+		sourceColumn: method
+
+		annotation SummarizationSetBy = Automatic
+
+	column h
+		dataType: int64
+		formatString: 0
+		lineageTag: f5a043e4-6446-4998-b87e-69e2f04a1a8f
+		summarizeBy: sum
+		sourceColumn: h
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_pairs
+		dataType: int64
+		formatString: 0
+		lineageTag: 7a27cb70-8457-4db8-a95d-787ea60e5a99
+		summarizeBy: sum
+		sourceColumn: n_pairs
+
+		annotation SummarizationSetBy = Automatic
+
+	column mae
+		dataType: double
+		lineageTag: b7d6e8e7-f1f6-413b-a184-3ff427b19ca0
+		summarizeBy: sum
+		sourceColumn: mae
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column rmse
+		dataType: double
+		lineageTag: 1990fcb1-9141-4482-a5b6-f53c6b64704f
+		summarizeBy: sum
+		sourceColumn: rmse
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mape_pct
+		dataType: double
+		lineageTag: 641f069f-80cf-4337-a26e-530ecdf9e6da
+		summarizeBy: sum
+		sourceColumn: mape_pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column bias
+		dataType: double
+		lineageTag: 597e3374-4cdb-4bb8-95dc-d53f2ec1aa1d
+		summarizeBy: sum
+		sourceColumn: bias
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column mase
+		dataType: double
+		lineageTag: 9de3067e-960b-4c64-a759-b23bf293264e
+		summarizeBy: sum
+		sourceColumn: mase
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column selected
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: d4e48fef-97d7-4619-ae82-4faf318c2206
+		summarizeBy: none
+		sourceColumn: selected
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_naive_baseline
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 0f61026c-3754-4d2f-82ef-3c0b0da03879
+		summarizeBy: none
+		sourceColumn: is_naive_baseline
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'bi v_forecast_accuracy' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_forecast_accuracy = Source{[Schema="bi",Item="v_forecast_accuracy"]}[Data]
+				in
+				    bi_v_forecast_accuracy
+

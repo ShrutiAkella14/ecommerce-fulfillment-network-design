@@ -1,0 +1,343 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "298d4b577c9a297b92b2",
+  "position": {
+    "x": 10,
+    "y": 103.33333333333334,
+    "z": 1,
+    "height": 241.66666666666669,
+    "width": 868.33333333333337,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_dim_hub"
+                    }
+                  },
+                  "Property": "hub_id"
+                }
+              },
+              "queryRef": "bi v_dim_hub.hub_id",
+              "nativeQueryRef": "Hub",
+              "displayName": "Hub"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_dim_hub"
+                    }
+                  },
+                  "Property": "city"
+                }
+              },
+              "queryRef": "bi v_dim_hub.city",
+              "nativeQueryRef": "City",
+              "displayName": "City"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario_hub"
+                    }
+                  },
+                  "Property": "size"
+                }
+              },
+              "queryRef": "bi v_scenario_hub.size",
+              "nativeQueryRef": "Size",
+              "displayName": "Size"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_hub"
+                        }
+                      },
+                      "Property": "throughput_parcels"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_hub.throughput_parcels)",
+              "nativeQueryRef": "Parcels through hub / yr",
+              "displayName": "Parcels through hub / yr"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_hub"
+                        }
+                      },
+                      "Property": "capacity_parcels"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_hub.capacity_parcels)",
+              "nativeQueryRef": "Capacity, parcels / yr",
+              "displayName": "Capacity, parcels / yr"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_hub"
+                        }
+                      },
+                      "Property": "utilization"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_hub.utilization)",
+              "nativeQueryRef": "Utilization",
+              "displayName": "Utilization"
+            },
+            {
+              "field": {
+                "Aggregation": {
+                  "Expression": {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "bi v_scenario_hub"
+                        }
+                      },
+                      "Property": "fixed_cost"
+                    }
+                  },
+                  "Function": 0
+                }
+              },
+              "queryRef": "Sum(bi v_scenario_hub.fixed_cost)",
+              "nativeQueryRef": "Fixed cost, R$ / yr",
+              "displayName": "Fixed cost, R$ / yr"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Aggregation": {
+                "Expression": {
+                  "Column": {
+                    "Expression": {
+                      "SourceRef": {
+                        "Entity": "bi v_scenario_hub"
+                      }
+                    },
+                    "Property": "throughput_parcels"
+                  }
+                },
+                "Function": 0
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Hubs opened in the base case at 100× volume [Modeled]'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "da1e1d21bca5813c69c3",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_dim_hub"
+              }
+            },
+            "Property": "hub_id"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "2e70ab101fe80beefd9c",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_dim_hub"
+              }
+            },
+            "Property": "city"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "64a44521bd2828282a80",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "bi v_scenario_hub"
+              }
+            },
+            "Property": "size"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "3716f1162d308961c673",
+        "field": {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bi v_scenario_hub"
+                  }
+                },
+                "Property": "throughput_parcels"
+              }
+            },
+            "Function": 0
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "90ded15481297b366159",
+        "field": {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bi v_scenario_hub"
+                  }
+                },
+                "Property": "capacity_parcels"
+              }
+            },
+            "Function": 0
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "8b58b98bff887db7bfa4",
+        "field": {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bi v_scenario_hub"
+                  }
+                },
+                "Property": "utilization"
+              }
+            },
+            "Function": 0
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "d40ee05d6156517ff182",
+        "field": {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "bi v_scenario_hub"
+                  }
+                },
+                "Property": "fixed_cost"
+              }
+            },
+            "Function": 0
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

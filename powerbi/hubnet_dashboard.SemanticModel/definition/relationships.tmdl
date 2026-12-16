@@ -1,0 +1,44 @@
+relationship 04bd2415-8555-7713-0f17-b5ed789f9086
+	fromColumn: 'bi v_scenario_hub'.case_key
+	toColumn: 'bi v_scenario'.case_key
+
+relationship e1c019e7-185b-a3c3-ad3d-286d65b34ed4
+	fromColumn: 'bi v_scenario_linehaul'.case_key
+	toColumn: 'bi v_scenario'.case_key
+
+relationship 4eaea682-1fa5-c9ef-f3a6-152c7e1d3d6d
+	fromColumn: 'bi v_scenario_routing'.case_key
+	toColumn: 'bi v_scenario'.case_key
+
+relationship b8df7378-2995-9d1a-bb47-e8f98fa059e8
+	fromColumn: 'bi v_scenario_hub'.hub_id
+	toColumn: 'bi v_dim_hub'.hub_id
+
+relationship d59f3356-0d40-ee25-351a-5a109bbe2a39
+	fromColumn: 'bi v_scenario_linehaul'.hub_id
+	toColumn: 'bi v_dim_hub'.hub_id
+
+relationship f1b59048-179d-0129-4a68-86a17ab6c69b
+	fromColumn: 'bi v_scenario_routing'.dest_state
+	toColumn: 'bi v_dim_state'.state
+
+relationship 931ee903-e9f8-008a-4fa2-f52c990aad6a
+	fromColumn: 'bi v_lane_performance'.dest_state
+	toColumn: 'bi v_dim_state'.state
+
+relationship 4ff761ed-8875-b763-9f09-795bc2bf7018
+	fromColumn: 'bi v_forecast_line'.month
+	toColumn: 'bi v_dim_month'.month_start
+
+relationship a9a6fe49-bbbc-4edc-15ce-3edd0b657b28
+	fromColumn: 'bi v_service_monthly'.month_start
+	toColumn: 'bi v_dim_month'.month_start
+
+relationship 25a29823-5e18-7eea-9e97-5e154509b4a5
+	fromColumn: 'bi v_forecast_line'.series
+	toColumn: 'bi v_forecast_summary'.series
+
+relationship 9611e637-a0aa-088b-ed84-69208719167c
+	fromColumn: 'bi v_forecast_accuracy'.series
+	toColumn: 'bi v_forecast_summary'.series
+

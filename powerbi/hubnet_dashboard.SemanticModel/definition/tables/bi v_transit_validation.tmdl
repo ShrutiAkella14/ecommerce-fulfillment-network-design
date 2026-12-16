@@ -1,0 +1,75 @@
+table 'bi v_transit_validation'
+	lineageTag: d463c552-40d9-4cd3-817a-7c98c5542eba
+
+	column run_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2527a3c0-d0ca-479f-908f-70301e30a3f5
+		summarizeBy: sum
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: 05196ff6-8ec7-40de-8452-114957dab005
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_baseline
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 31012926-2214-4222-9fba-d8234ebb82da
+		summarizeBy: none
+		sourceColumn: is_baseline
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_key
+		dataType: string
+		lineageTag: 8a2efce9-f53f-4dbc-9ed1-ca8bba9b97fe
+		summarizeBy: none
+		sourceColumn: group_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column group_value
+		dataType: string
+		lineageTag: 79740d92-0019-45f6-9d29-e66e767ac5b5
+		summarizeBy: none
+		sourceColumn: group_value
+
+		annotation SummarizationSetBy = Automatic
+
+	column n_parcels
+		dataType: int64
+		formatString: 0
+		lineageTag: 037e01ec-cc91-4bf5-a371-8718a1e4b0c6
+		summarizeBy: sum
+		sourceColumn: n_parcels
+
+		annotation SummarizationSetBy = Automatic
+
+	column mae_days
+		dataType: double
+		lineageTag: e7d53162-a451-4467-ada6-6d1059d28fa9
+		summarizeBy: sum
+		sourceColumn: mae_days
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_transit_validation' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_transit_validation = Source{[Schema="bi",Item="v_transit_validation"]}[Data]
+				in
+				    bi_v_transit_validation
+
+	annotation PBI_ResultType = Table
+

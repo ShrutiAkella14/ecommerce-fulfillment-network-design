@@ -1,0 +1,94 @@
+table 'bi v_dim_hub'
+	lineageTag: 04bebdc2-b494-4b1c-923c-d5eafd2e8160
+
+	column hub_id
+		dataType: string
+		lineageTag: fd8e2fed-4e9e-4dcd-b7bf-2c61b65d1623
+		summarizeBy: none
+		sourceColumn: hub_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 5dcd89fd-5d03-49b9-aa7b-4267b496f5ae
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: 948ecaa2-403a-493e-9254-5c2a8970f57c
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_code
+		dataType: string
+		lineageTag: d4b9db5c-09c7-4d99-aa58-a45648597197
+		summarizeBy: none
+		sourceColumn: region_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column lat
+		dataType: double
+		lineageTag: 2dfe2232-f3da-4c14-924d-ee752a8b5093
+		summarizeBy: sum
+		sourceColumn: lat
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column lng
+		dataType: double
+		lineageTag: a721409c-2cda-4eb0-b46d-3e9685d3db86
+		summarizeBy: sum
+		sourceColumn: lng
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column base_year_kg_city
+		dataType: double
+		lineageTag: c0f7a46c-a9af-4626-8194-884721791c3f
+		summarizeBy: sum
+		sourceColumn: base_year_kg_city
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column base_year_kg_state
+		dataType: double
+		lineageTag: 78b7a7f6-defe-424e-b45e-2f0b53febb70
+		summarizeBy: sum
+		sourceColumn: base_year_kg_state
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column state_kg_share
+		dataType: double
+		lineageTag: 2d5ca3f8-4bf3-4132-a57d-8ab18f208c2d
+		summarizeBy: sum
+		sourceColumn: state_kg_share
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition 'bi v_dim_hub' = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database("localhost:5432", "olist_network", [CreateNavigationProperties=false]),
+				    bi_v_dim_hub = Source{[Schema="bi",Item="v_dim_hub"]}[Data]
+				in
+				    bi_v_dim_hub
+
