@@ -119,14 +119,14 @@
             "centerLatitude": {
               "expr": {
                 "Literal": {
-                  "Value": "-18.91830148415788D"
+                  "Value": "-18.918356740492868D"
                 }
               }
             },
             "centerLongitude": {
               "expr": {
                 "Literal": {
-                  "Value": "-38.79504096618234D"
+                  "Value": "-38.78764352697811D"
                 }
               }
             }

@@ -2,8 +2,8 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.2.0/schema.json",
   "name": "ddf578f83e453f7f6a64",
   "displayName": "Network design",
-  "displayOption": "FitToPage",
-  "height": 1080,
+  "displayOption": "ActualSize",
+  "height": 1150,
   "width": 1920,
   "filterConfig": {
     "filters": [
