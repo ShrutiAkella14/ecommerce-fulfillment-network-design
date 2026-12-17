@@ -1,0 +1,47 @@
+table 'Cost part'
+	lineageTag: e0e6b37f-b5a1-499d-8408-c3c46bd6e435
+
+	measure 'Cost part (R$ M)' =
+			
+			VAR one = COUNTROWS ( 'bi v_scenario' ) = 1
+			VAR solved = SELECTEDVALUE ( 'bi v_scenario'[status] ) IN { "Optimal", "Feasible" }
+			VAR part = SELECTEDVALUE ( 'Cost part'[Part] )
+			VAR v =
+			    SWITCH (
+			        part,
+			        "Direct parcels", SUM ( 'bi v_scenario'[direct_cost] ),
+			        "Last leg from hub", SUM ( 'bi v_scenario'[last_leg_cost] ),
+			        "First-mile handling", SUM ( 'bi v_scenario'[first_mile_handling_cost] ),
+			        "Linehaul trucks", SUM ( 'bi v_scenario'[linehaul_cost] ),
+			        "Hub fixed cost", SUM ( 'bi v_scenario'[fixed_cost] ),
+			        SUM ( 'bi v_scenario'[total_cost] )
+			    )
+			RETURN
+			    IF ( one && solved, DIVIDE ( v, 1e6 ) )
+		formatString: 0.00
+		lineageTag: 2f40674a-0904-4a94-8e2e-37430ff4ab8f
+
+	column Part
+		lineageTag: 3c5752ac-70a7-4d97-92fc-43b39ca3f316
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Part]
+		sortByColumn: Order
+
+		annotation SummarizationSetBy = Automatic
+
+	column Order
+		formatString: 0
+		lineageTag: 6193d6fb-83e4-4823-8cdb-975d46d5de8e
+		summarizeBy: sum
+		isNameInferred
+		sourceColumn: [Order]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Cost part' = calculated
+		mode: import
+		source = DATATABLE ( "Part", STRING, "Order", INTEGER, { { "Direct parcels", 1 }, { "Last leg from hub", 2 }, { "First-mile handling", 3 }, { "Linehaul trucks", 4 }, { "Hub fixed cost", 5 } } )
+
+	annotation PBI_Id = fa76af520e694e75a8d90c65380c8b6c
+

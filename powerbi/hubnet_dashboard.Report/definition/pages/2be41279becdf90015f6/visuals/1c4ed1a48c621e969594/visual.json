@@ -23,27 +23,12 @@
                       "Entity": "bi v_scenario"
                     }
                   },
-                  "Property": "scenario_code"
+                  "Property": "scenario_id"
                 }
               },
-              "queryRef": "bi v_scenario.scenario_code",
+              "queryRef": "bi v_scenario.scenario_id",
               "nativeQueryRef": "Case",
               "displayName": "Case"
-            },
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "bi v_scenario"
-                    }
-                  },
-                  "Property": "scenario_name"
-                }
-              },
-              "queryRef": "bi v_scenario.scenario_name",
-              "nativeQueryRef": "Scenario",
-              "displayName": "Scenario"
             },
             {
               "field": {
@@ -198,7 +183,7 @@
                     "Entity": "bi v_scenario"
                   }
                 },
-                "Property": "scenario_code"
+                "Property": "scenario_id"
               }
             },
             "direction": "Ascending"
@@ -303,7 +288,8 @@
             "Property": "scenario_code"
           }
         },
-        "type": "Categorical"
+        "type": "Categorical",
+        "howCreated": "User"
       },
       {
         "name": "c8464054792a068246b0",
@@ -318,7 +304,8 @@
             "Property": "scenario_name"
           }
         },
-        "type": "Categorical"
+        "type": "Categorical",
+        "howCreated": "User"
       },
       {
         "name": "02c73a4551fa34f5e1ff",

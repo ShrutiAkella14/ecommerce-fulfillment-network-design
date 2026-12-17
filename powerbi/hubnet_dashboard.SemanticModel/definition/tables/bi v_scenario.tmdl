@@ -83,6 +83,28 @@ table 'bi v_scenario'
 		formatString: 0.00
 		lineageTag: eb255c31-6aa5-4750-b9c7-50c1f58e0a25
 
+	measure 'Case title' = "Network design at 100× volume: " & SELECTEDVALUE ( 'bi v_scenario'[scenario_id], "select one scenario" ) & " [Scenario]"
+		lineageTag: 37efe20d-e9b1-47c4-94ac-aa9666ee82ab
+
+	measure 'Case summary' =
+			
+			VAR n = COUNTROWS ( 'bi v_scenario' )
+			VAR sid = SELECTEDVALUE ( 'bi v_scenario'[scenario_id] )
+			VAR st = SELECTEDVALUE ( 'bi v_scenario'[status] )
+			VAR cmp = SELECTEDVALUE ( 'bi v_scenario'[comparator_id] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        n <> 1, "Select one scenario case",
+			        NOT ( st IN { "Optimal", "Feasible" } ), sid & ": not solved (" & st & "), so no cost is shown",
+			        sid & ": R$ " & FORMAT ( [Total cost (R$ M)], "0.00" ) & " M a year, "
+			            & FORMAT ( SUM ( 'bi v_scenario'[n_hubs] ), "0" ) & " hubs, "
+			            & FORMAT ( SUM ( 'bi v_scenario'[hub_share_shipments] ), "0.0%" ) & " of parcels via a hub, "
+			            & FORMAT ( SUM ( 'bi v_scenario'[k29_mean_lead_days] ), "0.00" ) & " mean delivery days"
+			            & IF ( ISBLANK ( cmp ), "", "; " & FORMAT ( [Change vs comparator (R$ M)], "+0.00;-0.00" ) & " M vs " & cmp )
+			    )
+		lineageTag: eace94cf-d511-46ea-add7-0fa2f19dd47a
+
 	column case_key
 		dataType: string
 		lineageTag: de1d7f34-1cc3-44c6-b936-d98a5b15b59e

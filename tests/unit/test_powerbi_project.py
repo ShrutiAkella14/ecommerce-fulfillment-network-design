@@ -1,8 +1,10 @@
 """The Power BI project in powerbi/ (Phase 12): static checks on the committed .pbip text files. No Power BI and no
 database needed. The checks pin the decisions recorded in the Phase 12 log:
-  - every table is imported from a bi view on the local olist_network database, and from nothing else;
+  - every table is imported from a bi view on the local olist_network database, and from nothing else, except the
+    calculated tables documented in powerbi/measures.md (Phase 12b: the 'Cost part' helper, which reads no data);
   - the 11 hand-drawn relationships, all many-to-one, single direction, active; auto date/time off;
-  - the model defines exactly the measures documented in powerbi/measures.md, with the same DAX and home table;
+  - the model defines exactly the measures documented in powerbi/measures.md, with the same DAX and home table,
+    and exactly the documented calculated tables and columns, with the same DAX;
   - no imported data, password or machine path can sit in a committed file."""
 import re
 from pathlib import Path
@@ -32,6 +34,9 @@ RELATIONSHIPS = {
 CONNECTORS = re.compile(r"\b(Sql|Odbc|OleDb|Oracle|MySQL|Csv|Excel|Json|Xml|Web|File|Folder|SharePoint|AzureStorage)"
                         r"\.\w+\s*\(")
 MEASURE = re.compile(r"^\tmeasure ('(?:[^']|'')+'|[^\s=]+) =(.*)$")
+CALC_COLUMN = re.compile(r"^\tcolumn ('(?:[^']|'')+'|[^\s=]+) =(.*)$")
+CALC_PARTITION = re.compile(r"^\tpartition ('(?:[^']|'')+'|\S+) = calculated$")
+CALC_SOURCE = re.compile(r"^\t\tsource =(.*)$")
 
 
 def read(path: Path) -> str:
@@ -53,25 +58,50 @@ def table_files() -> list[Path]:
     return files
 
 
+def table_name(lines: list[str]) -> str:
+    return unquote(re.match(r"^table ('(?:[^']|'')+'|\S+)", lines[0])[1])
+
+
+def expressions(lines: list[str], start: re.Pattern) -> list[tuple[str, str]]:
+    """(name, DAX) for every line matching start: the DAX is the rest of that line plus the following lines indented
+    three tabs (or blank), which is how TMDL writes a multi-line expression."""
+    out, i = [], 0
+    while i < len(lines):
+        m = start.match(lines[i])
+        i += 1
+        if not m:
+            continue
+        body = [m[m.re.groups]]
+        while i < len(lines) and (lines[i].startswith("\t\t\t") or not lines[i].strip()):
+            body.append(lines[i])
+            i += 1
+        out.append((unquote(m[1]) if m.re.groups > 1 else "", "\n".join(body)))
+    return out
+
+
 def model_measures() -> dict[str, tuple[str, str]]:
     """measure name -> (home table, DAX) from the TMDL table files."""
     found = {}
     for path in table_files():
         lines = read(path).splitlines()
-        table = unquote(re.match(r"^table ('(?:[^']|'')+'|\S+)", lines[0])[1])
-        i = 0
-        while i < len(lines):
-            m = MEASURE.match(lines[i])
-            i += 1
-            if not m:
-                continue
-            body = [m[2]]
-            while i < len(lines) and (lines[i].startswith("\t\t\t") or not lines[i].strip()):
-                body.append(lines[i])
-                i += 1
-            name = unquote(m[1])
+        for name, dax in expressions(lines, MEASURE):
             assert name not in found, f"measure {name} defined twice"
-            found[name] = (table, "\n".join(body))
+            found[name] = (table_name(lines), dax)
+    return found
+
+
+def model_calcs() -> dict[tuple[str, str, str], str]:
+    """(kind, table, name) -> DAX for the calculated tables and calculated columns in the TMDL table files."""
+    found = {}
+    for path in table_files():
+        lines = read(path).splitlines()
+        table = table_name(lines)
+        for name, dax in expressions(lines, CALC_COLUMN):
+            found[("column", table, name)] = dax
+        if any(CALC_PARTITION.match(line) for line in lines):
+            sources = expressions(lines, CALC_SOURCE)
+            assert len(sources) == 1, f"{path.name}: one calculated source expected"
+            found[("table", table, table)] = sources[0][1]
     return found
 
 
@@ -91,7 +121,7 @@ def doc_measures() -> dict[str, tuple[str, str]]:
         home = re.match(r"^Home table `([^`]+)`", line)
         if home:
             table = home[1]
-        elif line.startswith("```dax"):
+        elif line.strip() == "```dax":
             in_dax = True
         elif in_dax and line.startswith("```"):
             flush()
@@ -100,6 +130,31 @@ def doc_measures() -> dict[str, tuple[str, str]]:
             flush()
         elif in_dax:
             chunk.append(line)
+    return found
+
+
+def doc_calcs() -> dict[tuple[str, str, str], str]:
+    """(kind, table, name) -> DAX from the ```dax-calc blocks of measures.md, each under a line
+    "Calculated table `T`" or "Calculated column `C` in table `T`"."""
+    found, key, block = {}, None, None
+    for line in read(DOC).splitlines():
+        tab = re.match(r"^Calculated table `([^`]+)`", line)
+        col = re.match(r"^Calculated column `([^`]+)` in table `([^`]+)`", line)
+        if tab:
+            key = ("table", tab[1], tab[1])
+        elif col:
+            key = ("column", col[2], col[1])
+        elif line.strip() == "```dax-calc":
+            assert key, "a dax-calc block without its 'Calculated ...' line"
+            block = []
+        elif block is not None and line.startswith("```"):
+            first = re.match(r"^(.+?) =(.*)$", block[0])
+            assert first and first[1] == key[2], f"block for {key} starts {block[0]!r}"
+            assert key not in found, f"{key} documented twice"
+            found[key] = "\n".join([first[2]] + block[1:])
+            key, block = None, None
+        elif block is not None:
+            block.append(line)
     return found
 
 
@@ -113,11 +168,17 @@ def test_project_files_exist():
 def test_every_table_is_imported_from_a_local_bi_view():
     views_sql = "".join(read(p) for d in ("60_bi", "70_model") for p in (ROOT / "sql" / d).glob("*.sql"))
     created = set(re.findall(r"CREATE VIEW bi\.(\w+)", views_sql))
+    calc_tables = {k[1] for k in doc_calcs() if k[0] == "table"}
     for path in table_files():
         text = read(path)
         table = re.match(r"^table '([^']+)'", text)[1]
         assert len(re.findall(r"^\tpartition ", text, re.M)) == 1, f"{path.name}: one partition expected"
         assert re.search(r"^\t\tmode: import$", text, re.M), f"{path.name}: import mode expected"
+        if re.search(r"^\tpartition .* = calculated$", text, re.M):
+            assert table in calc_tables, f"{path.name}: calculated table not documented in measures.md"
+            assert "PostgreSQL" not in text and "Source{" not in text, f"{path.name}: a calculated table reads data"
+            assert not CONNECTORS.search(text), f"{path.name}: another data source"
+            continue
         sources = re.findall(r'PostgreSQL\.Database\("([^"]*)", "([^"]*)"', text)
         assert sources == [("localhost:5432", "olist_network")], f"{path.name}: {sources}"
         items = re.findall(r'Source\{\[Schema="([^"]*)",Item="([^"]*)"\]\}', text)
@@ -148,7 +209,19 @@ def test_auto_date_time_is_off():
 def test_model_measures_are_the_documented_ones():
     model, doc = model_measures(), doc_measures()
     assert sorted(model) == sorted(doc), (sorted(set(model) - set(doc)), sorted(set(doc) - set(model)))
-    assert len(model) == 18
+    assert len(model) == 25
+
+
+def test_calculated_tables_and_columns_are_the_documented_ones():
+    model, doc = model_calcs(), doc_calcs()
+    assert sorted(model) == sorted(doc), (sorted(set(model) - set(doc)), sorted(set(doc) - set(model)))
+    assert sorted(model) == [("column", "bi v_sensitivity", "Input"), ("table", "Cost part", "Cost part")]
+    for key in model:
+        assert norm(model[key]) == norm(doc[key]), f"{key}:\nmodel: {norm(model[key])}\ndoc:   {norm(doc[key])}"
+
+
+def test_the_cost_part_helper_has_no_relationship():
+    assert "'Cost part'" not in read(MODEL / "relationships.tmdl")
 
 
 @pytest.mark.parametrize("name", sorted(doc_measures()))

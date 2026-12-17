@@ -4,7 +4,7 @@
     {
       "ordinal": 0,
       "scrollPosition": {
-        "x": 954.15873015873012,
+        "x": 3333.4391534391534,
         "y": 0
       },
       "nodes": [
@@ -264,6 +264,18 @@
           "nodeLineageTag": "d463c552-40d9-4cd3-817a-7c98c5542eba",
           "size": {
             "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 5680,
+            "y": 50
+          },
+          "nodeIndex": "Cost part",
+          "size": {
+            "height": 200,
             "width": 234
           },
           "zIndex": 0

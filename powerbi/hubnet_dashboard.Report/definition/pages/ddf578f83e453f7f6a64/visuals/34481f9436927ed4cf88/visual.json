@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "34481f9436927ed4cf88",
   "position": {
-    "x": 10,
+    "x": 9.615384615384615,
     "y": 0,
     "z": 0,
-    "height": 76.666666666666671,
-    "width": 1423.3333333333335,
+    "height": 125,
+    "width": 1896.1538461538462,
     "tabOrder": 0
   },
   "visual": {
@@ -19,7 +19,15 @@
               {
                 "textRuns": [
                   {
-                    "value": "Network design: the recommended hub network at 100× volume",
+                    "value": {
+                      "propertyIdentifier": {
+                        "objectName": "values",
+                        "propertyName": "expr"
+                      },
+                      "selector": {
+                        "id": "Page title"
+                      }
+                    },
                     "textStyle": {
                       "fontWeight": "bold",
                       "fontSize": "24pt"
@@ -30,14 +38,79 @@
               {
                 "textRuns": [
                   {
-                    "value": "Base case S01, calibrated transit times, design year Aug 2018 – Jul 2019 scaled 100×. All values on this page are [Modeled].",
+                    "value": "Design year Aug 2018 – Jul 2019 scaled 100×, calibrated transit times. Pick a case in the box at the top right: every visual below follows it. All values on this page are [Scenario].",
                     "textStyle": {
                       "fontSize": "18pt"
                     }
                   }
                 ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": ""
+                  }
+                ]
               }
             ]
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "expr": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Case title"
+                },
+                "Annotations": {
+                  "NaturalLanguage": {
+                    "version": 1,
+                    "kind": "NaturalLanguage",
+                    "annotation": {
+                      "name": "Case title"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "Case title"
+          }
+        },
+        {
+          "properties": {
+            "expr": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_scenario"
+                    }
+                  },
+                  "Property": "Case title"
+                },
+                "Annotations": {
+                  "NaturalLanguage": {
+                    "version": 1,
+                    "kind": "NaturalLanguage",
+                    "annotation": {
+                      "name": "Page title"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "Page title"
           }
         }
       ]

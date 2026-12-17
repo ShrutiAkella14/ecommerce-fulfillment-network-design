@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "270b8efccc32a6b1c25c",
   "position": {
-    "x": 893.33333333333337,
-    "y": 103.33333333333334,
+    "x": 957.69230769230762,
+    "y": 138.46153846153845,
     "z": 4,
-    "height": 483.33333333333337,
-    "width": 756.66666666666674,
+    "height": 373.07692307692304,
+    "width": 946.15384615384608,
     "tabOrder": 4
   },
   "visual": {
@@ -165,7 +165,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Linehaul truck lanes in the base case at 100× [Modeled]'"
+                  "Value": "'Linehaul truck lanes at 100× volume [Scenario]'"
                 }
               }
             }

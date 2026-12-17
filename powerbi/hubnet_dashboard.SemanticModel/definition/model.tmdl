@@ -33,6 +33,7 @@ ref table 'bi v_solution_check_summary'
 ref table 'bi v_switch_point'
 ref table 'bi v_transit_calibration'
 ref table 'bi v_transit_validation'
+ref table 'Cost part'
 
 ref cultureInfo en-US
 

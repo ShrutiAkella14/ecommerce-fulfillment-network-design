@@ -1,0 +1,85 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "f9d1b5d6e47e5835d259",
+  "position": {
+    "x": 0,
+    "y": 0,
+    "z": 1,
+    "height": 87.5,
+    "width": 1920.8333333333335,
+    "tabOrder": 1
+  },
+  "visual": {
+    "visualType": "textbox",
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": {
+                      "propertyIdentifier": {
+                        "objectName": "values",
+                        "propertyName": "expr"
+                      },
+                      "selector": {
+                        "id": "Explorer title"
+                      }
+                    },
+                    "textStyle": {
+                      "fontWeight": "bold",
+                      "fontSize": "24pt"
+                    }
+                  }
+                ]
+              },
+              {
+                "textRuns": [
+                  {
+                    "value": "Each point is one solved model run at 100× volume (volume sweep: 1× to 100×), all other inputs at their base values. Unsolved points are left blank, never shown as a cost.",
+                    "textStyle": {
+                      "fontSize": "18pt"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "expr": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "Sweep title"
+                },
+                "Annotations": {
+                  "NaturalLanguage": {
+                    "version": 1,
+                    "kind": "NaturalLanguage",
+                    "annotation": {
+                      "name": "Explorer title"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "id": "Explorer title"
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

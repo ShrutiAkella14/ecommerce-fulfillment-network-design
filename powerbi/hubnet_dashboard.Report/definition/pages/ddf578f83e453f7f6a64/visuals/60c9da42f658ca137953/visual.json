@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "60c9da42f658ca137953",
   "position": {
-    "x": 13.333333333333334,
-    "y": 610,
+    "x": 957.69230769230762,
+    "y": 534.61538461538464,
     "z": 3,
-    "height": 428.33333333333337,
-    "width": 1636.6666666666667,
+    "height": 546.15384615384619,
+    "width": 946.15384615384608,
     "tabOrder": 3
   },
   "visual": {
@@ -120,7 +120,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Share of parcels routed via a hub, by customer region, at 100× [Modeled]'"
+                  "Value": "'Share of parcels routed via a hub, by customer region, at 100× [Scenario]'"
                 }
               }
             }

@@ -688,16 +688,6 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "part": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.714
-			          }
-			        },
-			        {
 			          "section": {
 			            "Type": "Noun",
 			            "State": "Suggested",
@@ -3346,16 +3336,6 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "part": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.476
-			          }
-			        },
-			        {
 			          "character": {
 			            "Type": "Noun",
 			            "State": "Suggested",
@@ -3397,6 +3377,16 @@ cultureInfo en-US
 			        },
 			        {
 			          "job": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.452
+			          }
+			        },
+			        {
+			          "task": {
 			            "Type": "Noun",
 			            "State": "Suggested",
 			            "Source": {
@@ -9581,6 +9571,16 @@ cultureInfo en-US
 			            },
 			            "Weight": 0.476
 			          }
+			        },
+			        {
+			          "Case": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -9613,16 +9613,6 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.727
-			          }
-			        },
-			        {
-			          "Case": {
-			            "State": "Suggested",
-			            "Source": {
-			              "Type": "External",
-			              "Agent": "PowerBI.VisualColumnRename"
-			            },
-			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -18330,6 +18320,16 @@ cultureInfo en-US
 			            },
 			            "Weight": 0.452
 			          }
+			        },
+			        {
+			          "Tested value": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
 			        }
 			      ]
 			    },
@@ -18796,6 +18796,16 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.714
+			          }
+			        },
+			        {
+			          "Solver status": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -19974,6 +19984,16 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "Hubs opened (all size S)": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
 			          }
 			        }
 			      ]
@@ -21278,12 +21298,6 @@ cultureInfo en-US
 			          }
 			        },
 			        {
-			          "order": {
-			            "State": "Generated",
-			            "Weight": 0.97
-			          }
-			        },
-			        {
 			          "demand instruction": {
 			            "Type": "Noun",
 			            "State": "Suggested",
@@ -21311,36 +21325,6 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.5
-			          }
-			        },
-			        {
-			          "instruction": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
-			          }
-			        },
-			        {
-			          "direction": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
-			          }
-			        },
-			        {
-			          "edict": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
 			          }
 			        },
 			        {
@@ -21382,6 +21366,36 @@ cultureInfo en-US
 			            },
 			            "Weight": 0.485
 			          }
+			        },
+			        {
+			          "demand imperative": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "demand stability": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
+			          }
+			        },
+			        {
+			          "demand harmony": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
+			          }
 			        }
 			      ]
 			    },
@@ -21404,12 +21418,6 @@ cultureInfo en-US
 			            "Type": "Noun",
 			            "State": "Generated",
 			            "Weight": 0.99
-			          }
-			        },
-			        {
-			          "order": {
-			            "State": "Generated",
-			            "Weight": 0.97
 			          }
 			        },
 			        {
@@ -21440,36 +21448,6 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.5
-			          }
-			        },
-			        {
-			          "instruction": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
-			          }
-			        },
-			        {
-			          "direction": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
-			          }
-			        },
-			        {
-			          "edict": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
 			          }
 			        },
 			        {
@@ -21511,6 +21489,36 @@ cultureInfo en-US
 			            },
 			            "Weight": 0.485
 			          }
+			        },
+			        {
+			          "delivered imperative": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "delivered stability": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
+			          }
+			        },
+			        {
+			          "delivered harmony": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
+			          }
 			        }
 			      ]
 			    },
@@ -21533,12 +21541,6 @@ cultureInfo en-US
 			            "Type": "Noun",
 			            "State": "Generated",
 			            "Weight": 0.99
-			          }
-			        },
-			        {
-			          "order": {
-			            "State": "Generated",
-			            "Weight": 0.97
 			          }
 			        },
 			        {
@@ -21569,36 +21571,6 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.5
-			          }
-			        },
-			        {
-			          "instruction": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
-			          }
-			        },
-			        {
-			          "direction": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
-			          }
-			        },
-			        {
-			          "edict": {
-			            "Type": "Noun",
-			            "State": "Suggested",
-			            "Source": {
-			              "Agent": "Thesaurus"
-			            },
-			            "Weight": 0.491
 			          }
 			        },
 			        {
@@ -21639,6 +21611,36 @@ cultureInfo en-US
 			              "Agent": "Thesaurus"
 			            },
 			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "undelivered imperative": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "undelivered stability": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
+			          }
+			        },
+			        {
+			          "undelivered harmony": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
 			          }
 			        }
 			      ]
@@ -25686,9 +25688,1195 @@ cultureInfo en-US
 			          }
 			        }
 			      ]
+			    },
+			    "bi_v_scenario.case_title": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_scenario",
+			          "ConceptualProperty": "Case title"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "case title": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "title": {
+			            "State": "Generated",
+			            "Weight": 0.97
+			          }
+			        },
+			        {
+			          "case designation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "designation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.736
+			          }
+			        },
+			        {
+			          "case name": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "case award": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "case call": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "case heading": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "case label": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "award": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.714
+			          }
+			        },
+			        {
+			          "call": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.714
+			          }
+			        },
+			        {
+			          "heading": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.714
+			          }
+			        }
+			      ]
+			    },
+			    "bi_v_scenario.case_summary": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_scenario",
+			          "ConceptualProperty": "Case summary"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "case summary": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "summary": {
+			            "State": "Generated",
+			            "Weight": 0.97
+			          }
+			        },
+			        {
+			          "case synopsis": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "case explanation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "case extraction": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "case summarisation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "synopsis": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.736
+			          }
+			        },
+			        {
+			          "explanation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.736
+			          }
+			        },
+			        {
+			          "extraction": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.736
+			          }
+			        },
+			        {
+			          "summarisation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.736
+			          }
+			        },
+			        {
+			          "case review": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "case abstract": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        }
+			      ]
+			    },
+			    "cost_part": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Cost part"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "cost part": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "cost quantity": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "cost share": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost portion": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost fragment": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost slice": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost chunk": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost amount": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost measure": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost cut": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "cost segment": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        }
+			      ]
+			    },
+			    "cost_part.part": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Cost part",
+			          "ConceptualProperty": "Part"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "part": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "portion": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "fragment": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "slice": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "chunk": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "measure": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "cut": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "segment": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "duty": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.466
+			          }
+			        },
+			        {
+			          "involvement": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.466
+			          }
+			        },
+			        {
+			          "function": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.452
+			          }
+			        }
+			      ]
+			    },
+			    "cost_part.order": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Cost part",
+			          "ConceptualProperty": "Order"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "order": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "instruction": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "direction": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "edict": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "directive": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "demand": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "mandate": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "imperative": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "stability": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.466
+			          }
+			        },
+			        {
+			          "harmony": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.466
+			          }
+			        },
+			        {
+			          "peace": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.466
+			          }
+			        }
+			      ]
+			    },
+			    "cost_part.cost_part_r_m": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "Cost part",
+			          "ConceptualProperty": "Cost part (R$ M)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "cost part (r$ m)": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "cost part": {
+			            "State": "Generated",
+			            "Weight": 0.75
+			          }
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity.sweep_cost_r_m": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_sensitivity",
+			          "ConceptualProperty": "Sweep cost (R$ M)"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "sweep cost (r$ m)": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "sweep cost": {
+			            "State": "Generated",
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "Cost, R$ M": {
+			            "State": "Suggested",
+			            "Source": {
+			              "Type": "External",
+			              "Agent": "PowerBI.VisualColumnRename"
+			            },
+			            "Weight": 0.9
+			          }
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity.sweep_hubs": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_sensitivity",
+			          "ConceptualProperty": "Sweep hubs"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "sweep hubs": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "hubs": {
+			            "State": "Generated",
+			            "Weight": 0.97
+			          }
+			        },
+			        {
+			          "sweep center": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "sweep middle": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "sweep boss": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "sweep pivot": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "center": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "middle": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "boss": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "pivot": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        },
+			        {
+			          "sweep nucleus": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.475
+			          }
+			        },
+			        {
+			          "nucleus": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.466
+			          }
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity.sweep_title": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_sensitivity",
+			          "ConceptualProperty": "Sweep title"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "sweep title": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "title": {
+			            "State": "Generated",
+			            "Weight": 0.97
+			          }
+			        },
+			        {
+			          "sweep designation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.75
+			          }
+			        },
+			        {
+			          "designation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.736
+			          }
+			        },
+			        {
+			          "sweep name": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "sweep award": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "sweep call": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "sweep heading": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "sweep label": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.727
+			          }
+			        },
+			        {
+			          "award": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.714
+			          }
+			        },
+			        {
+			          "call": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.714
+			          }
+			        },
+			        {
+			          "heading": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.714
+			          }
+			        }
+			      ]
 			    }
 			  },
 			  "Relationships": {
+			    "bi_v_lane_performance_has_observed_shipments": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_lane_performance"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_lane_performance": {
+			          "Target": {
+			            "Entity": "bi_v_lane_performance"
+			          }
+			        },
+			        "bi_v_lane_performance.observed_shipments": {
+			          "Target": {
+			            "Entity": "bi_v_lane_performance.observed_shipments"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_lane_performance"
+			            },
+			            "Object": {
+			              "Role": "bi_v_lane_performance.observed_shipments"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_lane_performances_have_observed_shipments"
+			        }
+			      ]
+			    },
+			    "bi_v_forecast_line_has_shipments_one_series": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_forecast_line"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_forecast_line": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_line"
+			          }
+			        },
+			        "bi_v_forecast_line.shipments_one_series": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_line.shipments_one_series"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_forecast_line"
+			            },
+			            "Object": {
+			              "Role": "bi_v_forecast_line.shipments_one_series"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_forecast_lines_have_shipments_one_series"
+			        }
+			      ]
+			    },
+			    "bi_v_forecast_summary_has_bi_v_forecast_accuracy_MAPE__one_series": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_forecast_summary"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_forecast_summary": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_summary"
+			          }
+			        },
+			        "bi_v_forecast_accuracy.MAPE__one_series": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_accuracy.MAPE__one_series"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_forecast_summary"
+			            },
+			            "Object": {
+			              "Role": "bi_v_forecast_accuracy.MAPE__one_series"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_forecast_summaries_have_MAPE__one_series"
+			        }
+			      ]
+			    },
+			    "bi_v_forecast_accuracy_has_MAPE__one_series": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_forecast_accuracy"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_forecast_accuracy": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_accuracy"
+			          }
+			        },
+			        "bi_v_forecast_accuracy.MAPE__one_series": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_accuracy.MAPE__one_series"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_forecast_accuracy"
+			            },
+			            "Object": {
+			              "Role": "bi_v_forecast_accuracy.MAPE__one_series"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_forecast_accuracies_have_MAPE__one_series"
+			        }
+			      ]
+			    },
+			    "bi_v_forecast_summary_has_bi_v_forecast_accuracy_MASE_one_series": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_forecast_summary"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_forecast_summary": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_summary"
+			          }
+			        },
+			        "bi_v_forecast_accuracy.MASE_one_series": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_accuracy.MASE_one_series"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_forecast_summary"
+			            },
+			            "Object": {
+			              "Role": "bi_v_forecast_accuracy.MASE_one_series"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_forecast_summaries_have_MASE_one_series"
+			        }
+			      ]
+			    },
+			    "bi_v_forecast_accuracy_has_MASE_one_series": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_forecast_accuracy"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_forecast_accuracy": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_accuracy"
+			          }
+			        },
+			        "bi_v_forecast_accuracy.MASE_one_series": {
+			          "Target": {
+			            "Entity": "bi_v_forecast_accuracy.MASE_one_series"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_forecast_accuracy"
+			            },
+			            "Object": {
+			              "Role": "bi_v_forecast_accuracy.MASE_one_series"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_forecast_accuracies_have_MASE_one_series"
+			        }
+			      ]
+			    },
+			    "bi_v_transit_validation_has_mae_day": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_transit_validation"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_transit_validation": {
+			          "Target": {
+			            "Entity": "bi_v_transit_validation"
+			          }
+			        },
+			        "bi_v_transit_validation.mae_day": {
+			          "Target": {
+			            "Entity": "bi_v_transit_validation.mae_day"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_transit_validation"
+			            },
+			            "Object": {
+			              "Role": "bi_v_transit_validation.mae_day"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_transit_validations_have_mae_days"
+			        }
+			      ]
+			    },
+			    "bi_v_transit_validation_has_n_parcel": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_transit_validation"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_transit_validation": {
+			          "Target": {
+			            "Entity": "bi_v_transit_validation"
+			          }
+			        },
+			        "bi_v_transit_validation.n_parcel": {
+			          "Target": {
+			            "Entity": "bi_v_transit_validation.n_parcel"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_transit_validation"
+			            },
+			            "Object": {
+			              "Role": "bi_v_transit_validation.n_parcel"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_transit_validations_have_n_parcels"
+			        }
+			      ]
+			    },
+			    "bi_v_transit_validation_has_group_value": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_transit_validation"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_transit_validation": {
+			          "Target": {
+			            "Entity": "bi_v_transit_validation"
+			          }
+			        },
+			        "bi_v_transit_validation.group_value": {
+			          "Target": {
+			            "Entity": "bi_v_transit_validation.group_value"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_transit_validation"
+			            },
+			            "Object": {
+			              "Role": "bi_v_transit_validation.group_value"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_transit_validations_have_group_values"
+			        }
+			      ]
+			    },
 			    "bi_v_transit_validation_has_group_key": {
 			      "Binding": {
 			        "ConceptualEntity": "bi v_transit_validation"
@@ -36550,303 +37738,6 @@ cultureInfo en-US
 			        }
 			      ]
 			    },
-			    "bi_v_transit_validation_has_group_value": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_transit_validation"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_transit_validation": {
-			          "Target": {
-			            "Entity": "bi_v_transit_validation"
-			          }
-			        },
-			        "bi_v_transit_validation.group_value": {
-			          "Target": {
-			            "Entity": "bi_v_transit_validation.group_value"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_transit_validation"
-			            },
-			            "Object": {
-			              "Role": "bi_v_transit_validation.group_value"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_transit_validations_have_group_values"
-			        }
-			      ]
-			    },
-			    "bi_v_transit_validation_has_n_parcel": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_transit_validation"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_transit_validation": {
-			          "Target": {
-			            "Entity": "bi_v_transit_validation"
-			          }
-			        },
-			        "bi_v_transit_validation.n_parcel": {
-			          "Target": {
-			            "Entity": "bi_v_transit_validation.n_parcel"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_transit_validation"
-			            },
-			            "Object": {
-			              "Role": "bi_v_transit_validation.n_parcel"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_transit_validations_have_n_parcels"
-			        }
-			      ]
-			    },
-			    "bi_v_transit_validation_has_mae_day": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_transit_validation"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_transit_validation": {
-			          "Target": {
-			            "Entity": "bi_v_transit_validation"
-			          }
-			        },
-			        "bi_v_transit_validation.mae_day": {
-			          "Target": {
-			            "Entity": "bi_v_transit_validation.mae_day"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_transit_validation"
-			            },
-			            "Object": {
-			              "Role": "bi_v_transit_validation.mae_day"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_transit_validations_have_mae_days"
-			        }
-			      ]
-			    },
-			    "bi_v_forecast_accuracy_has_MASE_one_series": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_forecast_accuracy"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_forecast_accuracy": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_accuracy"
-			          }
-			        },
-			        "bi_v_forecast_accuracy.MASE_one_series": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_accuracy.MASE_one_series"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_forecast_accuracy"
-			            },
-			            "Object": {
-			              "Role": "bi_v_forecast_accuracy.MASE_one_series"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_forecast_accuracies_have_MASE_one_series"
-			        }
-			      ]
-			    },
-			    "bi_v_forecast_summary_has_bi_v_forecast_accuracy_MASE_one_series": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_forecast_summary"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_forecast_summary": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_summary"
-			          }
-			        },
-			        "bi_v_forecast_accuracy.MASE_one_series": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_accuracy.MASE_one_series"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_forecast_summary"
-			            },
-			            "Object": {
-			              "Role": "bi_v_forecast_accuracy.MASE_one_series"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_forecast_summaries_have_MASE_one_series"
-			        }
-			      ]
-			    },
-			    "bi_v_forecast_accuracy_has_MAPE__one_series": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_forecast_accuracy"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_forecast_accuracy": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_accuracy"
-			          }
-			        },
-			        "bi_v_forecast_accuracy.MAPE__one_series": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_accuracy.MAPE__one_series"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_forecast_accuracy"
-			            },
-			            "Object": {
-			              "Role": "bi_v_forecast_accuracy.MAPE__one_series"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_forecast_accuracies_have_MAPE__one_series"
-			        }
-			      ]
-			    },
-			    "bi_v_forecast_summary_has_bi_v_forecast_accuracy_MAPE__one_series": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_forecast_summary"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_forecast_summary": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_summary"
-			          }
-			        },
-			        "bi_v_forecast_accuracy.MAPE__one_series": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_accuracy.MAPE__one_series"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_forecast_summary"
-			            },
-			            "Object": {
-			              "Role": "bi_v_forecast_accuracy.MAPE__one_series"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_forecast_summaries_have_MAPE__one_series"
-			        }
-			      ]
-			    },
-			    "bi_v_forecast_line_has_shipments_one_series": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_forecast_line"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_forecast_line": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_line"
-			          }
-			        },
-			        "bi_v_forecast_line.shipments_one_series": {
-			          "Target": {
-			            "Entity": "bi_v_forecast_line.shipments_one_series"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_forecast_line"
-			            },
-			            "Object": {
-			              "Role": "bi_v_forecast_line.shipments_one_series"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_forecast_lines_have_shipments_one_series"
-			        }
-			      ]
-			    },
-			    "bi_v_lane_performance_has_observed_shipments": {
-			      "Binding": {
-			        "ConceptualEntity": "bi v_lane_performance"
-			      },
-			      "State": "Generated",
-			      "Roles": {
-			        "bi_v_lane_performance": {
-			          "Target": {
-			            "Entity": "bi_v_lane_performance"
-			          }
-			        },
-			        "bi_v_lane_performance.observed_shipments": {
-			          "Target": {
-			            "Entity": "bi_v_lane_performance.observed_shipments"
-			          }
-			        }
-			      },
-			      "Phrasings": [
-			        {
-			          "Attribute": {
-			            "Subject": {
-			              "Role": "bi_v_lane_performance"
-			            },
-			            "Object": {
-			              "Role": "bi_v_lane_performance.observed_shipments"
-			            }
-			          },
-			          "State": "Generated",
-			          "Weight": 0.99,
-			          "ID": "bi_v_lane_performances_have_observed_shipments"
-			        }
-			      ]
-			    },
 			    "bi_v_lane_performance_has_observed_freight_paid_r_m": {
 			      "Binding": {
 			        "ConceptualEntity": "bi v_lane_performance"
@@ -37009,6 +37900,270 @@ cultureInfo en-US
 			          "State": "Generated",
 			          "Weight": 0.99,
 			          "ID": "bi_v_sensitivities_have_max_share_deliverable"
+			        }
+			      ]
+			    },
+			    "bi_v_scenario_has_case_title": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_scenario"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_scenario": {
+			          "Target": {
+			            "Entity": "bi_v_scenario"
+			          }
+			        },
+			        "bi_v_scenario.case_title": {
+			          "Target": {
+			            "Entity": "bi_v_scenario.case_title"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_scenario"
+			            },
+			            "Object": {
+			              "Role": "bi_v_scenario.case_title"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_scenarios_have_case_title"
+			        }
+			      ]
+			    },
+			    "bi_v_scenario_has_case_summary": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_scenario"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_scenario": {
+			          "Target": {
+			            "Entity": "bi_v_scenario"
+			          }
+			        },
+			        "bi_v_scenario.case_summary": {
+			          "Target": {
+			            "Entity": "bi_v_scenario.case_summary"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_scenario"
+			            },
+			            "Object": {
+			              "Role": "bi_v_scenario.case_summary"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_scenarios_have_case_summary"
+			        }
+			      ]
+			    },
+			    "cost_part_has_part": {
+			      "Binding": {
+			        "ConceptualEntity": "Cost part"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "cost_part": {
+			          "Target": {
+			            "Entity": "cost_part"
+			          }
+			        },
+			        "cost_part.part": {
+			          "Target": {
+			            "Entity": "cost_part.part"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "cost_part"
+			            },
+			            "Object": {
+			              "Role": "cost_part.part"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "cost_parts_have_parts"
+			        }
+			      ]
+			    },
+			    "cost_part_has_order": {
+			      "Binding": {
+			        "ConceptualEntity": "Cost part"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "cost_part": {
+			          "Target": {
+			            "Entity": "cost_part"
+			          }
+			        },
+			        "cost_part.order": {
+			          "Target": {
+			            "Entity": "cost_part.order"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "cost_part"
+			            },
+			            "Object": {
+			              "Role": "cost_part.order"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "cost_parts_have_orders"
+			        }
+			      ]
+			    },
+			    "cost_part_has_cost_part_r_m": {
+			      "Binding": {
+			        "ConceptualEntity": "Cost part"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "cost_part": {
+			          "Target": {
+			            "Entity": "cost_part"
+			          }
+			        },
+			        "cost_part.cost_part_r_m": {
+			          "Target": {
+			            "Entity": "cost_part.cost_part_r_m"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "cost_part"
+			            },
+			            "Object": {
+			              "Role": "cost_part.cost_part_r_m"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "cost_parts_have_cost_part_r_m"
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity_has_sweep_cost_r_m": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_sensitivity"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_sensitivity": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity"
+			          }
+			        },
+			        "bi_v_sensitivity.sweep_cost_r_m": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity.sweep_cost_r_m"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_sensitivity"
+			            },
+			            "Object": {
+			              "Role": "bi_v_sensitivity.sweep_cost_r_m"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_sensitivities_have_sweep_cost_r_m"
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity_has_sweep_hubs": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_sensitivity"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_sensitivity": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity"
+			          }
+			        },
+			        "bi_v_sensitivity.sweep_hubs": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity.sweep_hubs"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_sensitivity"
+			            },
+			            "Object": {
+			              "Role": "bi_v_sensitivity.sweep_hubs"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_sensitivities_have_sweep_hubs"
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity_has_sweep_title": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_sensitivity"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_sensitivity": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity"
+			          }
+			        },
+			        "bi_v_sensitivity.sweep_title": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity.sweep_title"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_sensitivity"
+			            },
+			            "Object": {
+			              "Role": "bi_v_sensitivity.sweep_title"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_sensitivities_have_sweep_title"
 			        }
 			      ]
 			    },

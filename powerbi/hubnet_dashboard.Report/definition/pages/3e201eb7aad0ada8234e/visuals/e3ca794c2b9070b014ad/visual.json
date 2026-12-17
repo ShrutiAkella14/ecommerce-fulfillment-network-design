@@ -1,0 +1,149 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "e3ca794c2b9070b014ad",
+  "position": {
+    "x": 14.583333333333334,
+    "y": 208.33333333333334,
+    "z": 4,
+    "height": 475,
+    "width": 675,
+    "tabOrder": 4
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "value"
+                }
+              },
+              "queryRef": "Sum(bi v_sensitivity.value)",
+              "nativeQueryRef": "Tested value",
+              "displayName": "Tested value"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "bi v_sensitivity.status",
+              "nativeQueryRef": "Solver status",
+              "displayName": "Solver status"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "Sweep cost (R$ M)"
+                }
+              },
+              "queryRef": "bi v_sensitivity.Sweep cost (R$ M)",
+              "nativeQueryRef": "Cost, R$ M",
+              "displayName": "Cost, R$ M"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "Sweep hubs"
+                }
+              },
+              "queryRef": "bi v_sensitivity.Sweep hubs",
+              "nativeQueryRef": "Hubs",
+              "displayName": "Hubs"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "bi v_sensitivity"
+                    }
+                  },
+                  "Property": "hub_vector"
+                }
+              },
+              "queryRef": "bi v_sensitivity.hub_vector",
+              "nativeQueryRef": "Hubs opened (all size S)",
+              "displayName": "Hubs opened (all size S)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Every tested point and the hubs it opens [Scenario]'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

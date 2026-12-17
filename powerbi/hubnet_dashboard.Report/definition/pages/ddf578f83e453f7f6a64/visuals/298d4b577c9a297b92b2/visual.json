@@ -2,11 +2,11 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
   "name": "298d4b577c9a297b92b2",
   "position": {
-    "x": 10,
-    "y": 103.33333333333334,
+    "x": 9.615384615384615,
+    "y": 151.92307692307691,
     "z": 1,
-    "height": 241.66666666666669,
-    "width": 868.33333333333337,
+    "height": 265.38461538461536,
+    "width": 928.84615384615381,
     "tabOrder": 1
   },
   "visual": {
@@ -195,7 +195,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Hubs opened in the base case at 100× volume [Modeled]'"
+                  "Value": "'Hubs opened at 100× volume [Scenario]'"
                 }
               }
             }
