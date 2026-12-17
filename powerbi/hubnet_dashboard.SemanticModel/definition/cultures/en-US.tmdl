@@ -26577,6 +26577,218 @@ cultureInfo en-US
 			          }
 			        }
 			      ]
+			    },
+			    "bi_v_sensitivity.input": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_sensitivity",
+			          "ConceptualProperty": "Input"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "input": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "contribution": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "effort": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "participation": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "involvement": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "idea": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "feedback": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "response": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.491
+			          }
+			        },
+			        {
+			          "say": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.476
+			          }
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity.stable_range": {
+			      "Definition": {
+			        "Binding": {
+			          "ConceptualEntity": "bi v_sensitivity",
+			          "ConceptualProperty": "Stable range"
+			        }
+			      },
+			      "State": "Generated",
+			      "Terms": [
+			        {
+			          "stable range": {
+			            "State": "Generated"
+			          }
+			        },
+			        {
+			          "stable variety": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "stable series": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "stable assortment": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "stable collection": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "stable gamut": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "stable selection": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.5
+			          }
+			        },
+			        {
+			          "stable choice": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "stable array": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "stable kind": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        },
+			        {
+			          "stable sort": {
+			            "Type": "Noun",
+			            "State": "Suggested",
+			            "Source": {
+			              "Agent": "Thesaurus"
+			            },
+			            "Weight": 0.485
+			          }
+			        }
+			      ]
 			    }
 			  },
 			  "Relationships": {
@@ -38164,6 +38376,72 @@ cultureInfo en-US
 			          "State": "Generated",
 			          "Weight": 0.99,
 			          "ID": "bi_v_sensitivities_have_sweep_title"
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity_has_input": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_sensitivity"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_sensitivity": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity"
+			          }
+			        },
+			        "bi_v_sensitivity.input": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity.input"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_sensitivity"
+			            },
+			            "Object": {
+			              "Role": "bi_v_sensitivity.input"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_sensitivities_have_inputs"
+			        }
+			      ]
+			    },
+			    "bi_v_sensitivity_has_stable_range": {
+			      "Binding": {
+			        "ConceptualEntity": "bi v_sensitivity"
+			      },
+			      "State": "Generated",
+			      "Roles": {
+			        "bi_v_sensitivity": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity"
+			          }
+			        },
+			        "bi_v_sensitivity.stable_range": {
+			          "Target": {
+			            "Entity": "bi_v_sensitivity.stable_range"
+			          }
+			        }
+			      },
+			      "Phrasings": [
+			        {
+			          "Attribute": {
+			            "Subject": {
+			              "Role": "bi_v_sensitivity"
+			            },
+			            "Object": {
+			              "Role": "bi_v_sensitivity.stable_range"
+			            }
+			          },
+			          "State": "Generated",
+			          "Weight": 0.99,
+			          "ID": "bi_v_sensitivities_have_stable_range"
 			        }
 			      ]
 			    },

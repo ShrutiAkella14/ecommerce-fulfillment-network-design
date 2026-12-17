@@ -36,20 +36,22 @@ table 'bi v_dim_hub'
 	column lat
 		dataType: double
 		lineageTag: 2dfe2232-f3da-4c14-924d-ee752a8b5093
-		summarizeBy: sum
+		dataCategory: Latitude
+		summarizeBy: none
 		sourceColumn: lat
 
-		annotation SummarizationSetBy = Automatic
+		annotation SummarizationSetBy = User
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
 	column lng
 		dataType: double
 		lineageTag: a721409c-2cda-4eb0-b46d-3e9685d3db86
-		summarizeBy: sum
+		dataCategory: Longitude
+		summarizeBy: none
 		sourceColumn: lng
 
-		annotation SummarizationSetBy = Automatic
+		annotation SummarizationSetBy = User
 
 		annotation PBI_FormatHint = {"isGeneralNumber":true}
 
