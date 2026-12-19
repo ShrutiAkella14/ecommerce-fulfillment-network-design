@@ -33,8 +33,9 @@ Commits carry a `Co-Authored-By: Claude` trailer, so the git history records the
 ## Academic foundation
 
 The modeling approach comes from ESI 6323 Models for Supply Chain Management at the University of Florida, where I
-formulated network-design models (demand allocation, capacitated plant location) and forecasting methods (moving
-average, exponential smoothing, Holt's method) in Excel Solver on textbook cases. The course text was:
+built a capacitated plant-location model in Excel Solver and compared forecasting methods (moving average,
+exponential smoothing, Holt's method) in Excel, on textbook cases. [docs/academic_foundation.md](docs/academic_foundation.md)
+maps each course concept to where it is used. The course text was:
 
 - Chopra, S. (2019). *Supply Chain Management: Strategy, Planning, and Operation* (7th ed.). Pearson.
 
