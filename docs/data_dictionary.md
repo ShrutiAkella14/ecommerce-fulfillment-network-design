@@ -25,8 +25,9 @@ tables are the project's results; the database tables they come from are describ
 | Volume level | `observed`: design-year volume (1×). `scaled`: every flow × 100, a hypothetical scenario. |
 | D days | A delivery-time limit (5, 7, 10, 14 or 21 days); `service_D` / `p_D` = share of parcels delivered within D days of purchase. |
 
-**Units.** Money is in Brazilian reais at base-year prices (R$); costs in result tables are per year. Weights in kg,
-distances in km, times in days. Columns ending in `_pct` are percent (0–100), except `delta_cost_pct`, which is a
+**Units.** Money is in Brazilian reais (R$). Observed money in `mart_*` tables is as paid; model costs are per year,
+with prices set as in the [assumptions ledger](assumptions_ledger.md#price-basis). Weights in kg, distances in km,
+times in days. Columns ending in `_pct` are percent (0–100), except `delta_cost_pct`, which is a
 fraction. Shares (`share`, `hub_share_*`, `service_*`, `p_*`, `utilization`, `truck_fill`) are fractions (0–1).
 
 ## Source data
