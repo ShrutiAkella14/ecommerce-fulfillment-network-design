@@ -45,7 +45,7 @@ KNOT_PREFIX = "ln_km_over_"
 
 @dataclass(frozen=True)
 class FreightSpec:
-    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52 to CN-58."""
+    """Modeling choices for one fit. Defaults follow spec Sec. 10 and CN-52 to CN-59."""
     holdout_start: str = "2018-04-01"
     distance_floor_km: float = 5.0
     distance_knots_km: tuple[float, ...] = (100.0, 300.0, 1000.0)

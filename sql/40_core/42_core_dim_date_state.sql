@@ -5,7 +5,8 @@
 --   analysis window  Jan 2017 - Jul 2018  (19 complete months; Aug 2018 truncated, CN-67/69)
 --   base year        Aug 2017 - Jul 2018  (last 12 complete months, CN-68)
 --   design year      Aug 2018 - Jul 2019  (forecast horizon, CN-68)
--- Marts, Python and Power BI read these flags; the dates are not repeated elsewhere.
+-- Marts, Python and Power BI read these flags. Two SQL files still type the dates themselves:
+-- the IPCA basis (32_ref_price_index.sql) and gate G2 (91_dq_checks.sql).
 -- The calendar spans 2016-01-01 to 2020-12-31 so every source date has a row
 -- (purchases start Sep 2016; shipping-limit outliers run to Apr 2020).
 

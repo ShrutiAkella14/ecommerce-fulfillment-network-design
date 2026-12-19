@@ -5,7 +5,7 @@
 -- BQ09  How does freight scale with distance and weight?
 -- BQ10  Which lanes are both expensive and late (exception list)?
 -- BQ12  How much demand sits within reach of each candidate hub?
--- Read-only. Base year (Sep 2017 - Aug 2018) unless stated.
+-- Read-only. Base year (Aug 2017 - Jul 2018) unless stated.
 -- Run: psql -h localhost -U hubnet -d olist_network -f sql/analysis/bq04_to_bq12_network.sql
 -- Techniques: window ranking and cumulative share, NTILE deciles, FILTER pivots,
 -- percentile thresholds with a minimum-volume guard, distance-band joins.

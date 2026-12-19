@@ -5,7 +5,7 @@
 --
 -- Demand = shipments of orders not 'canceled' or 'unavailable' (spec Sec. 9);
 -- shipped-but-undelivered orders count. Months = the analysis window in
--- core.dim_date (Jan 2017 - Aug 2018), so no date is typed here.
+-- core.dim_date (Jan 2017 - Jul 2018), so no date is typed here.
 -- The month x area grid is complete (zero-filled), so LAG compares each month
 -- with the true previous month. YoY needs 12 prior months, so it starts Jan 2018;
 -- earlier rows are blank, never estimated.

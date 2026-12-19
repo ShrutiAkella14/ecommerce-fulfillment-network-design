@@ -8,9 +8,10 @@ Pure functions on rows shaped like mart.shipment_model_frame (include_in_transit
 
 Approved rules
   * distance floor 5 km, as for freight (CN-52); transit floor 0.25 days (spec Sec. 11).
-  * time (CN-63): transit got faster through 2018, so TM1 has one effect per purchase month,
-    is refitted on the 3 months before each target month, and carries the previous month's
-    effect forward (no information from the target month). Final fit on Jun-Aug 2018.
+  * time (CN-63): transit got faster through 2018, so TM1 has one effect per purchase month and
+    is refitted on the 3 months before each target month, using no information from the target
+    month; the month effects are carried forward with the trend step below (CN-65). Final fit
+    on May-Jul 2018 (CN-67).
   * gates (CN-64): (a) TM1 median-days MAE <= 1.05 x T0 MAE (T0 = lane median, which cannot
     price new hub legs); (b) |predicted - observed share of total lead time within D| <= 5
     points at every D; (c) the same by destination region, <= 10 points, for regions with

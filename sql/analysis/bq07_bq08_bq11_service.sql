@@ -2,7 +2,7 @@
 -- BQ07  Is lateness created at seller dispatch or in carrier transit?
 -- BQ08  Does lateness hurt customers?
 -- BQ11  How has service evolved by month and region?
--- Read-only. Analysis window (Jan 2017 - Aug 2018). On time = delivered on or before
+-- Read-only. Analysis window (Jan 2017 - Jul 2018). On time = delivered on or before
 -- the promised date (calendar dates).
 -- Run: psql -h localhost -U hubnet -d olist_network -f sql/analysis/bq07_bq08_bq11_service.sql
 -- Techniques: lead-time decomposition, weighted averages, CASE bands, HAVING guards.

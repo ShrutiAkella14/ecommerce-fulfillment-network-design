@@ -1,7 +1,7 @@
 -- 32_ref_price_index.sql
 -- IPCA number index (EXT), monthly, Brazil. Source: IBGE SIDRA table 1737, variable 2266 (Dec 1993 = 100).
 -- Retrieved 2026-11-25 from the URL in source_url; re-verified live against IBGE after loading.
--- D5: money is expressed in BASE-YEAR reais = average index Sep 2017 - Aug 2018 (ref.v_price_basis).
+-- D5: money is expressed in BASE-YEAR reais = average index Aug 2017 - Jul 2018 (ref.v_price_basis, CN-68).
 -- ref.v_deflator gives, for each month, the factor that converts that month's reais into base-year reais.
 
 DROP TABLE IF EXISTS ref.price_index CASCADE;
@@ -36,5 +36,5 @@ FROM ref.price_index p
 CROSS JOIN ref.v_price_basis b;
 
 COMMENT ON TABLE ref.price_index IS 'IPCA number index by month (EXT, IBGE SIDRA 1737/2266)';
-COMMENT ON VIEW ref.v_price_basis IS 'D5: base-year price basis = average IPCA Sep 2017 - Aug 2018 (must cover 12 months)';
+COMMENT ON VIEW ref.v_price_basis IS 'D5: base-year price basis = average IPCA Aug 2017 - Jul 2018 (must cover 12 months)';
 COMMENT ON VIEW ref.v_deflator IS 'Factor converting reais of a given month into base-year reais';
