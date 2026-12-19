@@ -354,3 +354,20 @@ def test_s08_cost_split_at_design_volume():
     text = (ROOT / "docs/scenario_design.md").read_text(encoding="utf-8")
     assert f"hubs (R$ {r.fixed_cost / 1e6:.2f} M)" in text and f"lanes (R$ {r.linehaul_cost / 1e6:.2f} M)" in text
     assert int(r.n_hubs_s + r.n_hubs_l) == 7
+
+
+def limitations_numbers():
+    lo, hi = stable_ranges()["SW5"][:2]
+    h = T("model_scenario_hub")
+    return {"sw5 lo": f"{lo:g}", "sw5 hi": f"{hi:g}",
+            "ceil 616": f"{ceiling(SWEEP_RUN, 10)[0]:.0%}", "ceil 858": f"{ceiling(NOSPEED_RUN, 10)[0]:.0%}",
+            "max hub use": f"{h[h.volume_level == 'scaled'].utilization.max():.1%}",
+            "freight gap": f"{ipca_gaps()[1]:.1%}"}
+
+
+def test_limitations_numbers():
+    text = (ROOT / "docs/limitations.md").read_text(encoding="utf-8")
+    n = limitations_numbers()
+    assert f"between {n['sw5 lo']}× and {n['sw5 hi']}×" in text
+    assert f"falls from {n['ceil 616']} to\n  {n['ceil 858']}" in text or f"falls from {n['ceil 616']} to {n['ceil 858']}" in text
+    assert f"(highest use {n['max hub use']})" in text and f"{n['freight gap']} higher" in text
