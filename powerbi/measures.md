@@ -212,7 +212,7 @@ shows, for each input:
 
 | Sweep | Input | Holds from | to | Optimal at | Tested |
 |---|---|---|---|---|---|
-| SW1 | Volume (× base-year volume) | 75 | 100 | 2 | 10 |
+| SW1 | Volume (× design-year volume) | 75 | 100 | 2 | 10 |
 | SW2 | Hub rent (× base) | 0.75 | 2 | 6 | 12 |
 | SW3 | Truck trip cost (× base) | 0.75 | 1.75 | 5 | 7 |
 | SW4 | Truck load factor (share of capacity used) | 0.4 | 0.9 | 6 | 6 |
@@ -337,7 +337,7 @@ Calculated column `Input` in table `bi v_sensitivity`:
 Input =
 SWITCH (
     'bi v_sensitivity'[parameter],
-    "volume", "Volume (× base-year volume)",
+    "volume", "Volume (× design-year volume)",
     "hub_fixed_cost_multiplier", "Hub rent (× base)",
     "trip_cost_multiplier", "Truck trip cost (× base)",
     "linehaul.load_factor", "Truck load factor (share of capacity used)",

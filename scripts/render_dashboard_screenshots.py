@@ -94,8 +94,8 @@ its charts. The hidden page Checks (the measure reconciliation table) is not sho
 
 Every page and visual carries its evidence class: [Observed] (the Olist base year as recorded), [Modeled] (a fitted
 model scored on held-out data), [Forecast] (the design-year demand) or [Scenario] (a hypothetical case, such as
-100{X} volume). The 100{X} results are what the network model recommends if volume were 100 times the observed base
-year, not an observed outcome, and not advice about Olist's network today.
+100{X} volume). The 100{X} results are what the network model recommends if volume were 100 times the design-year
+volume (the base year grown by the forecast), not an observed outcome, and not advice about Olist's network today.
 
 The figures are aggregates derived from the Brazilian E-Commerce Public Dataset by Olist (CC BY-NC-SA 4.0); no raw
 records are shown. Like the rest of this repository's derived material, they are shared under the same licence,
