@@ -7,7 +7,7 @@ name = "hubnet"
 version = "0.1.0"
 description = "Hub-network decision support for Brazilian e-commerce fulfillment (Olist): PostgreSQL, Python, MILP, Power BI."
 requires-python = ">=3.12,<3.13"
-authors = [{ name = "Shruti Akella" }]
+authors = [{ name = "Sai Shruti Akella" }]
 license = { text = "MIT" }
 
 [project.scripts]
