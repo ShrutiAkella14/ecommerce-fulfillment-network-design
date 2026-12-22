@@ -5,7 +5,10 @@ database needed. The checks pin the decisions recorded in the Phase 12 log:
   - the 11 hand-drawn relationships, all many-to-one, single direction, active; auto date/time off;
   - the model defines exactly the measures documented in powerbi/measures.md, with the same DAX and home table,
     and exactly the documented calculated tables and columns, with the same DAX;
-  - no imported data, password or machine path can sit in a committed file."""
+  - no imported data, password or machine path can sit in a committed file;
+  - the report opens on Executive, and Checks is the only hidden page, so the page navigators skip it (Phase 14:
+    the page had never been saved as hidden, and the navigators showed a Checks button)."""
+import json
 import re
 from pathlib import Path
 
@@ -17,6 +20,7 @@ ROOT = project_root()
 PBI = ROOT / "powerbi"
 MODEL = PBI / "hubnet_dashboard.SemanticModel" / "definition"
 DOC = PBI / "measures.md"
+PAGES = PBI / "hubnet_dashboard.Report" / "definition" / "pages"
 
 RELATIONSHIPS = {
     ("bi v_scenario_hub", "case_key", "bi v_scenario", "case_key"),
@@ -243,6 +247,16 @@ def test_no_data_secret_or_machine_path_in_committed_files():
         assert path.suffix in {".pbip", ".pbir", ".pbism", ".json", ".tmdl", ".md"} or path.name == ".platform", path
         hit = bad.search(read(path))
         assert not hit, f"{path.relative_to(ROOT)}: {hit[0]!r}"
+
+
+def test_report_opens_on_executive_and_only_checks_is_hidden():
+    pages = {p.parent.name: json.loads(read(p)) for p in PAGES.glob("*/page.json")}
+    names = {key: page["displayName"] for key, page in pages.items()}
+    assert sorted(names.values()) == sorted(["Executive", "Demand & forecast", "Current network", "Network design",
+                                             "Scenario & risk", "Sensitivity explorer", "Recommendations", "Checks"])
+    assert names[json.loads(read(PAGES / "pages.json"))["activePageName"]] == "Executive"
+    hidden = {page["displayName"] for page in pages.values() if page.get("visibility") == "HiddenInViewMode"}
+    assert hidden == {"Checks"}
 
 
 def test_gitignore_keeps_the_imported_data_out():
