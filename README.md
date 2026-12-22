@@ -1,5 +1,7 @@
 # When do regional cross-dock hubs beat direct shipping?
 
+[![tests](https://github.com/ShrutiAkella14/ecommerce-fulfillment-network-design/actions/workflows/tests.yml/badge.svg)](https://github.com/ShrutiAkella14/ecommerce-fulfillment-network-design/actions/workflows/tests.yml)
+
 An end-to-end supply-chain decision-support project on Olist's public Brazilian e-commerce data (2016–2018):
 PostgreSQL for the data and checks, Python for the cost, delivery-time and demand models, a mixed-integer network
 model in PuLP with the HiGHS solver, and a Power BI report for the decision.
