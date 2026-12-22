@@ -19,10 +19,10 @@ its charts. The hidden page Checks (the measure reconciliation table) is not sho
 
 ## How they were made
 
-1. Power BI Desktop, report at commit `26d3ba2`, data refreshed from the frozen runs (`model.final_run`), slicers at
+1. Power BI Desktop, report at commit `e1e04c9`, data refreshed from the frozen runs (`model.final_run`), slicers at
    their saved state: Network design on `S01_base`, Demand & forecast on region `ALL`, Sensitivity explorer on
    Hub rent (× base).
-2. File > Export > Export to PDF. The PDF is not committed; its SHA-256 was `0c8e685d9b37377254586aeef487d4794dfe5feebaee48d2740907c337b9af56`.
+2. File > Export > Export to PDF. The PDF is not committed; its SHA-256 was `855b58181a7c74913919610b1a7cfa775553921b2ee89626a8b079ca6abea334`.
 3. Each page rendered with pypdfium2 at 96/72 scale (one report pixel per image pixel) and cropped by the
    24-pixel margin the export adds on every side, by `scripts/render_dashboard_screenshots.py`.
 
